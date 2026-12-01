@@ -125,6 +125,19 @@ class AgentSession:
             n.config['local']['max_speed_m_s']=p['speed']
         elif kind=='toggle_avoidance':
             raise ValueError('Runtime has mandatory collision checks and no optional avoidance switch')
+        elif kind in ('spawn_blocker','clear_blockers'):
+            people=getattr(n,'blockers',None)
+            if people is None: raise ValueError('Người cản đường chỉ có trong mô phỏng multi-route')
+            if kind=='clear_blockers':
+                self.result(item,'COMPLETED',f'Đã bỏ {people.clear()} người cản đường; robot tự đi tiếp.')
+                return
+            info=people.spawn()
+            x,y=info['position']
+            note=('Robot đang đứng yên: lệnh đi qua chỗ này sẽ bị từ chối tới khi bỏ người.' if info['robot_idle']
+                  else 'Robot sẽ dừng chờ; bấm "Bỏ người cản đường" để robot đi tiếp.')
+            self.result(item,'COMPLETED',f"Người #{info['index']} ({'nam' if info['style']=='male' else 'nữ'}) "
+                                          f"đứng tại ({x:.1f}, {y:.1f}). {note}")
+            return
         self.result(item,'COMPLETED')
 
     def before(self):
@@ -175,7 +188,8 @@ class AgentSession:
                   current_route=n.active_route,current_waypoint=n.scheduler.goal,location_id=location,display_name=room.get('display_name'),
                   avoidance_state='UNAVAILABLE',safety_state='FAULT' if fault else phase if phase=='WAITING_FOR_CLEAR_PATH' else 'MONITORING',
                   emergency_stop=fault,reason=reason,sim_timestamp=n.sim_time,snapshot_timestamp=time.time(),snapshot_monotonic=time.monotonic(),
-                  human_in_path=(phase=='WAITING_FOR_CLEAR_PATH' and ('Human near' in reason or 'Predicted crossing' in reason) and human_blocks_leg(n,state['base_position_m'])),patrol_arrived=arrived)
+                  human_in_path=(phase=='WAITING_FOR_CLEAR_PATH' and ('Human near' in reason or 'Predicted crossing' in reason) and human_blocks_leg(n,state['base_position_m'])),patrol_arrived=arrived,
+                  blocking_people=getattr(getattr(n,'blockers',None),'count',0))
         self.bridge.snapshot=snap
         self.watcher.update(snap)
         if self.active:

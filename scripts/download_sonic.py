@@ -6,7 +6,7 @@ Existing files are verified, never overwritten on hash mismatch.
 """
 from pathlib import Path
 import hashlib,json,urllib.request
-ROOT=Path(r'D:\agent_unitree')
+ROOT=Path(__file__).resolve().parents[1]
 
 
 def sha256(path):

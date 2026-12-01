@@ -6,7 +6,7 @@ import statistics
 import sys
 from pathlib import Path
 
-ROOT = Path(r'D:\agent_unitree')
+ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'scripts')]
 from check_route_geometry import build_grid
 

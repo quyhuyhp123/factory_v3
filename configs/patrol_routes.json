@@ -213,6 +213,174 @@
   ],
   "corridor_center_allowance_m": 0.4,
   "notes": [
-    "One-way routes to the corridor side of each meeting room door."
-  ]
+    "One-way routes to the corridor side of each meeting room door.",
+    "return_routes: one-way legs from each meeting room door back to the elevator (ENTRY). Used only by semantic navigation (Thang_May); not selectable as patrol routes."
+  ],
+  "return_routes": {
+    "return_1": {
+      "route_id": "return_1",
+      "name": "Ve thang may tu phong hop 1",
+      "ordered_nodes": [
+        "DOOR_1",
+        "NORTH",
+        "RIGHT_LANE",
+        "LOBBY",
+        "ENTRY"
+      ],
+      "mandatory_segments": [
+        "DOOR_1__NORTH",
+        "NORTH__RIGHT_LANE",
+        "RIGHT_LANE__LOBBY",
+        "LOBBY__ENTRY"
+      ],
+      "allowed_corridor_ids": [
+        "DOOR_1",
+        "NORTH",
+        "RIGHT_LANE",
+        "LOBBY",
+        "ENTRY"
+      ],
+      "speed_limit_m_s": 0.22,
+      "turn_speed_limit_rad_s": 0.3,
+      "waypoint_tolerance_m": 0.13,
+      "exit_node": "ENTRY",
+      "reverse_of": "room_1",
+      "validation_status": "UNVALIDATED",
+      "branch_color": "green",
+      "heading_at_turns_rad": {},
+      "arrival_heading_rad": 3.14159
+    },
+    "return_2": {
+      "route_id": "return_2",
+      "name": "Ve thang may tu phong hop 2",
+      "ordered_nodes": [
+        "DOOR_2",
+        "NORTH",
+        "RIGHT_LANE",
+        "LOBBY",
+        "ENTRY"
+      ],
+      "mandatory_segments": [
+        "DOOR_2__NORTH",
+        "NORTH__RIGHT_LANE",
+        "RIGHT_LANE__LOBBY",
+        "LOBBY__ENTRY"
+      ],
+      "allowed_corridor_ids": [
+        "DOOR_2",
+        "NORTH",
+        "RIGHT_LANE",
+        "LOBBY",
+        "ENTRY"
+      ],
+      "speed_limit_m_s": 0.22,
+      "turn_speed_limit_rad_s": 0.3,
+      "waypoint_tolerance_m": 0.13,
+      "exit_node": "ENTRY",
+      "reverse_of": "room_2",
+      "validation_status": "UNVALIDATED",
+      "branch_color": "green",
+      "heading_at_turns_rad": {},
+      "arrival_heading_rad": 3.14159
+    },
+    "return_3": {
+      "route_id": "return_3",
+      "name": "Ve thang may tu phong hop 3",
+      "ordered_nodes": [
+        "DOOR_3",
+        "NORTH",
+        "RIGHT_LANE",
+        "LOBBY",
+        "ENTRY"
+      ],
+      "mandatory_segments": [
+        "DOOR_3__NORTH",
+        "NORTH__RIGHT_LANE",
+        "RIGHT_LANE__LOBBY",
+        "LOBBY__ENTRY"
+      ],
+      "allowed_corridor_ids": [
+        "DOOR_3",
+        "NORTH",
+        "RIGHT_LANE",
+        "LOBBY",
+        "ENTRY"
+      ],
+      "speed_limit_m_s": 0.22,
+      "turn_speed_limit_rad_s": 0.3,
+      "waypoint_tolerance_m": 0.13,
+      "exit_node": "ENTRY",
+      "reverse_of": "room_3",
+      "validation_status": "UNVALIDATED",
+      "branch_color": "green",
+      "heading_at_turns_rad": {},
+      "arrival_heading_rad": 3.14159
+    },
+    "return_4": {
+      "route_id": "return_4",
+      "name": "Ve thang may tu phong hop 4",
+      "ordered_nodes": [
+        "DOOR_4",
+        "NORTH",
+        "RIGHT_LANE",
+        "LOBBY",
+        "ENTRY"
+      ],
+      "mandatory_segments": [
+        "DOOR_4__NORTH",
+        "NORTH__RIGHT_LANE",
+        "RIGHT_LANE__LOBBY",
+        "LOBBY__ENTRY"
+      ],
+      "allowed_corridor_ids": [
+        "DOOR_4",
+        "NORTH",
+        "RIGHT_LANE",
+        "LOBBY",
+        "ENTRY"
+      ],
+      "speed_limit_m_s": 0.22,
+      "turn_speed_limit_rad_s": 0.3,
+      "waypoint_tolerance_m": 0.13,
+      "exit_node": "ENTRY",
+      "reverse_of": "room_4",
+      "validation_status": "UNVALIDATED",
+      "branch_color": "green",
+      "heading_at_turns_rad": {},
+      "arrival_heading_rad": 3.14159
+    },
+    "return_5": {
+      "route_id": "return_5",
+      "name": "Ve thang may tu phong hop 5",
+      "ordered_nodes": [
+        "DOOR_5",
+        "NORTH",
+        "RIGHT_LANE",
+        "LOBBY",
+        "ENTRY"
+      ],
+      "mandatory_segments": [
+        "DOOR_5__NORTH",
+        "NORTH__RIGHT_LANE",
+        "RIGHT_LANE__LOBBY",
+        "LOBBY__ENTRY"
+      ],
+      "allowed_corridor_ids": [
+        "DOOR_5",
+        "NORTH",
+        "RIGHT_LANE",
+        "LOBBY",
+        "ENTRY"
+      ],
+      "speed_limit_m_s": 0.22,
+      "turn_speed_limit_rad_s": 0.3,
+      "waypoint_tolerance_m": 0.13,
+      "exit_node": "ENTRY",
+      "reverse_of": "room_5",
+      "validation_status": "UNVALIDATED",
+      "branch_color": "green",
+      "heading_at_turns_rad": {},
+      "arrival_heading_rad": 3.14159
+    }
+  }
 }

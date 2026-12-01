@@ -12,6 +12,7 @@ from navigation.local_planner import LocalPlanner,pose,wrap
 from navigation.global_planner import NoValidPath
 from navigation.lane_map import segment_distance
 from navigation.speed_profile import load_speed_profile
+ELEVATOR_LOCATION='Thang_May'  # configs/semantic_locations.json, target node ENTRY
 
 class MultiRouteController(PatrolController):
     def __init__(self,runtime):
@@ -34,6 +35,8 @@ class MultiRouteController(PatrolController):
         self.saved_patrol=None
         self.restoring=False
         self.pending_destination=None
+        from navigation.blocker_humans import BlockerHumans
+        self.blockers=BlockerHumans(runtime.stage,self)  # test people on the path (panel / bridge buttons)
 
     def navigate_to_location(self, location_id: str) -> None:
         """Start a verified one-way trip by name, using patrol motion control."""
@@ -119,7 +122,8 @@ class MultiRouteController(PatrolController):
     def selected_route(self,completed=None):
         return self.route_manager.route_id(self.route_mode,self.scheduler.completed if completed is None else completed,self.alternate_first)
     def select_route(self,mode,first=None):
-        if self.scheduler.state not in ('IDLE','STOPPED'): raise ValueError('STOP before changing route')
+        # ARRIVED = standing at a semantic destination (e.g. back at the elevator).
+        if self.scheduler.state not in ('IDLE','STOPPED','ARRIVED'): raise ValueError('STOP before changing route')
         if math.hypot(*self.runtime.last_state['base_linear_velocity_world_m_s'][:2])>.12: raise ValueError('Settle before route change')
         if (first or self.alternate_first) not in self.route_manager.data['routes']: raise ValueError('Unknown first alternate route')
         self.route_manager.route_id(mode,0,first or self.alternate_first)
@@ -128,7 +132,7 @@ class MultiRouteController(PatrolController):
         if self.destination and self.scheduler.state not in ('ARRIVED','STOPPED','IDLE'):
             raise ValueError('Stop semantic navigation before previewing patrol')
         self.refresh_obstacles(force=True)
-        ids=['route_1_blue','route_2_brown'] if self.route_mode=='alternate' else [self.selected_route()]
+        ids=list(self.route_manager.data['routes']) if self.route_mode=='alternate' else [self.selected_route()]
         for rid in ids: self.route_manager.validate(self.grid,rid)
         self.route_plan=self.route_manager.plans[self.selected_route()]; self.path=self.route_plan['path']
         self.reason='VALID route geometry; physical completion not implied'
@@ -182,13 +186,15 @@ class MultiRouteController(PatrolController):
         self.scheduler.resume(self.now); self.selector.stop(); self.blocked_since=None
         self.movement_started=self.now; self.progress_time=self.now
         self.last_stop_generation=self.runtime.keys.stop_generation
-    def return_to_a(self):
-        if self.scheduler.state not in ('IDLE','STOPPED','PAUSED'): raise ValueError('STOP before RETURN TO ENTRY')
-        if math.hypot(*self.runtime.last_state['base_linear_velocity_world_m_s'][:2])>.12: raise ValueError('Settle before returning')
+    def return_to_elevator(self):
+        """Walk back to the elevator (ENTRY) over the verified door -> elevator legs.
+        A running patrol is settled first through the semantic handover."""
+        if self.scheduler.state=='FAULT': raise ValueError('Acknowledge FAULT before returning to the elevator')
         if math.dist(pose(self.runtime.last_state)[:2],self.route_manager.data['nodes']['ENTRY'])<.13:
-            self.stop('Already at ENTRY; no cycle counted'); return
-        if not self.edge or not self.route_plan: raise ValueError('No active verified route; use manual control to ENTRY')
-        raise ValueError('Use RESET ROBOT to return to the elevator for a new departure')
+            self.stop('Already at the elevator'); return
+        if self.scheduler.state=='PAUSED': self.stop('Return to elevator requested')
+        self.navigate_to_location(ELEVATOR_LOCATION)
+    def return_to_a(self): self.return_to_elevator()
     def finish_edge(self,state):
         self.segment_index+=1
         if self.segment_index<len(self.route_plan['edges']):
@@ -211,7 +217,12 @@ class MultiRouteController(PatrolController):
         if self.scheduler.state=='SEMANTIC_HANDOVER' and self.runtime.keys.stop_generation!=self.last_stop_generation:
             self.pending_destination=None
             self.stop('Handover cancelled by stop key')
-        if self.mode=='MANUAL': return self.record(self.runtime.last_state,self.runtime.keys.tick(dt))
+        if self.mode=='MANUAL':
+            # X in MANUAL already zeroed the keyboard command. There is no AUTO
+            # mission to pause, so consume it; otherwise it stays "pending" and
+            # every later agent/semantic request is rejected indefinitely.
+            self.last_stop_generation=self.runtime.keys.stop_generation
+            return self.record(self.runtime.last_state,self.runtime.keys.tick(dt))
         if self.runtime.keys.stop_generation!=self.last_stop_generation:
             self.last_stop_generation=self.runtime.keys.stop_generation; self.pause('Stop key; explicit Resume required')
         self.runtime.keys.command=[0.,0.,0.]
@@ -253,7 +264,7 @@ class MultiRouteController(PatrolController):
         except NoValidPath as exc:
             self.wait(str(exc)); return self.record(state,self.selector.stop())
         rid=self.route_plan['refs'][self.segment_index][0] if self.destination else self.active_route
-        route=self.route_manager.data['routes'][rid]
+        route=self.route_manager.route(rid)
         nodes=self.route_plan['waypoints']; i=self.segment_index; goal=self.edge['goal']
         final=i==len(nodes)-2; corner=not final and is_corner(self.route_manager.data['nodes'][nodes[i]],goal,self.route_manager.data['nodes'][nodes[i+2]])
         distance=math.dist(p[:2],goal)

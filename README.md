@@ -4,12 +4,57 @@ Mở `run_sim.bat` để điều khiển G1 bằng giao diện gốc của unitr
 
 W/S tiến/lùi, A/D xoay, Q/E bước ngang, X dừng, F hoặc Space đổi camera, R yêu cầu reset. Các phần bên dưới là tài liệu dự án nguồn. Đường tuần tra đã đổi tọa độ sang hành lang văn phòng; tốc độ tự động tạm giới hạn 0,22 m/s vì bài đo 0,30 m/s thuộc bản đồ xưởng cũ.
 
+## Chạy trên máy server
+
+Windows (khi Isaac Sim không nằm ở `C:\isaacsim`, chỉ đường dẫn):
+
+```powershell
+.\run_sim.bat -Factory v2 -AgentBridge -IsaacRoot 'D:\isaacsim'
+# hoặc đặt một lần: setx ISAAC_SIM_ROOT D:\isaacsim
+```
+
+Linux (mặc định `~/isaacsim`; cờ giống `scripts/run_factory_g1.py`):
+
+```bash
+export ISAAC_SIM_ROOT=~/isaacsim
+bash run_sim.sh --factory v2 --agent-bridge             # có cửa sổ
+bash run_sim.sh --factory v2 --agent-bridge --headless  # server không màn hình
+```
+
+Bridge chỉ nghe trên loopback. Chat UI trên máy Windows nối tới server qua SSH tunnel;
+cổng phía Windows có thể khác cổng trên server (đặt ROBOT_BRIDGE_URL cho khớp):
+
+```powershell
+ssh -N -L 8765:127.0.0.1:8765 user@server
+.\run_chat_ui.bat
+```
+
+Có 5 tuyến tuần tra `room_1` … `room_5` từ thang máy (ENTRY) tới cửa phòng họp 1–5, và 5 tuyến
+về `return_1` … `return_5` (cửa phòng → NORTH → RIGHT_LANE → LOBBY → ENTRY) trong mục
+`return_routes` của `configs/patrol_routes.json`. Tuần tra chỉ bắt đầu khi robot đứng ở ENTRY.
+Để về thang máy: nút **⟲ Về thang máy** trên Chat UI, chat "về thang máy" / "dẫn khách về thang máy",
+hoặc nút **RETURN TO ELEVATOR** trên panel Isaac Sim. Robot dừng ở ENTRY với hướng như sau reset,
+nên tuần tra tiếp được ngay. Kiểm tra hình học cả 10 tuyến với vật cản thật của cảnh (kết quả ở
+`logs/office_routes_verified.json`): `.\run_sim.bat -Factory v2 -VerifyOffice -Headless -Duration 5`
+hoặc `bash run_sim.sh --factory v2 --verify-office --headless --duration 5`;
+kiểm tra offline chỉ theo hành lang: `python scripts/check_route_geometry.py`.
+
+Thử robot gặp người cản đường: bấm **+ PERSON ON PATH** / **REMOVE PEOPLE** trên panel G1 PATROL NAVIGATION,
+hoặc **👤 Thêm người cản đường** / **✕ Bỏ người cản đường** trên Chat UI. Người mặc đồng phục công ty
+(cấu hình `configs/blocker_humans.json`, xem `docs/blocker_humans_preview.png`) đứng ngẫu nhiên trên đường robot
+sắp đi; robot dừng chờ và tự đi tiếp khi bỏ người (chờ quá 60 s thì FAULT).
+
+Ảnh minh họa 5 tình huống người cản robot (góc sau robot, camera đầu G1, nhìn từ trên):
+`output/blocker_snapshots/` (bảng tổng hợp `contact_sheet.png`); sơ đồ bố trí `docs/blocker_scenarios_top.png`.
+
+Kiểm thử không cần Isaac Sim (cần `numpy`, `scipy`, `requests`): `python -m unittest discover -s tests`.
+
 # G1_factory_keyboard
 
 ## Factory V2 — nhà xưởng Blender mới
 
 ```powershell
-cd D:\agent_unitree
+cd <thư mục dự án>
 .\run_sim.bat -Factory v2 -Controller locomotion
 ```
 
@@ -93,10 +138,10 @@ Policy mới đã quay trái khoảng +155.82° và phải -128.30° trong 5 gi�
 Trong PowerShell:
 
 ```powershell
-& 'D:\agent_unitree\run_sim.bat'
+.\run_sim.bat
 ```
 
-Hoặc mở trực tiếp run_sim.bat trong Explorer. Launcher dùng installation đã xác minh từ configs/environment.json: C:\isaacsim, Isaac Sim 6.1.0-rc.26, Python 3.12.13 đi kèm. Không chạy bằng Python mặc định của Windows. Lần đầu có thể cần đợi shader/cache; cửa sổ console cho biết đường log.
+Hoặc mở trực tiếp run_sim.bat trong Explorer. Launcher tìm Isaac Sim theo thứ tự: tham số -IsaacRoot, biến ISAAC_SIM_ROOT, rồi isaac_sim_root trong configs/environment.json (mặc định C:\isaacsim); Isaac Sim 6.1.0-rc.26, Python 3.12.13 đi kèm. Không chạy bằng Python mặc định của Windows. Lần đầu có thể cần đợi shader/cache; cửa sổ console cho biết đường log.
 
 Khi cửa sổ mở, click viewport hoặc bảng **G1 Keyboard Control**. Simulation tự Play, robot dùng policy giữ thăng bằng. Thả hết phím rồi nhấn mới nếu vừa đổi focus/Pause/Resume.
 
@@ -126,15 +171,15 @@ Thao tác chuột theo [Omniverse viewport navigation](https://docs.omniverse.nv
 
 ```powershell
 # Góc tổng quan cố định
-& 'D:\agent_unitree\run_sim.bat' -Overview
+.\run_sim.bat -Overview
 # Cùng G1/policy/keyboard nhưng chỉ sàn phẳng
-& 'D:\agent_unitree\run_sim.bat' -Flat
+.\run_sim.bat -Flat
 # Các bài physics A–J, input tự động qua Carb
-& 'D:\agent_unitree\run_sim.bat' -SelfTest -Headless
+.\run_sim.bat -SelfTest -Headless
 # Bài so sánh flat, H không áp dụng
-& 'D:\agent_unitree\run_sim.bat' -Flat -SelfTest -Headless
+.\run_sim.bat -Flat -SelfTest -Headless
 # GUI tự đóng sau 15 giây và lưu ảnh, phục vụ smoke test
-& 'D:\agent_unitree\run_sim.bat' -Duration 15
+.\run_sim.bat -Duration 15
 ```
 
 Self-test phải đọc test_status/failed_tests trong JSON để biết kết quả từng bài. Crash/Fatal/exception hoặc thiếu marker kết thúc khiến launcher báo lỗi. Không coi exit code của python.bat là bằng chứng duy nhất.
@@ -142,8 +187,10 @@ Self-test phải đọc test_status/failed_tests trong JSON để biết kết q
 ## Cấu hình và file
 
 ```text
-D:\agent_unitree\
+factory_v3\
 ├── run_sim.bat
+├── run_sim.sh             # launcher Linux server
+├── run_chat_ui.bat
 ├── blender\                 # factory.blend và script dựng lại
 ├── assets\factory\          # factory.usd, factory_physics.usd, manifest
 ├── assets\robot\            # USD G1 chính thức và scene test sinh lại
@@ -162,7 +209,7 @@ configs/factory_g1.json cấu hình đường factory/checkpoint, spawn override
 
 Renderer RaytracedLighting, TAA, chất lượng thấp, viewport chính 960×640 và preview đầu 320×180, một G1/một environment, không depth/LiDAR/path tracing. Backend mặc định Direct3D12 trên Windows để tránh lỗi shader Vulkan đã gặp với driver hiện có; có thể chọn vulkan trong config để chẩn đoán, chưa coi là ổn định. Không sửa cài đặt hệ thống hoặc driver.
 
-Mọi script dùng project root D:\agent_unitree bằng pathlib khi quản lý file Python. Kit/Warp có thể dùng cache mặc định trên C:. Không có bản sao project ở Desktop/Documents/Downloads. README cũ đã được lưu trong logs/README_before_factory_<timestamp>.md.
+Mọi script tự xác định project root (thư mục chứa run_sim.bat) bằng pathlib khi quản lý file Python. Kit/Warp có thể dùng cache mặc định trên C:. Không có bản sao project ở Desktop/Documents/Downloads. README cũ đã được lưu trong logs/README_before_factory_<timestamp>.md.
 
 ## Log và kiểm tra thủ công
 
@@ -194,9 +241,9 @@ RTX 5070 12 GB dưới mức VRAM tối thiểu chính thức nêu trong environ
 ## Mở mã nguồn và báo cáo
 
 ```powershell
-code 'D:\agent_unitree'
+code .
 nvidia-smi
-Get-Content 'D:\agent_unitree\logs\factory_g1_run_summary.json'
+Get-Content .\logs\factory_g1_run_summary.json
 ```
 
 Các báo cáo lịch sử: docs/environment_report.md, factory_scene.md, factory_physics.md, g1_articulation_report.md, g1_joint_indices.md, locomotion_report.md, keyboard_report.md và factory_g1_integration.md. Trạng thái policy/spawn mới ở docs/entrance_in_place_turning.md. Không cần Blender chạy để mở USD đã tạo. Không training lại RL; đã đổi sang checkpoint velocity có sẵn chính thức của Unitree sau kiểm thử port.

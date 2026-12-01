@@ -1,6 +1,6 @@
 import unittest,json,sys
 from pathlib import Path
-ROOT=Path(r'D:\agent_unitree'); sys.path.append(str(ROOT/'scripts'))
+ROOT=Path(__file__).resolve().parents[1]; sys.path.append(str(ROOT/'scripts'))
 from controllers.factory_selector import load_factory
 _original_path=list(sys.path)
 from run_factory_g1 import preflight
@@ -9,8 +9,8 @@ from navigation.lane_map import LaneMap
 class FactorySelectorTests(unittest.TestCase):
     def test_explicit_v1_v2(self):
         self.assertEqual(load_factory('v1')['factory_usd'],'assets/factory/factory_physics.usd')
-        self.assertIn('factory_layout_v2_physics.usd',load_factory('v2')['factory_usd'])
-        self.assertEqual(load_factory('v2')['robot_spawn']['heading_deg'],0)
+        self.assertEqual(load_factory('v2')['factory_usd'],'assets/office/office_physics.usda')
+        self.assertEqual(load_factory('v2')['robot_spawn']['heading_deg'],180)
     def test_v2_space_preserves_motion_x_stops(self):
         from controllers.keyboard_controller import KeyboardController
         cfg=json.loads((ROOT/'configs/keyboard.yaml').read_text())
@@ -38,9 +38,11 @@ class FactorySelectorTests(unittest.TestCase):
         with self.assertRaises(ValueError): preflight(c,False)
     def test_holes_and_new_spawn(self):
         c=json.loads((ROOT/'configs/navigation_map_v2.json').read_text()); lane=LaneMap(c)
-        self.assertTrue(lane.safe((-8.85,-13.75)))
-        self.assertFalse(lane.safe((-3.5,0))); self.assertFalse(lane.safe((4,0)))
-        self.assertEqual(len(c['forbidden_zones']),2)
+        spawn=load_factory('v2')['robot_spawn']['position_from_marker_m'][:2]
+        self.assertTrue(lane.safe(spawn))
+        # Office rooms west of the corridor and east of the north lane are off-limits.
+        self.assertFalse(lane.safe((5,15))); self.assertFalse(lane.safe((17.4,20)))
+        self.assertEqual(c['forbidden_zones'],[])
     def test_v2_rejects_old_saved_patrol(self):
         from types import SimpleNamespace
         from navigation.patrol_controller import PatrolController

@@ -1,7 +1,7 @@
 """Validate entrance spawn and physical in-place turning of a selected policy."""
 from pathlib import Path
 import argparse,json,sys,math
-ROOT=Path(r'D:\agent_unitree'); sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
+ROOT=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--config',type=Path,default=ROOT/'configs/factory_g1.json'); args,_=p.parse_known_args()

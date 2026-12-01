@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,math
 
-PROJECT_ROOT=Path(r'D:\agent_unitree')
+PROJECT_ROOT=Path(__file__).resolve().parents[1]
 
 class KeyboardController:
     def __init__(self,config,deploy):

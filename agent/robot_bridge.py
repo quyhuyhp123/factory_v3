@@ -13,7 +13,19 @@ from urllib.parse import parse_qs, urlsplit
 MOTION = {'navigate_to','start_patrol'}
 SCHEMA = {'navigate_to':{'location_id':str}, 'start_patrol':{'route_id':str}, 'stop':{},
           'set_speed':{'speed':(int,float)}, 'toggle_avoidance':{'enabled':bool},
-          'update_room_status':{'location_id':str,'available':bool}}
+          'update_room_status':{'location_id':str,'available':bool},
+          # Simulation test tools: put / remove uniformed people on the robot's path.
+          'spawn_blocker':{}, 'clear_blockers':{}}
+
+
+def loopback_host(header):
+    """True for a loopback Host header on any port (e.g. an SSH tunnel's local
+    port). Non-loopback names are rejected to block DNS-rebinding writes."""
+    if not header: return False
+    name=header[1:].split(']',1)[0] if header.startswith('[') else header.rsplit(':',1)[0]
+    if name.lower()=='localhost': return True
+    try: return ipaddress.ip_address(name).is_loopback
+    except ValueError: return False
 
 
 class LoopbackServer(ThreadingHTTPServer):
@@ -166,7 +178,7 @@ class RobotBridge:
                 if self.path!='/command': return self.reply(404,{'error':'Unknown endpoint'})
                 if self.headers.get_content_type()!='application/json': return self.reply(415,{'error':'Expected application/json'})
                 # Reject browser cross-origin writes (including DNS rebinding).
-                if self.headers.get('Origin') or self.headers.get('Host') not in (f'{bridge.host}:{bridge.port}',f'[{bridge.host}]:{bridge.port}',f'localhost:{bridge.port}'):
+                if self.headers.get('Origin') or not loopback_host(self.headers.get('Host')):
                     return self.reply(403,{'error':'Local native client required'})
                 try:
                     size=int(self.headers.get('Content-Length',0))

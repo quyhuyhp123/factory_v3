@@ -9,11 +9,11 @@ Cài Python 3.10 trở lên với Tkinter. Từ thư mục dự án, thiết l�
 
 Double-click **run_chat_ui.bat**. Hoặc chạy `python -m agent.chat_ui` từ gốc dự án bằng môi trường đã cài requests. UI mở độc lập, kể cả khi Isaac Sim và model đang offline.
 
-Để dùng robot mô phỏng trên cùng máy, mở terminal khác và chạy `.\run_sim.bat -Factory v2 -AgentBridge`. Với Linux server, dùng SSH port forwarding từ Windows:
+Để dùng robot mô phỏng trên cùng máy, mở terminal khác và chạy `.\run_sim.bat -Factory v2 -AgentBridge`. Với Linux server, chạy `bash run_sim.sh --factory v2 --agent-bridge --headless` trên server rồi dùng SSH port forwarding từ Windows:
 
     ssh -N -L 8765:127.0.0.1:8765 -L 11434:127.0.0.1:11434 user@server
 
-Bỏ phần forward 11434 nếu dùng Ollama trên Windows. Có thể đặt riêng ROBOT_BRIDGE_URL và OLLAMA_BASE_URL (Ollama URL kết thúc bằng /v1). Mặc định dùng loopback. Với port forward cho bridge, dùng cùng cổng ở hai đầu để tương thích kiểm tra Host. Sửa danh sách model, timeout, chu kỳ polling và giới hạn tin nhắn trong agent/chat_ui_config.json.
+Bỏ phần forward 11434 nếu dùng Ollama trên Windows. Có thể đặt riêng ROBOT_BRIDGE_URL và OLLAMA_BASE_URL (Ollama URL kết thúc bằng /v1). Mặc định dùng loopback. Cổng forward phía Windows có thể khác cổng server; bridge chỉ yêu cầu Host là địa chỉ loopback (127.0.0.1, localhost, [::1]). Sửa danh sách model, timeout, chu kỳ polling và giới hạn tin nhắn trong agent/chat_ui_config.json.
 
 ## Chat và theo dõi
 
@@ -22,7 +22,9 @@ Gemini cần GEMINI_API_KEY trong môi trường của tiến trình UI. Không 
 Nhập tiếng Việt, nhấn **Enter** để gửi hoặc **Shift + Enter** để xuống dòng. Ví dụ: “Cho tôi biết phòng họp 3 có khả dụng không” hoặc “Đi tới phòng họp 5”. Lượt trả lời mang ID, model phản hồi, độ trễ và số tool call. Mở từng hàng trong khung công cụ; nhấp đúp vào dòng kết quả để đọc chi tiết. Metrics được agent ghi đúng một lần mỗi lượt tại logs/agent_runs/chat_metrics.jsonl, không ghi nội dung chat hay API key.
 
 * **Kiểm tra phòng trống** hiển thị trạng thái cấu hình/cập nhật của người vận hành và thời gian. Dữ liệu này không đo người trong phòng.
-* **Tuần tra Route 1 / Route 2** gửi room_1 / room_2 trên bản đồ văn phòng. Controller kiểm tra điểm xuất phát, an toàn và khả dụng.
+* **Tuần tra tới phòng: Phòng 1 … Phòng 5** gửi room_1 … room_5 (đọc từ configs/patrol_routes.json). Mỗi tuyến đi một chiều từ thang máy (ENTRY) tới cửa phòng họp. Controller kiểm tra điểm xuất phát, an toàn và khả dụng; robot phải đứng ở ENTRY.
+* **⟲ Về thang máy** (hoặc chat "về thang máy", "dẫn khách về thang máy") đưa robot từ cửa phòng họp bất kỳ hoặc từ hành lang về thang máy qua tuyến về return_1 … return_5 (cửa phòng → NORTH → RIGHT_LANE → LOBBY → ENTRY). Robot dừng ở ENTRY với hướng như lúc reset, nên có thể bấm tuần tra ngay. Nếu robot đang di chuyển, nhấn STOP và chờ đứng yên trước; nếu đã ở thang máy, UI báo luôn mà không gửi lệnh. Từ cửa một phòng cũng có thể chat "đi tới phòng họp 3" để đi thẳng sang phòng khác.
+* **Mô phỏng: 👤 Thêm người cản đường / ✕ Bỏ người cản đường** đặt hoặc bỏ người mặc đồng phục công ty (áo xanh nhạt ngắn tay, quần sẫm, bảng tên đỏ ở ngực trái) trên đường robot đang đi hoặc sắp đi, vị trí ngẫu nhiên, cách robot ít nhất 2,5 m, tối đa 3 người. Robot dừng trước người, báo "Phía trước có người đang chắn đường…" và tự đi tiếp khi bỏ người. Nếu đường bị chặn quá 60 giây (`obstacle_wait_timeout_seconds` trong configs/patrol_route_settings.json) robot chuyển FAULT, cần Acknowledge FAULT trên panel. Khi robot đang đứng yên, lệnh đi qua chỗ có người sẽ bị từ chối; nên bấm thêm người sau khi robot đã chạy. Ô **Người cản đường** cho biết số người đang đứng. Màu và chữ bảng tên chỉnh trong configs/blocker_humans.json (ảnh xem trước: docs/blocker_humans_preview.png).
 * **STOP** là lệnh dừng phần mềm qua kênh HTTP riêng. QUEUED chỉ xác nhận đã nhận. Sự kiện COMMAND_STATUS / COMPLETED xác nhận controller đã xử lý; theo dõi tốc độ để biết robot đã đứng yên. Mất kết nối hoặc timeout đồng nghĩa chưa xác nhận dừng.
 * Sự kiện của watcher đi thẳng vào hội thoại. Polling mặc định cách nhau 500 ms cộng thời gian HTTP và render. Khi mất kết nối, dashboard đánh dấu dữ liệu cũ và thử lại với backoff tối đa 8 giây.
 * Đóng UI hủy lượt đang chờ, chặn tool call tiếp theo và kết thúc tiến trình desktop. Các lệnh đã được bridge tiếp nhận có thể tiếp tục. Dùng STOP trước khi đóng nếu muốn dừng chuyển động.

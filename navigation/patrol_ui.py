@@ -67,7 +67,12 @@ class PatrolPanel:
                         ui.Button('RESUME Auto',clicked_fn=lambda:self.call(nav.resume))
                     with ui.HStack(height=24):
                         if not hasattr(nav,'route_manager'): ui.Button('RETURN TO A',clicked_fn=lambda:self.call(nav.return_to_a))
+                        else: ui.Button('RETURN TO ELEVATOR',clicked_fn=lambda:self.call(nav.return_to_elevator))
                         ui.Button('RESET ROBOT',clicked_fn=self.runtime.keys.request_reset)
+                    if hasattr(nav,'blockers'):
+                        with ui.HStack(height=24):
+                            ui.Button('+ PERSON ON PATH',clicked_fn=self.add_blocker)
+                            ui.Button('REMOVE PEOPLE',clicked_fn=self.clear_blockers)
                     ui.Button('Acknowledge FAULT (does not restart)',height=24,clicked_fn=lambda:self.call(nav.acknowledge_fault))
                     with ui.HStack(height=24):
                         ui.Button('Save config',clicked_fn=lambda:self.call(self.save))
@@ -83,6 +88,17 @@ class PatrolPanel:
     def call(self,fn):
         try:
             fn(); self.message.text=self.nav.reason
+        except Exception as error: self.message.text=str(error)
+    def add_blocker(self):
+        try:
+            info=self.nav.blockers.spawn()
+            x,y=info['position']
+            self.message.text=(f"Person #{info['index']} ({info['style']}) at ({x:.1f}, {y:.1f}) on the {info['path']}. "
+                               +('Robot is idle: a trip through this spot is refused until the person is removed.' if info['robot_idle']
+                                 else 'Robot will stop and wait; press REMOVE PEOPLE to let it continue.'))
+        except Exception as error: self.message.text=str(error)
+    def clear_blockers(self):
+        try: self.message.text=f'Removed {self.nav.blockers.clear()} person(s); the robot continues by itself.'
         except Exception as error: self.message.text=str(error)
     def apply_mode(self):
         self.nav.set_mode('AUTO PATROL' if self.mode.model.get_item_value_model().as_int else 'MANUAL')

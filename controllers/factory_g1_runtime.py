@@ -3,7 +3,7 @@ from pathlib import Path
 import json,time,subprocess
 import numpy as np
 from controllers.g1_keyboard_runtime import G1KeyboardRuntime
-ROOT=Path(r'D:\agent_unitree')
+ROOT=Path(__file__).resolve().parents[1]
 
 class FactoryG1Runtime(G1KeyboardRuntime):
     def build_controller_controls(self):
@@ -480,7 +480,7 @@ class FactoryG1Runtime(G1KeyboardRuntime):
             if now-self.last_gpu_clock>=self.factory_cfg['gpu_sample_interval_s']:
                 self.last_gpu_clock=now
                 try:
-                    process=subprocess.run(['nvidia-smi','--query-gpu=memory.used,memory.total,utilization.gpu','--format=csv,noheader,nounits'],capture_output=True,text=True,timeout=5,creationflags=subprocess.CREATE_NO_WINDOW)
+                    process=subprocess.run(['nvidia-smi','--query-gpu=memory.used,memory.total,utilization.gpu','--format=csv,noheader,nounits'],capture_output=True,text=True,timeout=5,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
                     if process.returncode: raise RuntimeError(process.stderr.strip())
                     values=[float(x.strip()) for x in process.stdout.splitlines()[0].split(',')]
                     sample['gpu_device_total_used_mib']=values[0]; sample['gpu_total_mib']=values[1]; sample['gpu_utilization_pct']=values[2]

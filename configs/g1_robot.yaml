@@ -1,5 +1,5 @@
 {
-  "project_root": "D:\\agent_unitree",
+  "project_root": "C:\\Users\\huy10533\\Documents\\UNITREE G1\\factory_v3",
   "asset": "assets/robot/unitree_model/G1/29dof/usd/g1_29dof_rev_1_0/g1_29dof_rev_1_0.usd",
   "scene_output": "assets/robot/g1_flat.usd",
   "expected_dof_count": 29,

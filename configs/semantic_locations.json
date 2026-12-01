@@ -92,5 +92,22 @@
       8.83
     ],
     "available": true
+  },
+  {
+    "location_id": "Thang_May",
+    "display_name": "Thang máy",
+    "target_node": "ENTRY",
+    "aliases": [
+      "Elevator",
+      "Lift",
+      "Cửa thang máy",
+      "Về thang máy"
+    ],
+    "description": "Điểm đón/tiễn khách cạnh thang máy (vị trí xuất phát của robot)",
+    "position": [
+      17.4,
+      8.2
+    ],
+    "available": true
   }
 ]

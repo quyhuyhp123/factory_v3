@@ -34,7 +34,8 @@ class DirectedRouteGraph:
         self.manager = manager
         self.nodes = manager.data['nodes']
         self.links = {node: {} for node in self.nodes}
-        for rid, route in manager.data['routes'].items():
+        # Forward patrol legs plus door -> elevator return legs.
+        for rid, route in manager.all_routes().items():
             for index, (a,b) in enumerate(zip(route['ordered_nodes'], route['ordered_nodes'][1:])):
                 self.links[a].setdefault(b, (rid,index))
 
@@ -83,7 +84,12 @@ class DirectedRouteGraph:
                     continue
                 path=[current_position]+[p for e in edges for p in e['path'][1:]]
                 length=sum(math.dist(x,y) for x,y in pairwise(path))
-                if best is None or length<best['length_m']:
-                    best=dict(edges=edges,waypoints=nodes,path=path,length_m=length,refs=refs)
+                # Doors 2-4 lie on the DOOR_5 -> NORTH corridor, so equal-length
+                # candidates exist; prefer the leg that starts at the nearest
+                # node so waypoints/logs name where the robot really is.
+                near=math.dist(current_position,self.nodes[a])
+                if (best is None or length<best['length_m']-.05 or
+                        (abs(length-best['length_m'])<=.05 and near<best_near)):
+                    best,best_near=dict(edges=edges,waypoints=nodes,path=path,length_m=length,refs=refs),near
         if best is None: raise NoValidPath('No verified approach to destination')
         return best

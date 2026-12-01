@@ -4,7 +4,7 @@ Fixture transforms move obstacle actors only. G1 always uses locomotion joint ta
 """
 from pathlib import Path
 import argparse,sys,json,math
-ROOT=Path(r'D:\agent_unitree'); sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
+ROOT=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 
 
 def main():

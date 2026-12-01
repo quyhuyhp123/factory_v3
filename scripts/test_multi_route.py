@@ -1,7 +1,7 @@
 """Real G1/PhysX route sequence acceptance; no pose-based walking."""
 from pathlib import Path
 import sys,json,argparse,time,statistics
-ROOT=Path(r'D:\agent_unitree'); sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
+ROOT=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--mode',choices=['route_1_blue','route_2_brown','alternate'],default='alternate'); p.add_argument('--cycles',type=int,default=2); p.add_argument('--max-sim-seconds',type=float,default=1600); args,_=p.parse_known_args()
     from isaacsim import SimulationApp

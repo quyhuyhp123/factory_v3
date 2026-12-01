@@ -2,7 +2,8 @@
 import unittest
 from unittest.mock import MagicMock
 from agent.runtime_session import AgentSession
-import test_semantic_navigation as semantic
+try: import test_semantic_navigation as semantic  # discover -s tests
+except ImportError: from tests import test_semantic_navigation as semantic  # python -m unittest tests.x
 
 class DispatchTests(unittest.TestCase):
     @classmethod
@@ -35,13 +36,69 @@ class DispatchTests(unittest.TestCase):
         events=self.session.watcher.get_events_since(0)['events']
         self.assertIn('CANCELLED',[e['metadata']['status'] for e in events if e['metadata'].get('command_id')==cid])
     def test_patrol_routes(self):
-        for route in ['room_1','room_2']:
+        for route in ['room_1','room_2','room_3','room_4','room_5']:
             self.send('start_patrol',route_id=route)
             self.pump()
             self.assertEqual(self.n.route_mode,route)
             self.assertEqual(self.n.scheduler.state,'WAITING_START')
             self.send('stop')
             self.pump()
+    def statuses(self,cid):
+        return [e['metadata']['status'] for e in self.session.watcher.get_events_since(0)['events'] if e['metadata'].get('command_id')==cid]
+    def test_stop_key_in_manual_does_not_block_agent(self):
+        # X pressed while driving by keyboard: nothing to pause, so a later
+        # agent request must still be accepted.
+        self.assertEqual(self.n.mode,'MANUAL')
+        self.n.runtime.keys.stop_generation+=1
+        self.n.command(.02)
+        cid=self.send('navigate_to',location_id='Phong_Hop_1')
+        self.pump()
+        self.assertNotIn('REJECTED',self.statuses(cid))
+        self.assertEqual(self.n.destination,'Phong_Hop_1')
+    def test_stop_key_still_blocks_until_consumed(self):
+        # Without a control tick the stop is still pending and must win.
+        self.n.runtime.keys.stop_generation+=1
+        cid=self.send('navigate_to',location_id='Phong_Hop_1')
+        self.pump()
+        self.assertIn('REJECTED',self.statuses(cid))
+    def test_return_to_elevator_then_patrol(self):
+        self.n.state['base_position_m'][:2]=semantic.SemanticNavigationTests.graph.nodes['DOOR_3']
+        cid=self.send('navigate_to',location_id='Thang_May')
+        self.pump()
+        self.assertNotIn('REJECTED',self.statuses(cid))
+        self.assertEqual(self.n.destination,'Thang_May')
+        self.assertEqual(self.n.route_plan['waypoints'],['DOOR_3','NORTH','RIGHT_LANE','LOBBY','ENTRY'])
+        # Arrive at the elevator, then a new patrol is accepted from ARRIVED.
+        self.n.state['base_position_m'][:2]=semantic.SemanticNavigationTests.graph.nodes['ENTRY']
+        self.n.scheduler.transition('ARRIVED',self.n.now,'Destination reached')
+        self.session.publish()
+        self.assertIn('COMPLETED',self.statuses(cid))
+        cid=self.send('start_patrol',route_id='room_4')
+        self.pump()
+        self.assertNotIn('REJECTED',self.statuses(cid))
+        self.assertEqual(self.n.scheduler.state,'WAITING_START')
+    def test_blocker_people_via_bridge(self):
+        import random
+        from unittest.mock import patch
+        from navigation import blocker_humans as bh
+        cid=self.send('spawn_blocker')
+        self.pump()
+        self.assertIn('REJECTED',self.statuses(cid))  # harness controller has no USD stage helper
+        self.n.blockers=bh.BlockerHumans(MagicMock(),self.n,rng=random.Random(5))
+        with patch.object(bh,'build_person') as build:
+            cid=self.send('spawn_blocker')
+            self.pump()
+        self.assertIn('COMPLETED',self.statuses(cid))
+        done=[e for e in self.session.watcher.get_events_since(0)['events'] if e['metadata'].get('command_id')==cid and e['metadata']['status']=='COMPLETED']
+        self.assertIn('Người #1',done[0]['metadata']['reason'])
+        self.assertEqual(build.call_count,1)
+        self.session.publish()
+        self.assertEqual(self.session.bridge.snapshot['blocking_people'],1)
+        cid=self.send('clear_blockers')
+        self.pump()
+        self.assertIn('COMPLETED',self.statuses(cid))
+        self.session.publish()
+        self.assertEqual(self.session.bridge.snapshot['blocking_people'],0)
     def test_room_and_fault(self):
         self.send('update_room_status',location_id='Phong_Hop_2',available=False)
         self.pump()

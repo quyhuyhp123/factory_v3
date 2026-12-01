@@ -1,7 +1,7 @@
 """Regression: return leg turns toward A before forward walking, using real PhysX."""
 import sys,json,math,argparse
 from pathlib import Path
-ROOT=Path(r'D:\agent_unitree'); sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
+ROOT=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 
 def main():
     parser=argparse.ArgumentParser()

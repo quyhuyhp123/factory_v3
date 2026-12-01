@@ -1,5 +1,5 @@
 $ErrorActionPreference='Stop'
-$projectRoot='D:\agent_unitree'
+$projectRoot=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $folder=Join-Path $projectRoot 'checkpoints\unitree_g1_velocity_v0'
 $provenance=Get-Content (Join-Path $folder 'provenance.json') -Raw | ConvertFrom-Json
 $prefix='deploy/robots/g1_29dof/config/policy/velocity/v0'

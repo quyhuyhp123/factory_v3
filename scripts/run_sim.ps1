@@ -1,11 +1,15 @@
 param([switch]$AgentBridge,[int]$AgentBridgePort=8765,[switch]$Flat,[switch]$SelfTest,[switch]$Headless,[switch]$Overview,[double]$Duration=0,
     [ValidateSet('locomotion','sonic')][string]$Controller='locomotion',
-    [ValidateSet('v1','v2')][string]$Factory)
+    [ValidateSet('v1','v2')][string]$Factory,[string]$IsaacRoot,[switch]$VerifyOffice)
 $ErrorActionPreference='Stop'
-$projectRoot='D:\agent_unitree'
+$projectRoot=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $cfg=Get-Content (Join-Path $projectRoot 'configs\environment.json') -Raw | ConvertFrom-Json
-$launcher=Join-Path $cfg.isaac_sim_root 'python.bat'
-if (-not (Test-Path -LiteralPath $launcher)) { throw "Missing Isaac launcher: $launcher" }
+# Isaac Sim location: -IsaacRoot, then ISAAC_SIM_ROOT, then configs\environment.json.
+$isaacRoot=if ($IsaacRoot) {$IsaacRoot} elseif ($env:ISAAC_SIM_ROOT) {$env:ISAAC_SIM_ROOT} else {$cfg.isaac_sim_root}
+$launcher=Join-Path $isaacRoot 'python.bat'
+if (-not (Test-Path -LiteralPath $launcher)) {
+    throw "Missing Isaac launcher: $launcher. Pass -IsaacRoot <folder>, set ISAAC_SIM_ROOT, or edit isaac_sim_root in configs\environment.json."
+}
 $log=Join-Path $projectRoot ('logs\factory_g1_'+(Get-Date -Format yyyyMMdd_HHmmss)+'.log')
 $runArgs=@((Join-Path $projectRoot 'scripts\run_factory_g1.py'),'--no-ros-env')
 $runArgs+=@('--controller',$Controller)
@@ -13,12 +17,13 @@ if ($AgentBridge) { $runArgs+=@('--agent-bridge','--agent-bridge-port',"$AgentBr
 if ($Factory) { $runArgs+=@('--factory',$Factory) }
 if ($Flat) { $runArgs+='--flat' }; if ($SelfTest) { $runArgs+='--self-test' }
 if ($Headless) { $runArgs+='--headless' }; if ($Overview) { $runArgs+='--overview' }
+if ($VerifyOffice) { $runArgs+='--verify-office' }
 if ($Duration -gt 0) { $runArgs+=@('--duration',"$Duration") }
 $oldPythonExe=$env:PYTHONEXE
 $runStarted=Get-Date
 Write-Host "Starting G1 simulation. Log: $log"
 try {
-    $env:PYTHONEXE=Join-Path $cfg.isaac_sim_root 'kit\python\python.exe'
+    $env:PYTHONEXE=Join-Path $isaacRoot 'kit\python\python.exe'
     # Windows PowerShell 5.1 promotes native stderr to NativeCommandError.
     # Preserve stderr in the log, then assess the real process exit code.
     $savedErrorPreference=$ErrorActionPreference

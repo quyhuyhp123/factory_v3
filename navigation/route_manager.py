@@ -4,7 +4,7 @@ from pathlib import Path
 from navigation.route_graph import CorridorGrid
 from navigation.global_planner import GlobalPlanner,NoValidPath
 from navigation.speed_profile import load_speed_profile
-ROOT=Path(r'D:\agent_unitree')
+ROOT=Path(__file__).resolve().parents[1]
 class RouteManager:
     def __init__(self,factory_config,data=None):
         self.data=data if data is not None else json.loads((ROOT/'configs/patrol_routes.json').read_text())
@@ -15,26 +15,43 @@ class RouteManager:
         if not self.data['routes']: raise ValueError('Empty route selection')
         for point in self.data['nodes'].values():
             if len(point)!=2 or not all(math.isfinite(v) for v in point): raise ValueError('Invalid route coordinates')
-        for rid,route in self.data['routes'].items():
+        common=self.data['common_nodes']
+        returns=self.data.get('return_routes',{})
+        if set(returns)&set(self.data['routes']): raise ValueError('Return route ID clashes with a patrol route')
+        exits={r['exit_node'] for r in self.data['routes'].values()}
+        for rid,route in [*self.data['routes'].items(),*returns.items()]:
             nodes=route['ordered_nodes']
             if any(n not in self.data['nodes'] for n in nodes): raise ValueError('Unknown route graph node')
             if any(math.dist(self.data['nodes'][a],self.data['nodes'][b])<1e-4 for a,b in zip(nodes,nodes[1:])): raise ValueError('Degenerate route edge')
-            required='CENTER_CORRIDOR' if rid=='route_1_blue' else 'RIGHT_CORRIDOR'
-            if nodes[:len(self.data['common_nodes'])]!=self.data['common_nodes'] or nodes[-1]!=route['exit_node']:
+            if rid in returns:
+                # Door -> elevator: start at a patrol exit, then the common
+                # checkpoints in reverse, ending at ENTRY.
+                if nodes[0] not in exits or nodes[1:]!=common[::-1] or nodes[-1]!=route['exit_node']:
+                    raise ValueError('Return route must run from a room door back through the common checkpoints to ENTRY')
+            elif nodes[:len(common)]!=common or nodes[-1]!=route['exit_node']:
                 raise ValueError('Missing mandatory route checkpoints')
             if route['mandatory_segments']!=[a+'__'+b for a,b in zip(nodes,nodes[1:])]: raise ValueError('Route segment ID/order mismatch')
             if not .12<=route['speed_limit_m_s']<=load_speed_profile()['maximum_verified_m_s'] or not 0<route['turn_speed_limit_rad_s']<=.6 or not .08<=route['waypoint_tolerance_m']<=.2:
                 raise ValueError('Invalid route velocity/tolerance')
             if any(k not in nodes or not math.isfinite(v) for k,v in route.get('heading_at_turns_rad',{}).items()): raise ValueError('Invalid optional turn heading')
         self.status={}; self.plans={}
-    def route_id(self,mode,completed=0,first='route_1_blue'):
+    def route_id(self,mode,completed=0,first=None):
         if mode=='alternate':
-            if first not in self.data['routes']: raise ValueError('Unknown first alternate route')
-            return first if completed%2==0 else ('route_2_brown' if first=='route_1_blue' else 'route_1_blue')
+            # Round-robin over every configured route, starting at `first`.
+            ids=list(self.data['routes'])
+            first=ids[0] if first is None else first
+            if first not in ids: raise ValueError('Unknown first alternate route')
+            return ids[(ids.index(first)+completed)%len(ids)]
         if mode not in self.data['routes']: raise ValueError('Unknown route')
         return mode
+    def route(self,route_id):
+        """Patrol or return route definition by ID."""
+        if route_id in self.data['routes']: return self.data['routes'][route_id]
+        return self.data.get('return_routes',{})[route_id]
+    def all_routes(self):
+        return {**self.data['routes'],**self.data.get('return_routes',{})}
     def edge(self,grid,route_id,index,start=None):
-        route=self.data['routes'][route_id]; nodes=route['ordered_nodes']; a=self.data['nodes'][nodes[index]]; b=self.data['nodes'][nodes[index+1]]
+        route=self.route(route_id); nodes=route['ordered_nodes']; a=self.data['nodes'][nodes[index]]; b=self.data['nodes'][nodes[index+1]]
         constrained=CorridorGrid(grid,a,b,self.data['corridor_center_allowance_m'],start)
         try:
             planner=GlobalPlanner(constrained)
@@ -47,7 +64,7 @@ class RouteManager:
         except NoValidPath as exc: raise NoValidPath('INVALID_ROUTE_SEGMENT '+route['mandatory_segments'][index]+': '+str(exc)) from exc
         return {'id':route['mandatory_segments'][index],'start_node':nodes[index],'end_node':nodes[index+1],'path':path,'grid':constrained,'goal':b}
     def validate(self,grid,route_id):
-        route=self.data['routes'][route_id]; edges=[]
+        route=self.route(route_id); edges=[]
         try:
             for i in range(len(route['ordered_nodes'])-1): edges.append(self.edge(grid,route_id,i))
         except NoValidPath as exc:

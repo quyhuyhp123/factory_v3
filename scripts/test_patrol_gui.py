@@ -1,7 +1,7 @@
 """GUI callback smoke test and pause-clock follow-up. Optional hold for visual QA."""
 from pathlib import Path
 import sys,json,time,argparse
-ROOT=Path(r'D:\agent_unitree'); sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
+ROOT=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 
 
 def main():

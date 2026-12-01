@@ -1,7 +1,7 @@
 """GUI callbacks, route persistence, blocked branch and existing input contracts."""
 from pathlib import Path
 import sys,json,argparse
-ROOT=Path(r'D:\agent_unitree'); sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
+ROOT=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 def main():
     parser=argparse.ArgumentParser(); parser.add_argument('--output-name',default='multi_route_ui_results.json'); args,_=parser.parse_known_args()
     if Path(args.output_name).name!=args.output_name: raise ValueError('Output must be a filename only')

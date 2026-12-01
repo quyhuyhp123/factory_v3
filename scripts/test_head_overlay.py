@@ -1,7 +1,7 @@
 """Check head preview hides editor gizmos even when a scene object is selected."""
 from pathlib import Path
 import sys,json,time,argparse
-ROOT=Path(r'D:\agent_unitree'); sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
+ROOT=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 
 def main():
     parser=argparse.ArgumentParser(); parser.add_argument('--hold-seconds',type=float,default=20); args,_=parser.parse_known_args()

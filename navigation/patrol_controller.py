@@ -10,7 +10,7 @@ from navigation.patrol_scheduler import PatrolScheduler,validate_schedule
 from navigation.safety_supervisor import SafetySupervisor
 from navigation.command_adapter import CommandSelector
 from navigation.obstacle_detector import SceneObstacleDetector
-ROOT=Path(r'D:\agent_unitree')
+ROOT=Path(__file__).resolve().parents[1]
 
 
 def validate_navigation(config,max_speed=.35):

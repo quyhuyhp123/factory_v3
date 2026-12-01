@@ -50,9 +50,28 @@ class SemanticNavigationTests(unittest.TestCase):
         self.assertEqual(plan['waypoints'],['RIGHT_LANE','NORTH','DOOR_1'])
         self.assertEqual(plan['path'][0],(14.52,16))
 
-    def test_invalid_localization_and_unreachable(self):
-        for pos in [(math.nan,0),(0,0),self.graph.nodes['DOOR_1']]:
+    def test_invalid_localization(self):
+        for pos in [(math.nan,0),(0,0)]:
             with self.assertRaises(ValueError): self.graph.plan_path_to_target(pos,'DOOR_3',self.grid)
+
+    def test_door_to_door_uses_return_leg(self):
+        plan=self.graph.plan_path_to_target(self.graph.nodes['DOOR_1'],'DOOR_3',self.grid)
+        self.assertEqual(plan['waypoints'],['DOOR_1','NORTH','DOOR_3'])
+        self.assertEqual([r[0] for r in plan['refs']],['return_1','room_3'])
+
+    def test_elevator_names(self):
+        for name in ['Thang_May','thang máy','THANG MAY','Elevator','lift','Về thang máy','cửa thang máy']:
+            self.assertEqual(self.catalog.resolve(name)['target_node'],'ENTRY')
+
+    def test_every_door_plans_back_to_elevator(self):
+        for n in range(1,6):
+            for start in [self.graph.nodes[f'DOOR_{n}'],(self.graph.nodes[f'DOOR_{n}'][0]+.08,self.graph.nodes[f'DOOR_{n}'][1]-.05)]:
+                plan=self.graph.plan_path_to_target(tuple(start),'ENTRY',self.grid)
+                self.assertEqual(plan['waypoints'],[f'DOOR_{n}','NORTH','RIGHT_LANE','LOBBY','ENTRY'])
+                self.assertEqual(plan['refs'][0][0],f'return_{n}')
+                self.assertTrue(all(e['grid'].segment_free(a,b) for e in plan['edges'] for a,b in zip(e['path'],e['path'][1:])))
+        mid=self.graph.plan_path_to_target((14.52,16),'ENTRY',self.grid)
+        self.assertEqual(mid['waypoints'],['NORTH','RIGHT_LANE','LOBBY','ENTRY'])
 
     def test_arrival(self):
         plan=self.graph.plan_path_to_target(self.graph.nodes['DOOR_1'],'DOOR_1',self.grid)
@@ -124,6 +143,54 @@ class SemanticNavigationTests(unittest.TestCase):
             if c.scheduler.state=='ARRIVED': break
         self.assertEqual(c.scheduler.state,'ARRIVED')
         self.assertEqual(c.command(.1),[0.,0.,0.])
+
+    def walk(self,c,arrival_yaw,limit=120):
+        """Teleport along each verified leg, as test_follow_room_and_hold does."""
+        for j in range(limit):
+            self.assertIsNotNone(c.edge)
+            c.state['base_position_m'][:2]=c.edge['goal']
+            nodes=c.route_plan['waypoints']
+            index=c.segment_index+1
+            if index+1<len(nodes):
+                a,b=(self.graph.nodes[n] for n in nodes[index:index+2])
+                yaw=math.atan2(b[1]-a[1],b[0]-a[0])
+            else: yaw=arrival_yaw
+            c.state['base_orientation_wxyz']=[math.cos(yaw/2),0,0,math.sin(yaw/2)]
+            c.now+=.1
+            c.command(.1)
+            if c.scheduler.state=='ARRIVED': return
+
+    def test_return_to_elevator_from_every_door(self):
+        for n in range(1,6):
+            c=self.controller()
+            c.state['base_position_m'][:2]=self.graph.nodes[f'DOOR_{n}']
+            c.runtime.last_state=c.state
+            c.return_to_elevator()
+            self.assertEqual(c.destination,'Thang_May')
+            self.assertEqual(c.route_plan['waypoints'],[f'DOOR_{n}','NORTH','RIGHT_LANE','LOBBY','ENTRY'])
+            self.walk(c,3.14159)
+            self.assertEqual(c.scheduler.state,'ARRIVED')
+            self.assertLess(math.dist(c.state['base_position_m'][:2],self.graph.nodes['ENTRY']),.01)
+
+    def test_return_when_already_at_elevator(self):
+        c=self.controller()
+        c.runtime.last_state=c.state
+        c.return_to_elevator()
+        self.assertEqual(c.scheduler.state,'STOPPED')
+        self.assertIsNone(c.destination)
+
+    def test_patrol_can_start_after_returning(self):
+        c=self.controller()
+        c.state['base_position_m'][:2]=self.graph.nodes['DOOR_4']
+        c.runtime.last_state=c.state
+        c.return_to_elevator()
+        self.walk(c,3.14159)
+        self.assertEqual(c.scheduler.state,'ARRIVED')
+        c.route_mode=c.alternate_first='room_1'
+        c.select_route('room_2')
+        c.start()
+        self.assertEqual(c.scheduler.state,'WAITING_START')
+        self.assertIsNone(c.destination)
 
     def test_handover_and_resume(self):
         c=self.controller()

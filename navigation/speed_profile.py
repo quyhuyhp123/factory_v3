@@ -1,7 +1,7 @@
 """Factory V2 speed ceiling, distinct from the policy's command range."""
 from pathlib import Path
 import json,math
-ROOT=Path(r'D:\agent_unitree')
+ROOT=Path(__file__).resolve().parents[1]
 
 def load_speed_profile():
     profile=json.loads((ROOT/'configs/navigation_speed_v2.json').read_text())

@@ -1,5 +1,5 @@
 ﻿from pathlib import Path
-src=Path(r'D:\agent_unitree\scripts\build_company_map.py').read_text(encoding='utf8')
+src=(Path(__file__).resolve().parents[1] / 'scripts/build_company_map.py').read_text(encoding='utf8')
 import bpy
 from mathutils import Vector
 exec(src[:src.index('# A provisional')])

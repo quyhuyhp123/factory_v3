@@ -1,7 +1,7 @@
 """Focused A/D and arrow yaw diagnosis using real ONNX and PhysX."""
 from pathlib import Path
 import json,sys,math
-ROOT=Path(r'D:\agent_unitree')
+ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 
 def main():

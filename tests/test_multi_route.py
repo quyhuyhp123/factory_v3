@@ -1,6 +1,6 @@
 import unittest,json,sys,copy
 from pathlib import Path
-ROOT=Path(r'D:\agent_unitree'); sys.path.append(str(ROOT/'scripts'))
+ROOT=Path(__file__).resolve().parents[1]; sys.path.append(str(ROOT/'scripts'))
 from check_route_geometry import build_grid
 from navigation.route_manager import RouteManager
 from navigation.global_planner import NoValidPath
@@ -9,42 +9,69 @@ class MultiRouteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.grid=build_grid(); cls.cfg=json.loads((ROOT/'configs/factory_v2.json').read_text())
-    def test_geometry_and_required_branches(self):
+    ROUTES=['room_1','room_2','room_3','room_4','room_5']
+    def test_all_five_routes_valid(self):
         m=RouteManager(self.cfg)
-        for rid,required in [('route_1_blue','CENTER_CORRIDOR'),('route_2_brown','RIGHT_CORRIDOR')]:
-            p=m.validate(self.grid,rid); self.assertIn(required,p['waypoints']); self.assertGreater(p['length_m'],60)
+        self.assertEqual(list(m.data['routes']),self.ROUTES)
+        for n,rid in enumerate(self.ROUTES,1):
+            p=m.validate(self.grid,rid)
+            self.assertEqual(p['waypoints'][:4],m.data['common_nodes'])
+            self.assertEqual(p['waypoints'][-1],f'DOOR_{n}')
+            self.assertGreater(p['length_m'],20)
             self.assertTrue(all(e['grid'].segment_free(a,b) for e in p['edges'] for a,b in zip(e['path'],e['path'][1:])))
-            self.assertEqual(p['waypoints'][-1],'EXIT')
-    def test_center_block_does_not_use_right_route(self):
+    def test_blocked_door_segment_only_invalidates_that_room(self):
         g=copy.copy(self.grid); g.blocked=self.grid.blocked.copy()
         for y in range(g.height):
             for x in range(g.width):
                 px,py=g.cell_to_world((x,y))
-                if abs(px)<1 and abs(py)<.3: g.blocked[y,x]=True
+                if 15.4<px<16 and abs(py-26.18)<.6: g.blocked[y,x]=True
         m=RouteManager(self.cfg)
-        with self.assertRaisesRegex(NoValidPath,'INVALID_ROUTE_SEGMENT'): m.validate(g,'route_1_blue')
-        self.assertEqual(m.validate(g,'route_2_brown')['route_id'],'route_2_brown')
+        with self.assertRaisesRegex(NoValidPath,'INVALID_ROUTE_SEGMENT NORTH__DOOR_1'): m.validate(g,'room_1')
+        for rid in self.ROUTES[1:]: self.assertEqual(m.validate(g,rid)['route_id'],rid)
     def test_identity_and_checkpoint_order(self):
         m=RouteManager(self.cfg); d=copy.deepcopy(m.data); d['source_factory_sha256']='invalid'
         with self.assertRaises(ValueError): RouteManager(self.cfg,d)
-        d=copy.deepcopy(m.data); d['routes']['route_1_blue']['ordered_nodes'].remove('CENTER_CORRIDOR')
+        d=copy.deepcopy(m.data); d['routes']['room_3']['ordered_nodes'].remove('NORTH')
         with self.assertRaises(ValueError): RouteManager(self.cfg,d)
     def test_route_cannot_exceed_verified_speed_profile(self):
         from navigation.speed_profile import load_speed_profile
         m=RouteManager(self.cfg); d=copy.deepcopy(m.data)
-        d['routes']['route_1_blue']['speed_limit_m_s']=load_speed_profile()['maximum_verified_m_s']+.01
+        d['routes']['room_5']['speed_limit_m_s']=load_speed_profile()['maximum_verified_m_s']+.01
         with self.assertRaisesRegex(ValueError,'velocity/tolerance'): RouteManager(self.cfg,d)
     def test_safe_actual_pose_can_connect_from_conservative_cell(self):
-        start=(-7.11,-8.)
+        start=(14.66,16.)
         self.assertTrue(self.grid.map.safe(start)); self.assertFalse(self.grid.point_free(start))
-        m=RouteManager(self.cfg); index=m.data['routes']['route_1_blue']['ordered_nodes'].index('LEFT_BOTTOM')
-        edge=m.edge(self.grid,'route_1_blue',index,start)
+        m=RouteManager(self.cfg); index=m.data['routes']['room_1']['ordered_nodes'].index('RIGHT_LANE')
+        edge=m.edge(self.grid,'room_1',index,start)
         self.assertEqual(tuple(edge['path'][0]),start)
         self.assertTrue(all(edge['grid'].segment_free(a,b) for a,b in zip(edge['path'],edge['path'][1:])))
-    def test_alternate_only_completed_count(self):
+    def test_alternate_cycles_through_all_routes(self):
         m=RouteManager(self.cfg)
-        self.assertEqual([m.route_id('alternate',i) for i in range(4)],['route_1_blue','route_2_brown']*2)
-        self.assertEqual(m.route_id('alternate',0,'route_2_brown'),'route_2_brown')
+        self.assertEqual([m.route_id('alternate',i) for i in range(6)],self.ROUTES+['room_1'])
+        self.assertEqual([m.route_id('alternate',i,'room_4') for i in range(3)],['room_4','room_5','room_1'])
+        with self.assertRaises(ValueError): m.route_id('alternate',0,'route_1_blue')
+        self.assertEqual(m.route_id('room_2'),'room_2')
+    def test_return_routes_valid_and_not_patrol_routes(self):
+        m=RouteManager(self.cfg)
+        self.assertEqual(list(m.data['return_routes']),[f'return_{n}' for n in range(1,6)])
+        for n in range(1,6):
+            p=m.validate(self.grid,f'return_{n}')
+            self.assertEqual(p['waypoints'],[f'DOOR_{n}','NORTH','RIGHT_LANE','LOBBY','ENTRY'])
+            self.assertAlmostEqual(p['length_m'],m.validate(self.grid,f'room_{n}')['length_m'],delta=.05)
+        self.assertNotIn('return_1',m.data['routes'])
+        with self.assertRaises(ValueError): m.route_id('return_1')
+        self.assertNotIn('return_1',[m.route_id('alternate',i) for i in range(10)])
+    def test_bad_return_route_rejected(self):
+        m=RouteManager(self.cfg)
+        for change in [lambda r:r['ordered_nodes'].remove('LOBBY'),
+                       lambda r:r['ordered_nodes'].__setitem__(0,'LOBBY'),
+                       lambda r:r.__setitem__('speed_limit_m_s',5)]:
+            d=copy.deepcopy(m.data); change(d['return_routes']['return_2'])
+            with self.assertRaises(ValueError): RouteManager(self.cfg,d)
+        d=copy.deepcopy(m.data); d['return_routes']['room_1']=d['return_routes'].pop('return_1')
+        with self.assertRaisesRegex(ValueError,'clashes'): RouteManager(self.cfg,d)
+        d=copy.deepcopy(m.data); del d['return_routes']
+        RouteManager(self.cfg,d)  # older saved configs without return routes still load
     def test_fault_zeros_command_telemetry_without_waiting_for_policy_tick(self):
         from types import SimpleNamespace
         from navigation.patrol_controller import PatrolController

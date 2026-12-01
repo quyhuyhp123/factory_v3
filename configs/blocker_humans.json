@@ -1,0 +1,24 @@
+{
+  "note": "Simulation-only test people that stand on the robot's path. Colours follow the company uniform: light-blue short-sleeve shirt, dark trousers, black belt, red name badge on the left chest.",
+  "max_people": 3,
+  "min_ahead_m": 2.5,
+  "min_robot_distance_m": 2.0,
+  "min_entry_distance_m": 1.2,
+  "end_margin_m": 0.6,
+  "min_spacing_m": 1.5,
+  "floor_z_m": 0.0,
+  "female_scale": 0.96,
+  "badge_texture": "assets/humans/uniform_badge.png",
+  "badge_text": "RORZE",
+  "uniform": {
+    "shirt": [0.60, 0.74, 0.88],
+    "shirt_shade": [0.50, 0.64, 0.79],
+    "pants": [0.16, 0.17, 0.20],
+    "belt": [0.05, 0.05, 0.05],
+    "shoes": [0.06, 0.06, 0.07],
+    "skin": [0.89, 0.72, 0.60],
+    "hair": [0.06, 0.05, 0.05],
+    "eyes": [0.05, 0.05, 0.05],
+    "badge": [0.84, 0.19, 0.15]
+  }
+}

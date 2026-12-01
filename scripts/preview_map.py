@@ -1,5 +1,6 @@
+from pathlib import Path
 import bpy, os
-root=r'D:\agent_unitree\output'
+root=str(Path(__file__).resolve().parents[1] / 'output')
 bpy.ops.wm.open_mainfile(filepath=os.path.join(root,'company_map_v01.blend'))
 s=bpy.context.scene
 for a in bpy.context.screen.areas:

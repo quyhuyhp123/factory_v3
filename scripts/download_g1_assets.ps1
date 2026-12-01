@@ -1,5 +1,5 @@
 $ErrorActionPreference='Stop'
-$projectRoot='D:\agent_unitree'
+$projectRoot=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $destinationRoot=Join-Path $projectRoot 'assets\robot\unitree_model'
 $manifest=Get-Content (Join-Path $projectRoot 'assets\robot\upstream\download_manifest.json') -Raw | ConvertFrom-Json
 foreach ($entry in $manifest) {

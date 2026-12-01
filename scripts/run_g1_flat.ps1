@@ -1,6 +1,6 @@
 param([switch]$Gui,[switch]$Passive,[switch]$AutoClose,[switch]$NoCapture)
 $ErrorActionPreference='Stop'
-$projectRoot='D:\agent_unitree'
+$projectRoot=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $environmentConfig=Get-Content (Join-Path $projectRoot 'configs\environment.json') -Raw | ConvertFrom-Json
 $launcher=Join-Path $environmentConfig.isaac_sim_root 'python.bat'
 $pythonExe=Join-Path $environmentConfig.isaac_sim_root 'kit\python\python.exe'

@@ -1,16 +1,47 @@
 """Shared HTTP tools for explicit actions and model calls."""
-import os
+import json
+import math
+from pathlib import Path
 import requests
 
+CONFIGS = Path(__file__).resolve().parents[1]/'configs'
+
+
+def route_ids():
+    """Patrol route IDs in configured order (room_1 … room_5)."""
+    return list(json.loads((CONFIGS/'patrol_routes.json').read_text(encoding='utf-8-sig'))['routes'])
+
+
+def location_ids():
+    return [row['location_id'] for row in json.loads((CONFIGS/'semantic_locations.json').read_text(encoding='utf-8-sig'))]
+
+
+def elevator_position():
+    return json.loads((CONFIGS/'patrol_routes.json').read_text(encoding='utf-8-sig'))['nodes']['ENTRY']
+
+
+ROUTES = route_ids()
+LOCATIONS = location_ids()
+ELEVATOR = 'Thang_May'  # semantic location at ENTRY, reached over the return routes
+ELEVATOR_XY = elevator_position()
+MOTION_TOOLS = ('navigate_to_location','start_patrol','return_to_elevator')
+# Robot must be standing still in one of these before a new motion is accepted.
+IDLE_STATES = ('IDLE','STOPPED','ARRIVED')
+SIM_COMMANDS = ('spawn_blocker','clear_blockers')
 FIELDS = {
     'check_meeting_rooms': ('Đọc trạng thái khả dụng đã cấu hình của các phòng.', {}),
     'robot_status': ('Đọc trạng thái robot.', {}),
-    'navigate_to_location': ('Đi tới ID địa điểm được yêu cầu.', {'location_id': 'string'}),
-    'start_patrol': ('Bắt đầu tuyến đã yêu cầu: room_1 hoặc room_2.', {'route_id': 'string'}),
+    'navigate_to_location': ('Đi tới ID địa điểm được yêu cầu (Phong_Hop_1 … Phong_Hop_5 là cửa phòng họp 1–5).',
+                             {'location_id': LOCATIONS}),
+    'start_patrol': ('Chạy tuyến tuần tra từ thang máy (ENTRY) tới cửa phòng họp: '
+                     + ', '.join(f'{r} = phòng họp {i}' for i,r in enumerate(ROUTES,1))
+                     + '. Chỉ bắt đầu được khi robot đang đứng ở ENTRY.', {'route_id': ROUTES}),
+    'return_to_elevator': ('Đưa robot (và khách đi cùng) về thang máy từ bất kỳ cửa phòng họp nào hoặc từ hành lang, '
+                           'theo tuyến về đã kiểm tra. Dùng cho "về thang máy" và "dẫn khách về thang máy".', {}),
     'stop': ('Dừng robot bằng phần mềm.', {}),
 }
 SCHEMAS = [dict(type='function',function=dict(name=name,description=desc,
-           parameters=dict(type='object',properties={k:{'type':v} for k,v in fields.items()},required=list(fields))))
+           parameters=dict(type='object',properties={k:{'type':'string','enum':v} for k,v in fields.items()},required=list(fields))))
            for name,(desc,fields) in FIELDS.items()]
 
 
@@ -44,11 +75,29 @@ class RobotTools:
     def read(self,path):
         return request('GET',self.base+path,self.timeout)
 
+    def simulate(self,name,key):
+        """Simulation test buttons (not offered to the LLM): add/remove people on the path."""
+        if name not in SIM_COMMANDS: raise ValueError('Lệnh mô phỏng không hợp lệ')
+        return request('POST',self.base+'/command',self.timeout,headers={'Idempotency-Key':key},
+                       json=dict(command=name,params={}))
+
     def call(self,name,args,token,key):
         if name not in FIELDS or not isinstance(args,dict) or set(args)!=set(FIELDS[name][1]):
             raise ValueError('Tên công cụ hoặc tham số không hợp lệ')
         if name=='check_meeting_rooms': return self.read('/rooms')
         if name=='robot_status': return self.read('/status')
+        if name=='return_to_elevator':
+            # Advisory pre-check so the user gets a clear answer at once; the
+            # bridge/controller still make the authoritative decision.
+            status=self.read('/status')
+            if status.get('ready') and not status.get('stale'):
+                pos=status.get('position') or []
+                if len(pos)>=2 and None not in pos[:2] and math.dist(pos[:2],ELEVATOR_XY)<.13:
+                    return {'status':'ALREADY_THERE','message':'Robot đã đứng ở thang máy.'}
+                if status.get('navigation_state') not in IDLE_STATES:
+                    raise ValueError('Robot đang di chuyển hoặc tạm dừng ('+str(status.get('navigation_state'))
+                                     +'). Nhấn STOP, chờ robot đứng yên rồi gửi lại lệnh về thang máy.')
+            name,args='navigate_to_location',{'location_id':ELEVATOR}
         headers={'Idempotency-Key':key}
         if name!='stop':
             if not token: raise ValueError('Robot offline hoặc chưa có trạng thái mới')

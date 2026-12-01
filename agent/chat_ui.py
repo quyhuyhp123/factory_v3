@@ -9,8 +9,8 @@ import tkinter as tk
 from tkinter import ttk
 from uuid import uuid4
 from agent.chat_workers import Workers,settings
-from agent.llm_agent import LLMAgent,ROOT
-from agent.tools import RobotTools
+from agent.llm_agent import LLMAgent
+from agent.tools import RobotTools,ROUTES,MOTION_TOOLS
 from agent.providers import gemini_api_key
 
 BG='#eef2f6'
@@ -31,7 +31,7 @@ def robot_state(s):
     if s.get('avoidance_state')=='ACTIVE': return 'AVOIDING'
     state=s.get('navigation_state','—')
     if state=='WAITING_FOR_CLEAR_PATH': return 'WAITING_HUMAN' if s.get('human_in_path') else 'BLOCKED'
-    if state.startswith('MOVING'): return 'MOVING' if s.get('navigation_mode')=='SEMANTIC' else 'PATROLLING'
+    if state.startswith('MOVING') or state in ('APPROACHING_TURN','TURNING'): return 'MOVING' if s.get('navigation_mode')=='SEMANTIC' else 'PATROLLING'
     return state
 
 
@@ -49,11 +49,10 @@ class ChatUI:
         self.token=None
         self.count=0
         self.models=self.cfg['models']
-        routes=json.loads((ROOT/'configs/patrol_routes.json').read_text())['routes']
-        self.routes=[r for r in ('room_1','room_2') if r in routes]
+        self.routes=list(ROUTES)
         root.title('Unitree G1 – Hybrid AI Control Center')
         root.geometry('1280x850')
-        root.minsize(880,640)
+        root.minsize(1000,640)
         root.configure(bg=BG)
         root.option_add('*Font',('Segoe UI',10))
         style=ttk.Style(root)
@@ -79,7 +78,7 @@ class ChatUI:
         cards=tk.Frame(root,bg=BG,padx=14,pady=8)
         cards.pack(fill='x')
         self.fields=[]
-        for i,label in enumerate(['Trạng thái robot','Chế độ','Tuyến hiện tại','Đích đến','Tốc độ','Vị trí X / Y','Né vật cản','An toàn','Cập nhật cuối']):
+        for i,label in enumerate(['Trạng thái robot','Chế độ','Tuyến hiện tại','Đích đến','Tốc độ','Vị trí X / Y','Né vật cản','An toàn','Người cản đường','Cập nhật cuối']):
             tile=tk.Frame(cards,bg='white',padx=10,pady=3)
             tile.grid(row=i//5,column=i%5,sticky='nsew',padx=3,pady=2)
             cards.columnconfigure(i%5,weight=1)
@@ -100,11 +99,22 @@ class ChatUI:
         self.scroll(right,self.tree)
         self.tree.bind('<Double-1>',self.inspect_trace)
         actions=tk.Frame(root,bg=BG,padx=18,pady=6); actions.pack(fill='x')
-        ttk.Button(actions,text='Kiểm tra phòng trống',command=lambda:self.action('check_meeting_rooms',{})).pack(side='left')
-        for idx,rid in enumerate(self.routes,1):
-            ttk.Button(actions,text=f'Tuần tra Route {idx}',command=lambda r=rid:self.action('start_patrol',{'route_id':r})).pack(side='left',padx=5)
+        # Packed first so STOP keeps its space when the window is narrow.
         self.stop_button=tk.Button(actions,text='■   STOP · Dừng robot',bg='#b42538',fg='white',activebackground='#941e2a',activeforeground='white',font=('Segoe UI',12,'bold'),relief='flat',padx=16,pady=6,command=self.stop)
         self.stop_button.pack(side='right')
+        tk.Button(actions,text='⟲  Về thang máy',bg=TEAL,fg='white',activebackground='#07513f',activeforeground='white',
+                  font=('Segoe UI',11,'bold'),relief='flat',padx=12,pady=6,
+                  command=lambda:self.action('return_to_elevator',{})).pack(side='right',padx=(0,10))
+        ttk.Button(actions,text='Kiểm tra phòng trống',command=lambda:self.action('check_meeting_rooms',{})).pack(side='left')
+        tk.Label(actions,text='Tuần tra:',bg=BG,fg=INK).pack(side='left',padx=(14,4))
+        for idx,rid in enumerate(self.routes,1):
+            ttk.Button(actions,text=f'Phòng {idx}',width=7,command=lambda r=rid:self.action('start_patrol',{'route_id':r})).pack(side='left',padx=2)
+        # Simulation test row: uniformed people standing on the robot's path.
+        sim=tk.Frame(root,bg=BG,padx=18,pady=2)
+        tk.Label(sim,text='Mô phỏng:',bg=BG,fg=INK).pack(side='left',padx=(0,4))
+        ttk.Button(sim,text='👤 Thêm người cản đường',command=lambda:self.simulate('spawn_blocker')).pack(side='left',padx=2)
+        ttk.Button(sim,text='✕ Bỏ người cản đường',command=lambda:self.simulate('clear_blockers')).pack(side='left',padx=2)
+        tk.Label(sim,text='Người đứng ngẫu nhiên trên đường robot sắp đi, cách robot ≥ 2,5 m',bg=BG,fg=MUTED).pack(side='left',padx=10)
         entry=tk.Frame(root,bg='white',padx=15,pady=8)
         entry.pack(fill='x',padx=18)
         self.input=tk.Text(entry,height=2,wrap='word',relief='flat',font=('Segoe UI',12))
@@ -116,6 +126,7 @@ class ChatUI:
         self.footer.pack(side='bottom',fill='x')
         entry.pack_forget(); entry.pack(side='bottom',fill='x',padx=18)
         actions.pack_forget(); actions.pack(side='bottom',fill='x')
+        sim.pack(side='bottom',fill='x')
         pane.pack(fill='both',expand=True,padx=18,pady=4)
         root.protocol('WM_DELETE_WINDOW',self.close)
         self.say('Hệ thống','Chọn một model để trò chuyện. Các nút kiểm tra phòng, tuần tra và STOP sử dụng kết nối Robot Bridge.')
@@ -193,8 +204,13 @@ class ChatUI:
         self.footer.configure(text='Đang gửi lệnh dừng phần mềm…')
         self.work.submit('stop',lambda:self.tools.call('stop',{},None,uuid4().hex))
 
+    def simulate(self,name):
+        if self.acting:return
+        self.acting=True
+        self.work.submit('action',lambda:self.tools.simulate(name,uuid4().hex))
+
     def action(self,name,args):
-        if self.acting or (name=='start_patrol' and (self.busy or self.stopping)):return
+        if self.acting or (name in MOTION_TOOLS and (self.busy or self.stopping)):return
         token=self.token
         self.acting=True
         self.work.submit('action',lambda:self.tools.call(name,args,token,uuid4().hex))
@@ -209,7 +225,9 @@ class ChatUI:
         speed=f'{math.hypot(*v[:2]):.2f} m/s' if len(v)>=2 and None not in v[:2] else '—'
         xy=' / '.join(f'{n:.2f}' for n in pos[:2]) if len(pos)>=2 and None not in pos[:2] else '—'
         values=[robot_state(s),s.get('navigation_mode'),s.get('current_route'),s.get('display_name') or s.get('location_id'),
-                speed,xy,s.get('avoidance_state'),s.get('safety_state'),time.strftime('%H:%M:%S',time.localtime(s['snapshot_timestamp']))]
+                speed,xy,s.get('avoidance_state'),s.get('safety_state'),
+                f"{s['blocking_people']} người" if s.get('blocking_people') else 'Không',
+                time.strftime('%H:%M:%S',time.localtime(s['snapshot_timestamp']))]
         for field,value in zip(self.fields,values):field.configure(text=value or '—')
 
     def received(self,kind,data):
@@ -254,9 +272,11 @@ class ChatUI:
                 if len(roots)>100:self.tree.delete(roots[0])
         elif kind in ('stop','action'):
             if 'rooms' in value:
-                lines=[f"{r['display_name']} · {'Khả dụng' if r['available'] else 'Không khả dụng'} · {r['status_source']} · {time.strftime('%H:%M:%S',time.localtime(r['last_updated']))}" for r in value['rooms']]
+                rooms=[r for r in value['rooms'] if str(r.get('location_id','')).startswith('Phong_Hop')] or value['rooms']
+                lines=[f"{r['display_name']} · {'Khả dụng' if r['available'] else 'Không khả dụng'} · {r['status_source']} · {time.strftime('%H:%M:%S',time.localtime(r['last_updated']))}" for r in rooms]
                 self.say('Hệ thống','Khả dụng theo dữ liệu bridge\n'+'\n'.join(lines))
-            else:self.say('Hệ thống',f"{value['command_id']} · {value['status']}")
+            elif 'command_id' in value:self.say('Hệ thống',f"{value['command_id']} · {value['status']}")
+            else:self.say('Hệ thống',value.get('message') or str(value.get('status')))
         self.footer.configure(text='Robot đang suy nghĩ…' if self.busy else 'Enter để gửi   ·   Shift + Enter để xuống dòng')
 
     def drain(self):

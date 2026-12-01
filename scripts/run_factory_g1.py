@@ -1,7 +1,7 @@
 """One-command factory + G1 + verified ONNX + keyboard. Windows, Isaac Sim 6.1."""
 from pathlib import Path
 import argparse,json,sys,time,traceback,hashlib,math
-ROOT=Path(r'D:\agent_unitree')
+ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 
 def preflight(cfg,flat):
@@ -197,7 +197,7 @@ def main():
             nav=runtime.navigation
             nav.refresh_obstacles(force=True)
             results={}
-            for rid in nav.route_manager.data['routes']:
+            for rid in nav.route_manager.all_routes():  # patrol + door -> elevator return legs
                 results[rid]=nav.route_manager.validate(nav.grid,rid)['length_m']
             (ROOT/'logs/office_routes_verified.json').write_text(json.dumps(results,indent=2))
         print('FACTORY_READY '+str(runtime.directory),flush=True)

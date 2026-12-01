@@ -6,7 +6,7 @@ from pathlib import Path
 from collections import deque
 from mathutils import Vector
 
-ROOT=Path(r'D:\agent_unitree')
+ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'assets/factory/factory_layout_v2'
 C=json.loads((OUT/'factory_dimensions.json').read_text(encoding='utf-8'))
 START=time.perf_counter()
