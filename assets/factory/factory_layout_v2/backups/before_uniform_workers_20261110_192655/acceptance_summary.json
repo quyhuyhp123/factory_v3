@@ -1,0 +1,28 @@
+{
+  "reference_sha256": "b3facddbda9018ec7439ca12f1fe47fb21528b992e7c28c9b4a3cdb8ed63e449",
+  "machine_positions_match_config": {
+    "Machine_Outer_Left_01": true,
+    "Machine_Outer_Left_02": true,
+    "Machine_Outer_Left_03": true,
+    "Machine_Outer_Right_01": true,
+    "Machine_Outer_Right_02": true,
+    "Machine_Outer_Right_03": true,
+    "Machine_Inner_Left_01": true,
+    "Machine_Inner_Left_02": true,
+    "Machine_Inner_Left_03": true,
+    "Machine_Inner_Left_04": true,
+    "Machine_Inner_Right_01": true,
+    "Machine_Inner_Right_02": true,
+    "Machine_Inner_Right_03": true,
+    "Machine_Inner_Right_04": true
+  },
+  "floor_top_z_m": 0.0,
+  "polygon_winding": "outer CCW, holes CW",
+  "allowed_area_m2": 229.86007041617762,
+  "tracked_files_modified": [],
+  "usd_manifest_paths_verified": 208,
+  "max_sampled_ram_mib": 474.74609375,
+  "max_sampled_whole_gpu_mib": 2318.0,
+  "baseline_whole_gpu_mib": 2275.0,
+  "memory_samples": 15
+}

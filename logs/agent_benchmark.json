@@ -1,0 +1,60 @@
+{
+  "off": {
+    "frames": 200,
+    "avg_ms": 38.692877999994835,
+    "p95_ms": 44.39390000015919,
+    "p99_ms": 73.15840000001117,
+    "max_ms": 83.83690000005117,
+    "over_20_ms": 200,
+    "cpu_percent": 380.98111519858605,
+    "rss_mib": 7846.140625,
+    "physics_control_cycles": 200,
+    "http_requests": 0,
+    "http_avg_ms": null
+  },
+  "idle": {
+    "frames": 200,
+    "avg_ms": 38.38712650000048,
+    "p95_ms": 43.782199999895965,
+    "p99_ms": 73.49180000005617,
+    "max_ms": 87.82349999978578,
+    "over_20_ms": 200,
+    "cpu_percent": 346.36948127185417,
+    "rss_mib": 7855.44140625,
+    "physics_control_cycles": 200,
+    "bridge_avg_ms": 0.036990500008187155,
+    "bridge_p99_ms": 0.04369999987829942,
+    "http_requests": 0,
+    "http_avg_ms": null
+  },
+  "poll": {
+    "frames": 200,
+    "avg_ms": 38.573127499993234,
+    "p95_ms": 44.49539999995977,
+    "p99_ms": 73.31109999995533,
+    "max_ms": 74.64570000001913,
+    "over_20_ms": 200,
+    "cpu_percent": 360.28815508835737,
+    "rss_mib": 7855.53125,
+    "physics_control_cycles": 200,
+    "bridge_avg_ms": 0.03665550000619078,
+    "bridge_p99_ms": 0.044199999820193625,
+    "http_requests": 132,
+    "http_avg_ms": 10.48023560605488
+  },
+  "commands": {
+    "frames": 200,
+    "avg_ms": 40.17741249999062,
+    "p95_ms": 44.84750000005988,
+    "p99_ms": 82.17200000012781,
+    "max_ms": 204.36670000003687,
+    "over_20_ms": 200,
+    "cpu_percent": 395.68436908938594,
+    "rss_mib": 7864.60546875,
+    "physics_control_cycles": 200,
+    "bridge_avg_ms": 0.06379549999905976,
+    "bridge_p99_ms": 0.08120000006783812,
+    "http_requests": 315,
+    "http_avg_ms": 12.3462361904778
+  }
+}

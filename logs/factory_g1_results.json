@@ -1,0 +1,488 @@
+{
+  "status": "passed_automated_checks",
+  "mode": "factory",
+  "input_source": "Carb logical keyboard, not physical OS keyboard",
+  "run_directory": "D:\\agent_unitree\\logs\\keyboard_runs\\20261128_003541",
+  "scene": {
+    "referenced_physics_scene_deactivated": true,
+    "spawn_marker": "/World/FactoryScene/Robot_Entry_Spawn",
+    "floor_contact_override": {
+      "contact_offset_m": 0.02,
+      "rest_offset_m": 0.0
+    },
+    "factory_reference_loaded": true,
+    "factory_meshes": 483,
+    "source_names_transforms_preserved": true,
+    "floor_top_z_m": 0.0,
+    "no_duplicate_ground": true,
+    "spawn_xyz_m": [
+      17.4,
+      8.2,
+      0.0
+    ],
+    "base_spawn_height_m": 0.7862021756598827,
+    "spawn_blockers": [],
+    "spawn_heading_deg": 180.0,
+    "policy_backend": "unitree_mjlab",
+    "checkpoint": "checkpoints/unitree_g1_mjlab_velocity_v0/policy.onnx",
+    "physics_scene": "/World/PhysicsScene",
+    "gravity": [
+      0,
+      0,
+      -9.81
+    ],
+    "physics_hz": 200,
+    "robot_count": 1,
+    "robot_dof": 29,
+    "flat_mode": false,
+    "head_camera": {
+      "path": "/World/G1/torso_link/HeadCamera",
+      "resolution": [
+        320,
+        180
+      ],
+      "horizontal_fov_deg": 80.0
+    }
+  },
+  "tests": {
+    "A": {
+      "passed": true,
+      "meaning": "Factory reference opened"
+    },
+    "B": {
+      "passed": true,
+      "position_m": [
+        17.400192260742188,
+        8.20000171661377,
+        0.7838167548179626
+      ],
+      "spawn_marker": "/World/FactoryScene/Robot_Entry_Spawn"
+    },
+    "C": {
+      "passed": true,
+      "samples": 200,
+      "max_tilt_deg": 0.9159687200222343,
+      "floor_contact_points": 14400,
+      "fault": null
+    },
+    "D": {
+      "passed": true,
+      "displacement_m": [
+        -0.9937191009521484,
+        -0.10133743286132812,
+        -0.0016323328018188477
+      ],
+      "displacement_body_m": [
+        0.9929876555580116,
+        0.10747931495806097,
+        -0.013164504244227377
+      ],
+      "yaw_change_rad": 0.12119654800133306,
+      "fault": null,
+      "obstacle_contacts_total": 0,
+      "velocity_after_release_m_s": [
+        -0.019462037831544876,
+        0.025063740089535713,
+        0.006688561290502548
+      ],
+      "angular_velocity_after_release_rad_s": [
+        0.004581185523420572,
+        -0.04566536098718643,
+        0.01578492857515812
+      ],
+      "final_held_command": [
+        0.35,
+        0.0,
+        0.0
+      ]
+    },
+    "E": {
+      "passed": true,
+      "displacement_m": [
+        0.2945518493652344,
+        -0.01554107666015625,
+        -0.0028798580169677734
+      ],
+      "displacement_body_m": [
+        -0.29465535161062756,
+        0.013726792560493698,
+        0.0006399559774273545
+      ],
+      "yaw_change_rad": -0.004393952447546923,
+      "fault": null,
+      "obstacle_contacts_total": 0,
+      "velocity_after_release_m_s": [
+        -0.0012201854260638356,
+        0.0011893821647390723,
+        0.005384302698075771
+      ],
+      "angular_velocity_after_release_rad_s": [
+        0.001970631070435047,
+        -0.013163638301193714,
+        0.013023637235164642
+      ],
+      "final_held_command": [
+        -0.35,
+        0.0,
+        0.0
+      ]
+    },
+    "G": {
+      "passed": true,
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "measured_velocity_m_s": [
+        -0.0012201854260638356,
+        0.0011893821647390723,
+        0.005384302698075771
+      ]
+    },
+    "F_left": {
+      "passed": true,
+      "displacement_m": [
+        -0.015476226806640625,
+        -0.08980083465576172,
+        0.0004165172576904297
+      ],
+      "displacement_body_m": [
+        0.014927194099970002,
+        0.0898936507621723,
+        0.0004329164104190488
+      ],
+      "yaw_change_rad": 1.8123644238562142,
+      "fault": null,
+      "obstacle_contacts_total": 0,
+      "velocity_after_release_m_s": [
+        -0.026545386761426926,
+        -0.023847829550504684,
+        0.006750589702278376
+      ],
+      "angular_velocity_after_release_rad_s": [
+        0.010949280112981796,
+        -0.016180548816919327,
+        0.017078546807169914
+      ],
+      "final_held_command": [
+        0.0,
+        0.0,
+        0.6
+      ]
+    },
+    "F_right": {
+      "passed": true,
+      "displacement_m": [
+        -0.07135581970214844,
+        -0.04699993133544922,
+        9.08970832824707e-05
+      ],
+      "displacement_body_m": [
+        0.0710613260447979,
+        0.04743966305130494,
+        -0.0006489403021741715
+      ],
+      "yaw_change_rad": -1.462300641501208,
+      "fault": null,
+      "obstacle_contacts_total": 0,
+      "velocity_after_release_m_s": [
+        0.04306918382644653,
+        -0.016619356349110603,
+        0.009284662082791328
+      ],
+      "angular_velocity_after_release_rad_s": [
+        0.014844262041151524,
+        -0.004799368791282177,
+        0.007687680888921022
+      ],
+      "final_held_command": [
+        0.0,
+        0.0,
+        -0.6
+      ]
+    },
+    "F_walking_left": {
+      "passed": true,
+      "displacement_m": [
+        -0.5449085235595703,
+        -0.6699113845825195,
+        -0.002637922763824463
+      ],
+      "displacement_body_m": [
+        0.5407064434327481,
+        0.673269899506974,
+        -0.007596402163191988
+      ],
+      "yaw_change_rad": 1.6932834920627386,
+      "fault": null,
+      "obstacle_contacts_total": 0,
+      "velocity_after_release_m_s": [
+        -0.014259250834584236,
+        -0.016985751688480377,
+        0.005060857627540827
+      ],
+      "angular_velocity_after_release_rad_s": [
+        0.004872560501098633,
+        -0.011500607244670391,
+        0.040926430374383926
+      ],
+      "final_held_command": [
+        0.35,
+        0.0,
+        0.6
+      ]
+    },
+    "F_walking_right": {
+      "passed": true,
+      "displacement_m": [
+        -0.6688060760498047,
+        0.637293815612793,
+        -0.0030875802040100098
+      ],
+      "displacement_body_m": [
+        0.6726314926828455,
+        -0.6331407511240079,
+        -0.012416611789847615
+      ],
+      "yaw_change_rad": -1.4506250320818226,
+      "fault": null,
+      "obstacle_contacts_total": 0,
+      "velocity_after_release_m_s": [
+        0.04401661455631256,
+        -0.006140179932117462,
+        0.009277618490159512
+      ],
+      "angular_velocity_after_release_rad_s": [
+        -0.0020899518858641386,
+        -0.005150279495865107,
+        -0.002017661463469267
+      ],
+      "final_held_command": [
+        0.35,
+        0.0,
+        -0.6
+      ]
+    },
+    "H": {
+      "passed": true,
+      "contact_points": 187,
+      "contact_examples": [
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 1
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 3
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 4
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 4
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 4
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 3
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 3
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 3
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 2
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 2
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 2
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 2
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 2
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 2
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 2
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 2
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 2
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 2
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 2
+        },
+        {
+          "colliders": [
+            "/World/G1/right_wrist_yaw_link/collisions/right_rubber_hand/mesh",
+            "/World/FactoryScene/Partition_018/Cube_020"
+          ],
+          "contact_count": 2
+        }
+      ],
+      "trajectory_end_m": [
+        10.109169006347656,
+        5.557101726531982,
+        0.7836939692497253
+      ],
+      "base_stayed_inside_factory": true,
+      "fault": null,
+      "scope": "Actual G1/factory contact reports and base trajectory; not an exhaustive geometric penetration proof"
+    },
+    "I": {
+      "passed": true,
+      "reset": {
+        "source": "R",
+        "paused_before_reset": true,
+        "safe_before_reset": true,
+        "position_after_reset": [
+          17.399999618530273,
+          8.199999809265137,
+          0.7854666709899902
+        ],
+        "orientation_after_reset_wxyz": [
+          -4.324361702057189e-11,
+          0.0,
+          8.250477384619259e-11,
+          1.0
+        ],
+        "joint_positions_after_reset": [
+          -0.10000000149011612,
+          -0.10000000149011612,
+          -1.1244978559421526e-10,
+          -1.7817732012037624e-10,
+          -1.830112866807454e-10,
+          -2.4928575870220016e-10,
+          3.81597323184657e-11,
+          1.8572816895545685e-11,
+          1.8588607042513416e-10,
+          0.30000001192092896,
+          0.30000001192092896,
+          0.3499999940395355,
+          0.3499999940395355,
+          -0.20000000298023224,
+          -0.20000000298023224,
+          0.17999999225139618,
+          -0.17999999225139618,
+          1.121610508462989e-12,
+          7.920869906155592e-13,
+          7.779303590194075e-11,
+          4.7735176922358846e-11,
+          0.8700000047683716,
+          0.8700000047683716,
+          -1.8810375132516377e-11,
+          -8.471699904089025e-12,
+          4.085943736131803e-11,
+          6.047128769948173e-11,
+          2.695349846093542e-11,
+          3.933952989754186e-12
+        ],
+        "history_terms_after_reset": 0,
+        "policy_steps_after_reset": 0,
+        "gait_phase_after_reset": 0.0
+      },
+      "spawn_heading_restored": true
+    },
+    "J": {
+      "passed": true,
+      "performance_samples": 86,
+      "average_loop_fps": 35.5178314294208,
+      "average_physics_steps_per_wall_second": 142.0713257176832,
+      "peak_device_total_used_mib": 4888.0,
+      "gpu_total_mib": 12227.0,
+      "vram_scope": "Whole GPU including other applications, not process-only VRAM",
+      "fps_scope": "App loop/render requests, accelerated self-test without pacing; not GPU present-time profiling"
+    }
+  },
+  "manual_native_keyboard_required": true,
+  "failed_tests": []
+}

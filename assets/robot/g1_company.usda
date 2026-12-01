@@ -1,0 +1,5719 @@
+#usda 1.0
+(
+    customLayerData = {
+        dictionary cameraSettings = {
+            string boundCamera = "/World/TestCamera"
+        }
+    }
+    defaultPrim = "World"
+    endTimeCode = 1000000
+    metersPerUnit = 1
+    startTimeCode = 0
+    timeCodesPerSecond = 200
+    upAxis = "Z"
+)
+
+def "Render" (
+    hide_in_stage_window = true
+    no_delete = true
+)
+{
+    def "OmniverseKit"
+    {
+        def "HydraTextures" (
+            hide_in_stage_window = true
+            no_delete = true
+        )
+        {
+            def RenderProduct "omni_kit_widget_viewport_ViewportTexture_0" (
+                prepend apiSchemas = ["OmniRtxSettingsCommonAdvancedAPI_1", "OmniRtxSettingsRtAdvancedAPI_1", "OmniRtxSettingsPtAdvancedAPI_1", "OmniRtxSettingsParticleFieldAPI_1", "OmniRtxPostColorGradingAPI_1", "OmniRtxPostChromaticAberrationAPI_1", "OmniRtxPostBloomPhysicalAPI_1", "OmniRtxPostMatteObjectAPI_1", "OmniRtxPostCompositingAPI_1", "OmniRtxPostDofAPI_1", "OmniRtxPostMotionBlurAPI_1", "OmniRtxPostTvNoiseAPI_1", "OmniRtxPostTonemapIrayReinhardAPI_1", "OmniRtxPostDebugSettingsAPI_1", "OmniRtxDebugSettingsAPI_1"]
+                hide_in_stage_window = true
+                no_delete = true
+            )
+            {
+                rel camera = </OmniverseKit_Persp>
+                token omni:rtx:ambientOcclusion:denoiserMode = "none"
+                token omni:rtx:background:source:texture:textureMode = "repeatMirrored"
+                token omni:rtx:background:source:type = "domeLight"
+                bool omni:rtx:debug:view:pixelDebug:enableFixedTextPos = 1
+                token omni:rtx:directLighting:sampledLighting:denoisingTechnique = "None"
+                bool omni:rtx:dlss:frameGeneration = 0
+                bool omni:rtx:indirectDiffuse:denoiser:enabled = 0
+                bool omni:rtx:material:db:syncLoads = 1
+                token omni:rtx:post:dlss:execMode = "performance"
+                bool omni:rtx:post:registeredCompositing:invertColorCorrection = 1
+                bool omni:rtx:post:registeredCompositing:invertToneMap = 1
+                bool omni:rtx:pt:adaptiveSampling:filterError = 0
+                uint omni:rtx:pt:adaptiveSampling:fixedSppIterations = 2
+                int omni:rtx:pt:clampSpp = 64
+                uint omni:rtx:pt:limits:maxBounces = 3
+                uint omni:rtx:pt:limits:maxGlossyBounces = 3
+                uint omni:rtx:pt:maxSamplesPerLaunch = 2073600
+                uint omni:rtx:pt:mgpu:maxPixelsPerRegionExponent = 12
+                int omni:rtx:pt:samplesPerIteration = 64
+                uint omni:rtx:pt:samplesPerPixel = 64
+                bool omni:rtx:reflections:denoiser:enabled = 0
+                token omni:rtx:rendermode = "RealTimePathTracing"
+                color3f omni:rtx:rt:ambientLight:color = (0.1, 0.1, 0.1)
+                bool omni:rtx:rt:demoire = 0
+                bool omni:rtx:rt:lightcache:spatialCache:dontResolveConflicts = 1
+                int omni:rtx:rt:sss:samples = 1
+                uint omni:rtx:rtpt:maxVolumeBounces = 15
+                float omni:rtx:rtpt:modulatingRoughnessThreshold = 0.08
+                bool omni:rtx:scene:hydra:materialSyncLoads = 1
+                bool omni:rtx:scene:hydra:mdlMaterialWarmup = 1
+                rel orderedVars = </Render/Vars/LdrColor>
+                custom bool overrideClipRange = 0
+                uniform int2 resolution = (960, 720)
+            }
+        }
+    }
+
+    def RenderSettings "OmniverseGlobalRenderSettings" (
+        prepend apiSchemas = ["OmniRtxSettingsGlobalRtAdvancedAPI_1", "OmniRtxSettingsGlobalPtAdvancedAPI_1"]
+        no_delete = true
+    )
+    {
+        rel products = </Render/OmniverseKit/HydraTextures/omni_kit_widget_viewport_ViewportTexture_0>
+    }
+
+    def "Vars" (
+        hide_in_stage_window = true
+        no_delete = true
+    )
+    {
+        def RenderVar "LdrColor" (
+            hide_in_stage_window = true
+            no_delete = true
+        )
+        {
+            uniform string sourceName = "LdrColor"
+            uniform token sourceType = "raw"
+        }
+    }
+}
+
+over "OmniverseKit_Persp"
+{
+    float exposure:fStop = 5
+    float exposure:responsivity = 1.1026709
+    float exposure:time = 0.02
+}
+
+def Xform "World"
+{
+    def Xform "G1" (
+        prepend references = @unitree_model/G1/29dof/usd/g1_29dof_rev_1_0/g1_29dof_rev_1_0.usd@</g1_29dof_rev_1_0>
+        variants = {
+            string Physics = "PhysX"
+            string Sensor = "None"
+        }
+    )
+    {
+        float xformOp:rotateZ = 90
+        double3 xformOp:translate:spawn = (17.4, 8.2, 0.7862021756598827)
+        uniform token[] xformOpOrder = ["xformOp:translate:spawn", "xformOp:rotateZ"]
+
+        over "left_hip_roll_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.9624523507782333, 0, 0.27145068161501595, 0), (0, 1, 0, 0), (-0.27145068161501595, 0, 0.9624523507782333, 0), (0.0030414249760220315, 0.11645200103521347, -0.1330128037675055, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+
+            def Cube "ProjectCollisionProxy" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsFilteredPairsAPI"]
+            )
+            {
+                rel physics:filteredPairs = [
+                    </World/G1/left_ankle_pitch_link>,
+                    </World/G1/left_ankle_roll_link>,
+                    </World/G1/left_elbow_link>,
+                    </World/G1/left_hip_pitch_link>,
+                    </World/G1/left_hip_roll_link>,
+                    </World/G1/left_hip_yaw_link>,
+                    </World/G1/left_knee_link>,
+                    </World/G1/left_shoulder_pitch_link>,
+                    </World/G1/left_shoulder_roll_link>,
+                    </World/G1/left_shoulder_yaw_link>,
+                    </World/G1/left_wrist_pitch_link>,
+                    </World/G1/left_wrist_roll_link>,
+                    </World/G1/left_wrist_yaw_link>,
+                    </World/G1/pelvis>,
+                    </World/G1/right_ankle_pitch_link>,
+                    </World/G1/right_ankle_roll_link>,
+                    </World/G1/right_elbow_link>,
+                    </World/G1/right_hip_pitch_link>,
+                    </World/G1/right_hip_roll_link>,
+                    </World/G1/right_hip_yaw_link>,
+                    </World/G1/right_knee_link>,
+                    </World/G1/right_shoulder_pitch_link>,
+                    </World/G1/right_shoulder_roll_link>,
+                    </World/G1/right_shoulder_yaw_link>,
+                    </World/G1/right_wrist_pitch_link>,
+                    </World/G1/right_wrist_roll_link>,
+                    </World/G1/right_wrist_yaw_link>,
+                    </World/G1/torso_link>,
+                    </World/G1/waist_roll_link>,
+                    </World/G1/waist_yaw_link>,
+                ]
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                float3 xformOp:scale = (0.16494858, 0.09789075, 0.20710033)
+                double3 xformOp:translate = (0.026920771226286895, -0.0001711733639240265, -0.038819653913378674)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        over "left_ankle_pitch_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (1.0000000000678044, 0, 8.326672684688674e-17, 0), (0, 1, 0, 0), (-8.326672684688674e-17, 0, 1.0000000000678044, 0), (-0.026001597634076647, 0.11850645598315168, -0.7316441773194674, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+
+            def Cube "ProjectCollisionProxy" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsFilteredPairsAPI"]
+            )
+            {
+                rel physics:filteredPairs = [
+                    </World/G1/left_ankle_pitch_link>,
+                    </World/G1/left_ankle_roll_link>,
+                    </World/G1/left_elbow_link>,
+                    </World/G1/left_hip_pitch_link>,
+                    </World/G1/left_hip_roll_link>,
+                    </World/G1/left_hip_yaw_link>,
+                    </World/G1/left_knee_link>,
+                    </World/G1/left_shoulder_pitch_link>,
+                    </World/G1/left_shoulder_roll_link>,
+                    </World/G1/left_shoulder_yaw_link>,
+                    </World/G1/left_wrist_pitch_link>,
+                    </World/G1/left_wrist_roll_link>,
+                    </World/G1/left_wrist_yaw_link>,
+                    </World/G1/pelvis>,
+                    </World/G1/right_ankle_pitch_link>,
+                    </World/G1/right_ankle_roll_link>,
+                    </World/G1/right_elbow_link>,
+                    </World/G1/right_hip_pitch_link>,
+                    </World/G1/right_hip_roll_link>,
+                    </World/G1/right_hip_yaw_link>,
+                    </World/G1/right_knee_link>,
+                    </World/G1/right_shoulder_pitch_link>,
+                    </World/G1/right_shoulder_roll_link>,
+                    </World/G1/right_shoulder_yaw_link>,
+                    </World/G1/right_wrist_pitch_link>,
+                    </World/G1/right_wrist_roll_link>,
+                    </World/G1/right_wrist_yaw_link>,
+                    </World/G1/torso_link>,
+                    </World/G1/waist_roll_link>,
+                    </World/G1/waist_yaw_link>,
+                ]
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                float3 xformOp:scale = (0.036000017, 0.013000015, 0.037447885)
+                double3 xformOp:translate = (-0.006499990820884705, 0.00005782232619822025, -0.005833967588841915)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        over "right_hip_roll_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.9624523507782333, 0, 0.27145068161501595, 0), (0, 1, 0, 0), (-0.27145068161501595, 0, 0.9624523507782333, 0), (0.0030414249760220315, -0.11645200103521347, -0.1330128037675055, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+
+            def Cube "ProjectCollisionProxy" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsFilteredPairsAPI"]
+            )
+            {
+                rel physics:filteredPairs = [
+                    </World/G1/left_ankle_pitch_link>,
+                    </World/G1/left_ankle_roll_link>,
+                    </World/G1/left_elbow_link>,
+                    </World/G1/left_hip_pitch_link>,
+                    </World/G1/left_hip_roll_link>,
+                    </World/G1/left_hip_yaw_link>,
+                    </World/G1/left_knee_link>,
+                    </World/G1/left_shoulder_pitch_link>,
+                    </World/G1/left_shoulder_roll_link>,
+                    </World/G1/left_shoulder_yaw_link>,
+                    </World/G1/left_wrist_pitch_link>,
+                    </World/G1/left_wrist_roll_link>,
+                    </World/G1/left_wrist_yaw_link>,
+                    </World/G1/pelvis>,
+                    </World/G1/right_ankle_pitch_link>,
+                    </World/G1/right_ankle_roll_link>,
+                    </World/G1/right_elbow_link>,
+                    </World/G1/right_hip_pitch_link>,
+                    </World/G1/right_hip_roll_link>,
+                    </World/G1/right_hip_yaw_link>,
+                    </World/G1/right_knee_link>,
+                    </World/G1/right_shoulder_pitch_link>,
+                    </World/G1/right_shoulder_roll_link>,
+                    </World/G1/right_shoulder_yaw_link>,
+                    </World/G1/right_wrist_pitch_link>,
+                    </World/G1/right_wrist_roll_link>,
+                    </World/G1/right_wrist_yaw_link>,
+                    </World/G1/torso_link>,
+                    </World/G1/waist_roll_link>,
+                    </World/G1/waist_yaw_link>,
+                ]
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                float3 xformOp:scale = (0.16494858, 0.09789075, 0.20710033)
+                double3 xformOp:translate = (0.026920771226286895, 0.0001711733639240265, -0.038819653913378674)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        over "right_ankle_pitch_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (1.0000000000678044, 0, 8.326672684688674e-17, 0), (0, 1, 0, 0), (-8.326672684688674e-17, 0, 1.0000000000678044, 0), (-0.026001597634076647, -0.11850645598315168, -0.7316441773194674, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+
+            def Cube "ProjectCollisionProxy" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsFilteredPairsAPI"]
+            )
+            {
+                rel physics:filteredPairs = [
+                    </World/G1/left_ankle_pitch_link>,
+                    </World/G1/left_ankle_roll_link>,
+                    </World/G1/left_elbow_link>,
+                    </World/G1/left_hip_pitch_link>,
+                    </World/G1/left_hip_roll_link>,
+                    </World/G1/left_hip_yaw_link>,
+                    </World/G1/left_knee_link>,
+                    </World/G1/left_shoulder_pitch_link>,
+                    </World/G1/left_shoulder_roll_link>,
+                    </World/G1/left_shoulder_yaw_link>,
+                    </World/G1/left_wrist_pitch_link>,
+                    </World/G1/left_wrist_roll_link>,
+                    </World/G1/left_wrist_yaw_link>,
+                    </World/G1/pelvis>,
+                    </World/G1/right_ankle_pitch_link>,
+                    </World/G1/right_ankle_roll_link>,
+                    </World/G1/right_elbow_link>,
+                    </World/G1/right_hip_pitch_link>,
+                    </World/G1/right_hip_roll_link>,
+                    </World/G1/right_hip_yaw_link>,
+                    </World/G1/right_knee_link>,
+                    </World/G1/right_shoulder_pitch_link>,
+                    </World/G1/right_shoulder_roll_link>,
+                    </World/G1/right_shoulder_yaw_link>,
+                    </World/G1/right_wrist_pitch_link>,
+                    </World/G1/right_wrist_roll_link>,
+                    </World/G1/right_wrist_yaw_link>,
+                    </World/G1/torso_link>,
+                    </World/G1/waist_roll_link>,
+                    </World/G1/waist_yaw_link>,
+                ]
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                float3 xformOp:scale = (0.036000017, 0.013000015, 0.037447885)
+                double3 xformOp:translate = (-0.006499990820884705, -0.00005782232619822025, -0.005833967588841915)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        over "waist_yaw_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+
+            def Cube "ProjectCollisionProxy" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsFilteredPairsAPI"]
+            )
+            {
+                rel physics:filteredPairs = [
+                    </World/G1/left_ankle_pitch_link>,
+                    </World/G1/left_ankle_roll_link>,
+                    </World/G1/left_elbow_link>,
+                    </World/G1/left_hip_pitch_link>,
+                    </World/G1/left_hip_roll_link>,
+                    </World/G1/left_hip_yaw_link>,
+                    </World/G1/left_knee_link>,
+                    </World/G1/left_shoulder_pitch_link>,
+                    </World/G1/left_shoulder_roll_link>,
+                    </World/G1/left_shoulder_yaw_link>,
+                    </World/G1/left_wrist_pitch_link>,
+                    </World/G1/left_wrist_roll_link>,
+                    </World/G1/left_wrist_yaw_link>,
+                    </World/G1/pelvis>,
+                    </World/G1/right_ankle_pitch_link>,
+                    </World/G1/right_ankle_roll_link>,
+                    </World/G1/right_elbow_link>,
+                    </World/G1/right_hip_pitch_link>,
+                    </World/G1/right_hip_roll_link>,
+                    </World/G1/right_hip_yaw_link>,
+                    </World/G1/right_knee_link>,
+                    </World/G1/right_shoulder_pitch_link>,
+                    </World/G1/right_shoulder_roll_link>,
+                    </World/G1/right_shoulder_yaw_link>,
+                    </World/G1/right_wrist_pitch_link>,
+                    </World/G1/right_wrist_roll_link>,
+                    </World/G1/right_wrist_yaw_link>,
+                    </World/G1/torso_link>,
+                    </World/G1/waist_roll_link>,
+                    </World/G1/waist_yaw_link>,
+                ]
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                float3 xformOp:scale = (0.08486846, 0.08493115, 0.0542004)
+                double3 xformOp:translate = (-0.00006565265357494354, -0.000003295019268989563, 0.026899622214841656)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        over "waist_roll_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-0.003963499795645475, 0, 0.04399999976158142, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+
+            def Cube "ProjectCollisionProxy" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsFilteredPairsAPI"]
+            )
+            {
+                rel physics:filteredPairs = [
+                    </World/G1/left_ankle_pitch_link>,
+                    </World/G1/left_ankle_roll_link>,
+                    </World/G1/left_elbow_link>,
+                    </World/G1/left_hip_pitch_link>,
+                    </World/G1/left_hip_roll_link>,
+                    </World/G1/left_hip_yaw_link>,
+                    </World/G1/left_knee_link>,
+                    </World/G1/left_shoulder_pitch_link>,
+                    </World/G1/left_shoulder_roll_link>,
+                    </World/G1/left_shoulder_yaw_link>,
+                    </World/G1/left_wrist_pitch_link>,
+                    </World/G1/left_wrist_roll_link>,
+                    </World/G1/left_wrist_yaw_link>,
+                    </World/G1/pelvis>,
+                    </World/G1/right_ankle_pitch_link>,
+                    </World/G1/right_ankle_roll_link>,
+                    </World/G1/right_elbow_link>,
+                    </World/G1/right_hip_pitch_link>,
+                    </World/G1/right_hip_roll_link>,
+                    </World/G1/right_hip_yaw_link>,
+                    </World/G1/right_knee_link>,
+                    </World/G1/right_shoulder_pitch_link>,
+                    </World/G1/right_shoulder_roll_link>,
+                    </World/G1/right_shoulder_yaw_link>,
+                    </World/G1/right_wrist_pitch_link>,
+                    </World/G1/right_wrist_roll_link>,
+                    </World/G1/right_wrist_yaw_link>,
+                    </World/G1/torso_link>,
+                    </World/G1/waist_roll_link>,
+                    </World/G1/waist_yaw_link>,
+                ]
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                float3 xformOp:scale = (0.034001525, 0.020003788, 0.023986802)
+                double3 xformOp:translate = (0, 4.656612873077393e-10, -7.450580596923828e-9)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        over "left_shoulder_roll_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.9553364702729349, 0.08128965454590543, -0.2841200809533769, 0), (-0.008443505723384271, 0.968539098196341, 0.24871814599107767, 0), (0.29539961993035696, -0.235210546154209, 0.9259670930550831, 0), (-0.004086965498169207, 0.1403909231133662, 0.28955534097469515, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+
+            def Cube "ProjectCollisionProxy" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsFilteredPairsAPI"]
+            )
+            {
+                rel physics:filteredPairs = [
+                    </World/G1/left_ankle_pitch_link>,
+                    </World/G1/left_ankle_roll_link>,
+                    </World/G1/left_elbow_link>,
+                    </World/G1/left_hip_pitch_link>,
+                    </World/G1/left_hip_roll_link>,
+                    </World/G1/left_hip_yaw_link>,
+                    </World/G1/left_knee_link>,
+                    </World/G1/left_shoulder_pitch_link>,
+                    </World/G1/left_shoulder_roll_link>,
+                    </World/G1/left_shoulder_yaw_link>,
+                    </World/G1/left_wrist_pitch_link>,
+                    </World/G1/left_wrist_roll_link>,
+                    </World/G1/left_wrist_yaw_link>,
+                    </World/G1/pelvis>,
+                    </World/G1/right_ankle_pitch_link>,
+                    </World/G1/right_ankle_roll_link>,
+                    </World/G1/right_elbow_link>,
+                    </World/G1/right_hip_pitch_link>,
+                    </World/G1/right_hip_roll_link>,
+                    </World/G1/right_hip_yaw_link>,
+                    </World/G1/right_knee_link>,
+                    </World/G1/right_shoulder_pitch_link>,
+                    </World/G1/right_shoulder_roll_link>,
+                    </World/G1/right_shoulder_yaw_link>,
+                    </World/G1/right_wrist_pitch_link>,
+                    </World/G1/right_wrist_roll_link>,
+                    </World/G1/right_wrist_yaw_link>,
+                    </World/G1/torso_link>,
+                    </World/G1/waist_roll_link>,
+                    </World/G1/waist_yaw_link>,
+                ]
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                float3 xformOp:scale = (0.08118842, 0.07285778, 0.13662677)
+                double3 xformOp:translate = (0.00044156238436698914, 0.0035135820508003235, -0.03488661162555218)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        over "left_elbow_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.2963803325395181, 0.23997482275212867, -0.9244299746388591, 0), (-0.008443505723384271, 0.968539098196341, 0.24871814599107767, 0), (0.9550326724109046, -0.0659097367878098, 0.2890821679229499, 0), (-0.043331805118034826, 0.19093001368243273, 0.11650624927491363, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+
+            def Cube "ProjectCollisionProxy" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsFilteredPairsAPI"]
+            )
+            {
+                rel physics:filteredPairs = [
+                    </World/G1/left_ankle_pitch_link>,
+                    </World/G1/left_ankle_roll_link>,
+                    </World/G1/left_elbow_link>,
+                    </World/G1/left_hip_pitch_link>,
+                    </World/G1/left_hip_roll_link>,
+                    </World/G1/left_hip_yaw_link>,
+                    </World/G1/left_knee_link>,
+                    </World/G1/left_shoulder_pitch_link>,
+                    </World/G1/left_shoulder_roll_link>,
+                    </World/G1/left_shoulder_yaw_link>,
+                    </World/G1/left_wrist_pitch_link>,
+                    </World/G1/left_wrist_roll_link>,
+                    </World/G1/left_wrist_yaw_link>,
+                    </World/G1/pelvis>,
+                    </World/G1/right_ankle_pitch_link>,
+                    </World/G1/right_ankle_roll_link>,
+                    </World/G1/right_elbow_link>,
+                    </World/G1/right_hip_pitch_link>,
+                    </World/G1/right_hip_roll_link>,
+                    </World/G1/right_hip_yaw_link>,
+                    </World/G1/right_knee_link>,
+                    </World/G1/right_shoulder_pitch_link>,
+                    </World/G1/right_shoulder_roll_link>,
+                    </World/G1/right_shoulder_yaw_link>,
+                    </World/G1/right_wrist_pitch_link>,
+                    </World/G1/right_wrist_roll_link>,
+                    </World/G1/right_wrist_yaw_link>,
+                    </World/G1/torso_link>,
+                    </World/G1/waist_roll_link>,
+                    </World/G1/waist_yaw_link>,
+                ]
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                float3 xformOp:scale = (0.12977514, 0.06603247, 0.07520539)
+                double3 xformOp:translate = (0.03511245176196098, 0.0017609242349863052, -0.007827580906450748)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        over "left_wrist_pitch_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.2963803325395181, 0.23997482275212867, -0.9244299746388591, 0), (0.13436960476068643, 0.9478140201694016, 0.28912520861967683, 0), (0.9455704666907019, -0.2099063155522886, 0.2486681115400605, 0), (-0.01199758623721027, 0.2265341512417566, -0.013486351624849999, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+
+            def Cube "ProjectCollisionProxy" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsFilteredPairsAPI"]
+            )
+            {
+                rel physics:filteredPairs = [
+                    </World/G1/left_ankle_pitch_link>,
+                    </World/G1/left_ankle_roll_link>,
+                    </World/G1/left_elbow_link>,
+                    </World/G1/left_hip_pitch_link>,
+                    </World/G1/left_hip_roll_link>,
+                    </World/G1/left_hip_yaw_link>,
+                    </World/G1/left_knee_link>,
+                    </World/G1/left_shoulder_pitch_link>,
+                    </World/G1/left_shoulder_roll_link>,
+                    </World/G1/left_shoulder_yaw_link>,
+                    </World/G1/left_wrist_pitch_link>,
+                    </World/G1/left_wrist_roll_link>,
+                    </World/G1/left_wrist_yaw_link>,
+                    </World/G1/pelvis>,
+                    </World/G1/right_ankle_pitch_link>,
+                    </World/G1/right_ankle_roll_link>,
+                    </World/G1/right_elbow_link>,
+                    </World/G1/right_hip_pitch_link>,
+                    </World/G1/right_hip_roll_link>,
+                    </World/G1/right_hip_yaw_link>,
+                    </World/G1/right_knee_link>,
+                    </World/G1/right_shoulder_pitch_link>,
+                    </World/G1/right_shoulder_roll_link>,
+                    </World/G1/right_shoulder_yaw_link>,
+                    </World/G1/right_wrist_pitch_link>,
+                    </World/G1/right_wrist_roll_link>,
+                    </World/G1/right_wrist_yaw_link>,
+                    </World/G1/torso_link>,
+                    </World/G1/waist_roll_link>,
+                    </World/G1/waist_yaw_link>,
+                ]
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                float3 xformOp:scale = (0.103, 0.05698132, 0.05698132)
+                double3 xformOp:translate = (0.023000000976026058, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        over "right_shoulder_roll_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.9553364702729349, -0.08128965454590543, -0.2841200809533769, 0), (0.008443505723384271, 0.968539098196341, -0.24871814599107767, 0), (0.29539961993035696, 0.235210546154209, 0.9259670930550831, 0), (-0.004086965498169207, -0.14038092443420513, 0.28955534097469515, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+
+            def Cube "ProjectCollisionProxy" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsFilteredPairsAPI"]
+            )
+            {
+                rel physics:filteredPairs = [
+                    </World/G1/left_ankle_pitch_link>,
+                    </World/G1/left_ankle_roll_link>,
+                    </World/G1/left_elbow_link>,
+                    </World/G1/left_hip_pitch_link>,
+                    </World/G1/left_hip_roll_link>,
+                    </World/G1/left_hip_yaw_link>,
+                    </World/G1/left_knee_link>,
+                    </World/G1/left_shoulder_pitch_link>,
+                    </World/G1/left_shoulder_roll_link>,
+                    </World/G1/left_shoulder_yaw_link>,
+                    </World/G1/left_wrist_pitch_link>,
+                    </World/G1/left_wrist_roll_link>,
+                    </World/G1/left_wrist_yaw_link>,
+                    </World/G1/pelvis>,
+                    </World/G1/right_ankle_pitch_link>,
+                    </World/G1/right_ankle_roll_link>,
+                    </World/G1/right_elbow_link>,
+                    </World/G1/right_hip_pitch_link>,
+                    </World/G1/right_hip_roll_link>,
+                    </World/G1/right_hip_yaw_link>,
+                    </World/G1/right_knee_link>,
+                    </World/G1/right_shoulder_pitch_link>,
+                    </World/G1/right_shoulder_roll_link>,
+                    </World/G1/right_shoulder_yaw_link>,
+                    </World/G1/right_wrist_pitch_link>,
+                    </World/G1/right_wrist_roll_link>,
+                    </World/G1/right_wrist_yaw_link>,
+                    </World/G1/torso_link>,
+                    </World/G1/waist_roll_link>,
+                    </World/G1/waist_yaw_link>,
+                ]
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                float3 xformOp:scale = (0.08118829, 0.07285778, 0.13662677)
+                double3 xformOp:translate = (0.0004416275769472122, -0.0035135820508003235, -0.03488661162555218)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        over "right_elbow_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.2963803325395181, -0.23997482275212867, -0.9244299746388591, 0), (0.008443505723384271, 0.968539098196341, -0.24871814599107767, 0), (0.9550326724109046, 0.0659097367878098, 0.2890821679229499, 0), (-0.043331805118034826, -0.19092001500327166, 0.11650624927491363, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+
+            def Cube "ProjectCollisionProxy" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsFilteredPairsAPI"]
+            )
+            {
+                rel physics:filteredPairs = [
+                    </World/G1/left_ankle_pitch_link>,
+                    </World/G1/left_ankle_roll_link>,
+                    </World/G1/left_elbow_link>,
+                    </World/G1/left_hip_pitch_link>,
+                    </World/G1/left_hip_roll_link>,
+                    </World/G1/left_hip_yaw_link>,
+                    </World/G1/left_knee_link>,
+                    </World/G1/left_shoulder_pitch_link>,
+                    </World/G1/left_shoulder_roll_link>,
+                    </World/G1/left_shoulder_yaw_link>,
+                    </World/G1/left_wrist_pitch_link>,
+                    </World/G1/left_wrist_roll_link>,
+                    </World/G1/left_wrist_yaw_link>,
+                    </World/G1/pelvis>,
+                    </World/G1/right_ankle_pitch_link>,
+                    </World/G1/right_ankle_roll_link>,
+                    </World/G1/right_elbow_link>,
+                    </World/G1/right_hip_pitch_link>,
+                    </World/G1/right_hip_roll_link>,
+                    </World/G1/right_hip_yaw_link>,
+                    </World/G1/right_knee_link>,
+                    </World/G1/right_shoulder_pitch_link>,
+                    </World/G1/right_shoulder_roll_link>,
+                    </World/G1/right_shoulder_yaw_link>,
+                    </World/G1/right_wrist_pitch_link>,
+                    </World/G1/right_wrist_roll_link>,
+                    </World/G1/right_wrist_yaw_link>,
+                    </World/G1/torso_link>,
+                    </World/G1/waist_roll_link>,
+                    </World/G1/waist_yaw_link>,
+                ]
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                float3 xformOp:scale = (0.12977514, 0.06603247, 0.07520539)
+                double3 xformOp:translate = (0.03511245176196098, -0.0017609242349863052, -0.007827580906450748)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        over "right_wrist_pitch_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.2963803325395181, -0.23997482275212867, -0.9244299746388591, 0), (-0.13436960476068643, 0.9478140201694016, -0.28912520861967683, 0), (0.9455704666907019, 0.2099063155522886, 0.2486681115400605, 0), (-0.01199758623721027, -0.22652415256259553, -0.013486351624849999, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+
+            def Cube "ProjectCollisionProxy" (
+                prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsFilteredPairsAPI"]
+            )
+            {
+                rel physics:filteredPairs = [
+                    </World/G1/left_ankle_pitch_link>,
+                    </World/G1/left_ankle_roll_link>,
+                    </World/G1/left_elbow_link>,
+                    </World/G1/left_hip_pitch_link>,
+                    </World/G1/left_hip_roll_link>,
+                    </World/G1/left_hip_yaw_link>,
+                    </World/G1/left_knee_link>,
+                    </World/G1/left_shoulder_pitch_link>,
+                    </World/G1/left_shoulder_roll_link>,
+                    </World/G1/left_shoulder_yaw_link>,
+                    </World/G1/left_wrist_pitch_link>,
+                    </World/G1/left_wrist_roll_link>,
+                    </World/G1/left_wrist_yaw_link>,
+                    </World/G1/pelvis>,
+                    </World/G1/right_ankle_pitch_link>,
+                    </World/G1/right_ankle_roll_link>,
+                    </World/G1/right_elbow_link>,
+                    </World/G1/right_hip_pitch_link>,
+                    </World/G1/right_hip_roll_link>,
+                    </World/G1/right_hip_yaw_link>,
+                    </World/G1/right_knee_link>,
+                    </World/G1/right_shoulder_pitch_link>,
+                    </World/G1/right_shoulder_roll_link>,
+                    </World/G1/right_shoulder_yaw_link>,
+                    </World/G1/right_wrist_pitch_link>,
+                    </World/G1/right_wrist_roll_link>,
+                    </World/G1/right_wrist_yaw_link>,
+                    </World/G1/torso_link>,
+                    </World/G1/waist_roll_link>,
+                    </World/G1/waist_yaw_link>,
+                ]
+                uniform token purpose = "guide"
+                double size = 1
+                token visibility = "invisible"
+                float3 xformOp:scale = (0.103, 0.05698132, 0.05698132)
+                double3 xformOp:translate = (0.023000000044703484, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+        }
+
+        over "joints"
+        {
+            over "left_hip_pitch_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.034906585
+                float drive:angular:physics:maxForce = 88
+                float drive:angular:physics:stiffness = 1.7453293
+                float drive:angular:physics:targetPosition = -5.729578
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 1833.465
+                float state:angular:physics:position = -5.729578
+                float state:angular:physics:velocity = 0
+            }
+
+            over "left_hip_roll_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.034906585
+                float drive:angular:physics:maxForce = 139
+                float drive:angular:physics:stiffness = 1.7453293
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 1145.9156
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "left_hip_yaw_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.034906585
+                float drive:angular:physics:maxForce = 88
+                float drive:angular:physics:stiffness = 1.7453293
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 1833.465
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "left_knee_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.06981317
+                float drive:angular:physics:maxForce = 139
+                float drive:angular:physics:stiffness = 2.6179938
+                float drive:angular:physics:targetPosition = 17.188734
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 1145.9156
+                float state:angular:physics:position = 17.188734
+                float state:angular:physics:velocity = 0
+            }
+
+            over "left_ankle_pitch_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.034906585
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = -11.459156
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = -11.459156
+                float state:angular:physics:velocity = 0
+            }
+
+            over "left_ankle_roll_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.034906585
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "right_hip_pitch_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.034906585
+                float drive:angular:physics:maxForce = 88
+                float drive:angular:physics:stiffness = 1.7453293
+                float drive:angular:physics:targetPosition = -5.729578
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 1833.465
+                float state:angular:physics:position = -5.729578
+                float state:angular:physics:velocity = 0
+            }
+
+            over "right_hip_roll_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.034906585
+                float drive:angular:physics:maxForce = 139
+                float drive:angular:physics:stiffness = 1.7453293
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 1145.9156
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "right_hip_yaw_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.034906585
+                float drive:angular:physics:maxForce = 88
+                float drive:angular:physics:stiffness = 1.7453293
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 1833.465
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "right_knee_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.06981317
+                float drive:angular:physics:maxForce = 139
+                float drive:angular:physics:stiffness = 2.6179938
+                float drive:angular:physics:targetPosition = 17.188734
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 1145.9156
+                float state:angular:physics:position = 17.188734
+                float state:angular:physics:velocity = 0
+            }
+
+            over "right_ankle_pitch_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.034906585
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = -11.459156
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = -11.459156
+                float state:angular:physics:velocity = 0
+            }
+
+            over "right_ankle_roll_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.034906585
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "waist_yaw_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.08726646
+                float drive:angular:physics:maxForce = 88
+                float drive:angular:physics:stiffness = 3.4906585
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 1833.465
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "waist_roll_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.08726646
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 3.4906585
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "waist_pitch_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.08726646
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 3.4906585
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "left_shoulder_pitch_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.17453292
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = 17.188734
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = 17.188734
+                float state:angular:physics:velocity = 0
+            }
+
+            over "left_shoulder_roll_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.17453292
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = 14.323945
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = 14.323945
+                float state:angular:physics:velocity = 0
+            }
+
+            over "left_shoulder_yaw_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.17453292
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "left_elbow_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.17453292
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = 55.576904
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = 55.576904
+                float state:angular:physics:velocity = 0
+            }
+
+            over "left_wrist_roll_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.17453292
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = 8.594367
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = 8.594367
+                float state:angular:physics:velocity = 0
+            }
+
+            over "left_wrist_pitch_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.17453292
+                float drive:angular:physics:maxForce = 5
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 1260.5072
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "left_wrist_yaw_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.17453292
+                float drive:angular:physics:maxForce = 5
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 1260.5072
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "right_shoulder_pitch_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.17453292
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = 17.188734
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = 17.188734
+                float state:angular:physics:velocity = 0
+            }
+
+            over "right_shoulder_roll_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.17453292
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = -14.323945
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = -14.323945
+                float state:angular:physics:velocity = 0
+            }
+
+            over "right_shoulder_yaw_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.17453292
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "right_elbow_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.17453292
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = 55.576904
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = 55.576904
+                float state:angular:physics:velocity = 0
+            }
+
+            over "right_wrist_roll_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.17453292
+                float drive:angular:physics:maxForce = 25
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = -8.594367
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 2119.9438
+                float state:angular:physics:position = -8.594367
+                float state:angular:physics:velocity = 0
+            }
+
+            over "right_wrist_pitch_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.17453292
+                float drive:angular:physics:maxForce = 5
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 1260.5072
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+
+            over "right_wrist_yaw_joint" (
+                prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAPI"]
+            )
+            {
+                float drive:angular:physics:damping = 0.17453292
+                float drive:angular:physics:maxForce = 5
+                float drive:angular:physics:stiffness = 0.6981317
+                float drive:angular:physics:targetPosition = 0
+                float drive:angular:physics:targetVelocity = 0
+                uniform token drive:angular:physics:type = "force"
+                float physxJoint:armature = 0.01
+                float physxJoint:maxJointVelocity = 1260.5072
+                float state:angular:physics:position = 0
+                float state:angular:physics:velocity = 0
+            }
+        }
+
+        over "pelvis" (
+            prepend apiSchemas = ["PhysxArticulationAPI"]
+        )
+        {
+            bool physxArticulation:enabledSelfCollisions = 1
+            int physxArticulation:solverPositionIterationCount = 32
+            int physxArticulation:solverVelocityIterationCount = 4
+            matrix4d xformOp:transform:initialPose = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "left_hip_pitch_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.9950041652780257, 0, 0.09983341664682817, 0), (0, 1, 0, 0), (-0.09983341664682817, 0, 0.9950041652780257, 0), (0, 0.06445199996232986, -0.10270000249147415, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "left_hip_yaw_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.9624523507782333, 0, 0.27145068161501595, 0), (0, 1, 0, 0), (-0.27145068161501595, 0, 0.9624523507782333, 0), (0.06079615458215115, 0.11645200103521347, -0.24568584802490834, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "left_knee_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.9800665779076945, 0, -0.1986693308085319, 0), (0, 1, 0, 0), (0.1986693308085319, 0, 0.9800665779076945, 0), (0.033601187447300083, 0.1186009009834379, -0.4376144074967161, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "left_ankle_roll_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (1.0000000000678044, 0, 8.326672684688674e-17, 0), (0, 1, 0, 0), (-8.326672684688674e-17, 0, 1.0000000000678044, 0), (-0.026001597634076647, 0.11850645598315168, -0.7492021764398205, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "right_hip_pitch_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.9950041652780257, 0, 0.09983341664682817, 0), (0, 1, 0, 0), (-0.09983341664682817, 0, 0.9950041652780257, 0), (0, -0.06445199996232986, -0.10270000249147415, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "right_hip_yaw_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.9624523507782333, 0, 0.27145068161501595, 0), (0, 1, 0, 0), (-0.27145068161501595, 0, 0.9624523507782333, 0), (0.06079615458215115, -0.11645200103521347, -0.24568584802490834, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "right_knee_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.9800665779076945, 0, -0.1986693308085319, 0), (0, 1, 0, 0), (0.1986693308085319, 0, 0.9800665779076945, 0), (0.033601187447300083, -0.1186009009834379, -0.4376144074967161, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "right_ankle_roll_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (1.0000000000678044, 0, 8.326672684688674e-17, 0), (0, 1, 0, 0), (-8.326672684688674e-17, 0, 1.0000000000678044, 0), (-0.026001597634076647, -0.11850645598315168, -0.7492021764398205, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "torso_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (-0.003963499795645475, 0, 0.04399999976158142, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "left_shoulder_pitch_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.9553364702729349, 0.08128965454590543, -0.2841200809533769, 0), (0.0001993141238400237, 0.9612458780292005, 0.2756924366173772, 0), (0.2955202003930159, -0.2634356684239131, 0.9182970420040001, 0), (-0.000007199589163064957, 0.10022000223398209, 0.2917799949645996, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "left_shoulder_yaw_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.9553364702729349, 0.08128965454590543, -0.2841200809533769, 0), (-0.008443505723384271, 0.968539098196341, 0.24871814599107767, 0), (0.29539961993035696, -0.235210546154209, 0.9259670930550831, 0), (-0.034624894786142134, 0.1707083362900335, 0.19554753496133392, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "left_wrist_roll_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.2963803325395181, 0.23997482275212867, -0.9244299746388591, 0), (0.13436960476068643, 0.9478140201694016, 0.28912520861967683, 0), (0.9455704666907019, -0.2099063155522886, 0.2486681115400605, 0), (-0.023260038511566248, 0.2174151082703998, 0.021641986281870085, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "left_wrist_yaw_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.2963803325395181, 0.23997482275212867, -0.9244299746388591, 0), (0.13436960476068643, 0.9478140201694016, 0.28912520861967683, 0), (0.9455704666907019, -0.2099063155522886, 0.2486681115400605, 0), (0.00163590908610603, 0.23757299310980995, -0.056010130540888, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "right_shoulder_pitch_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.9553364702729349, -0.08128965454590543, -0.2841200809533769, 0), (-0.0001993141238400237, 0.9612458780292005, -0.2756924366173772, 0), (0.2955202003930159, 0.2634356684239131, 0.9182970420040001, 0), (-0.000007199589163064957, -0.10021000355482101, 0.2917799949645996, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "right_shoulder_yaw_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.9553364702729349, -0.08128965454590543, -0.2841200809533769, 0), (0.008443505723384271, 0.968539098196341, -0.24871814599107767, 0), (0.29539961993035696, 0.235210546154209, 0.9259670930550831, 0), (-0.034624894786142134, -0.17069833761087244, 0.19554753496133392, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "right_wrist_roll_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.2963803325395181, -0.23997482275212867, -0.9244299746388591, 0), (-0.13436960476068643, 0.9478140201694016, -0.28912520861967683, 0), (0.9455704666907019, 0.2099063155522886, 0.2486681115400605, 0), (-0.023260038511566248, -0.21740510959123874, 0.021641986281870085, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+
+        over "right_wrist_yaw_link"
+        {
+            matrix4d xformOp:transform:initialPose = ( (0.2963803325395181, -0.23997482275212867, -0.9244299746388591, 0), (-0.13436960476068643, 0.9478140201694016, -0.28912520861967683, 0), (0.9455704666907019, 0.2099063155522886, 0.2486681115400605, 0), (0.00163590908610603, -0.23756299443064888, -0.056010130540888, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform:initialPose"]
+        }
+    }
+
+    def "Materials"
+    {
+        def Material "Floor" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            token outputs:surface.connect = </World/Materials/Floor/Shader.outputs:surface>
+            float physics:dynamicFriction = 0.6
+            float physics:restitution = 0
+            float physics:staticFriction = 0.8
+
+            def Shader "Shader"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.1, 0.25, 0.16)
+                token outputs:surface
+            }
+        }
+    }
+
+    def PhysicsScene "PhysicsScene" (
+        prepend apiSchemas = ["NewtonSceneAPI", "PhysxSceneAPI"]
+    )
+    {
+        vector3f physics:gravityDirection = (0, 0, -1)
+        float physics:gravityMagnitude = 9.81
+        uniform token physxScene:broadphaseType = "MBP"
+        bool physxScene:enableCCD = 1
+        bool physxScene:enableGPUDynamics = 0
+        uniform token physxScene:solverType = "TGS"
+        uint physxScene:timeStepsPerSecond = 200
+    }
+
+    def "Lighting"
+    {
+        def DomeLight "Dome"
+        {
+            float inputs:intensity = 700
+        }
+
+        def RectLight "Key_0"
+        {
+            float inputs:height = 2
+            float inputs:intensity = 5000
+            bool inputs:normalize = 0
+            float inputs:width = 2
+            double3 xformOp:translate = (1, -1, 3)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def RectLight "Key_1"
+        {
+            float inputs:height = 2
+            float inputs:intensity = 5000
+            bool inputs:normalize = 0
+            float inputs:width = 2
+            double3 xformOp:translate = (-1, 1, 3)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def Camera "TestCamera"
+    {
+        float2 clippingRange = (0.05, 100)
+        float focalLength = 30
+        matrix4d xformOp:transform = ( (0.9486832980505139, -0.3162277660168377, 1.3877787807814457e-17, 0), (0.13552618543578762, 0.4065785563073632, 0.9035079029052512, 0), (-0.2857142857142855, -0.8571428571428572, 0.42857142857142877, 0), (16, 4, 3.000000000000001, 1) )
+        uniform token[] xformOpOrder = ["xformOp:transform"]
+    }
+
+    def Xform "Office" (
+        prepend references = @../office/map_v10.usdc@</Office>
+    )
+    {
+        over "Chair_leg_012"
+        {
+            over "Cube_148" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_2_001"
+        {
+            over "Cube_234" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_017"
+        {
+            over "Cube_363" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Pedestal"
+        {
+            over "Cylinder_011" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg_009"
+        {
+            over "Cube_141" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_001"
+        {
+            over "Cube_061" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_006"
+        {
+            over "Cube_099" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_005"
+        {
+            over "Cube_089" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_012"
+        {
+            over "Cube_213" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_021"
+        {
+            over "Cube_393" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg_008"
+        {
+            over "Cube_140" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Window_rail"
+        {
+            over "Cube_155" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Glazing_rail"
+        {
+            over "Cube_027" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_005"
+        {
+            over "Cube_203" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_015"
+        {
+            over "Cube_217" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk"
+        {
+            over "Cube_051" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_006"
+        {
+            over "Cube_008" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_010"
+        {
+            over "Cube_226" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_005"
+        {
+            over "Cube_406" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_019"
+        {
+            over "Cube_021" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_009"
+        {
+            over "Cube_117" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_arm"
+        {
+            over "Cube_123" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_1"
+        {
+            over "Cube_256" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_arm_005"
+        {
+            over "Cube_142" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_010"
+        {
+            over "Cylinder_044" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_012"
+        {
+            over "Cube_327" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg_007"
+        {
+            over "Cube_136" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_021"
+        {
+            over "Cylinder_035" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Executive_desk_002"
+        {
+            over "Cube_380" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_015"
+        {
+            over "Cube_351" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_012"
+        {
+            over "Cube_425" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_040"
+        {
+            over "Cube_381" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Executive_desk_001"
+        {
+            over "Cube_373" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_004"
+        {
+            over "Cube_085" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_016"
+        {
+            over "Cube_252" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Mullion"
+        {
+            over "Cube_159" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_018"
+        {
+            over "Cube_115" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_001"
+        {
+            over "Cube_064" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Circulation_001"
+        {
+            over "Cube_001" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_038"
+        {
+            over "Cube_284" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_001"
+        {
+            over "Cylinder_015" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Table_002"
+        {
+            over "Cube_404" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_031"
+        {
+            over "Cube_177" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glazing_mullion_010"
+        {
+            over "Cube_043" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_022"
+        {
+            over "Cylinder_036" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_003"
+        {
+            over "Cube_075" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Chair_base"
+        {
+            over "Cylinder_056" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_008"
+        {
+            over "Cube_223" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_003"
+        {
+            over "Cylinder_003" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_015"
+        {
+            over "Cube_250" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Table_009"
+        {
+            over "Cube_439" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_010"
+        {
+            over "Cube_012" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_020"
+        {
+            over "Cube_273" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_020"
+        {
+            over "Cube_311" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_013"
+        {
+            over "Cylinder_047" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_arm_002"
+        {
+            over "Cube_131" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Back_008"
+        {
+            over "Cube_438" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_005"
+        {
+            over "Cube_189" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Table_004"
+        {
+            over "Cube_414" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_030"
+        {
+            over "Cube_346" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_4"
+        {
+            over "Cube_181" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_004"
+        {
+            over "Cylinder_018" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_039"
+        {
+            over "Cube_375" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Table_005"
+        {
+            over "Cube_419" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_004"
+        {
+            over "Cube_079" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Lounge_seat"
+        {
+            over "Cube_121" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_016"
+        {
+            over "Cube_232" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_013"
+        {
+            over "Cube_426" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_017"
+        {
+            over "Cube_254" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_018"
+        {
+            over "Cube_020" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_034"
+        {
+            over "Cube_180" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_015"
+        {
+            over "Cube_431" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_025"
+        {
+            over "Cube_171" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem"
+        {
+            over "Cylinder" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_014"
+        {
+            over "Cube_016" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glazing_mullion_005"
+        {
+            over "Cube_035" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_007"
+        {
+            over "Cube_074" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Chair_base_008"
+        {
+            over "Cylinder_064" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_1_001"
+        {
+            over "Cube_259" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_1_003"
+        {
+            over "Cube_265" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_002"
+        {
+            over "Cube_070" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_011"
+        {
+            over "Cube_323" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Seat_001"
+        {
+            over "Cube_402" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_012"
+        {
+            over "Cube_324" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg_001"
+        {
+            over "Cube_125" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_001"
+        {
+            over "Cube_183" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Back_003"
+        {
+            over "Cube_413" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_014"
+        {
+            over "Cube_344" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_003"
+        {
+            over "Cube_005" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_013"
+        {
+            over "Cube_337" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_036"
+        {
+            over "Cube_367" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base"
+        {
+            over "Cylinder_014" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_023"
+        {
+            over "Cylinder_037" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_005"
+        {
+            over "Cube_086" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_024"
+        {
+            over "Cube_325" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition"
+        {
+            over "Cube_002" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_014"
+        {
+            over "Cube_101" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_008"
+        {
+            over "Cube_111" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Back_007"
+        {
+            over "Cube_433" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_006"
+        {
+            over "Cube_093" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Mullion_003"
+        {
+            over "Cube_162" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_023"
+        {
+            over "Cube_279" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_022"
+        {
+            over "Cube_168" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Glazing_rail_005"
+        {
+            over "Cube_041" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_021"
+        {
+            over "Cube_274" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Executive_desk_003"
+        {
+            over "Cube_387" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glass_001"
+        {
+            over "Cube_032" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_011"
+        {
+            over "Cube_229" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Seat"
+        {
+            over "Cube_397" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back"
+        {
+            over "Cube_057" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_001"
+        {
+            over "Cylinder_001" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_002"
+        {
+            over "Cylinder_016" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_001"
+        {
+            over "Cube_003" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_009"
+        {
+            over "Cube_120" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_017"
+        {
+            over "Cube_233" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_003"
+        {
+            over "Cube_200" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg_005"
+        {
+            over "Cube_133" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_012"
+        {
+            over "Cube_244" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_009"
+        {
+            over "Cube_224" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_032"
+        {
+            over "Cube_353" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_arm_006"
+        {
+            over "Cube_147" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_014"
+        {
+            over "Cube_430" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_013"
+        {
+            over "Cube_331" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_004"
+        {
+            over "Cube_201" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_017"
+        {
+            over "Cube_364" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_003"
+        {
+            over "Cube_199" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_016"
+        {
+            over "Cube_358" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_021"
+        {
+            over "Cylinder_055" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_002"
+        {
+            over "Cube_069" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_006"
+        {
+            over "Cube_098" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Back_009"
+        {
+            over "Cube_443" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_011"
+        {
+            over "Cube_013" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Lift_door_001"
+        {
+            over "Cube_164" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Window_rail_001"
+        {
+            over "Cube_156" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_006"
+        {
+            over "Cube_219" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Door_plaque_5"
+        {
+            over "Cube_309" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Chair_base_009"
+        {
+            over "Cylinder_065" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support"
+        {
+            over "Cube_052" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_002"
+        {
+            over "Cube_065" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_3"
+        {
+            over "Cube_206" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_011"
+        {
+            over "Cube_228" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_019"
+        {
+            over "Cube_116" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_017"
+        {
+            over "Cube_436" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Lounge_back_002"
+        {
+            over "Cube_138" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_010"
+        {
+            over "Cube_316" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_025"
+        {
+            over "Cube_326" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Lift_door"
+        {
+            over "Cube_163" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_017"
+        {
+            over "Cube_362" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_007"
+        {
+            over "Cube_192" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_041"
+        {
+            over "Cube_382" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_005"
+        {
+            over "Cylinder_019" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_018"
+        {
+            over "Cube_372" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_arm_003"
+        {
+            over "Cube_134" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_010"
+        {
+            over "Cube_087" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_014"
+        {
+            over "Cylinder_028" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Seat_006"
+        {
+            over "Cube_427" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Mullion_001"
+        {
+            over "Cube_160" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Cafe_finish"
+        {
+            over "Cube_049" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glazing_mullion"
+        {
+            over "Cube_024" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Back"
+        {
+            over "Cube_398" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_030"
+        {
+            over "Cube_176" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_022"
+        {
+            over "Cube_277" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glazing_mullion_011"
+        {
+            over "Cube_044" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_003"
+        {
+            over "Cube_072" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_026"
+        {
+            over "Cube_260" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_007"
+        {
+            over "Cube_221" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_003"
+        {
+            over "Cube_077" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_011"
+        {
+            over "Cube_320" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_016"
+        {
+            over "Cube_435" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_010"
+        {
+            over "Cube_310" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back"
+        {
+            over "Cube_194" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_020"
+        {
+            over "Cylinder_034" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_028"
+        {
+            over "Cube_339" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_004"
+        {
+            over "Cube_188" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_015"
+        {
+            over "Cube_348" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_019"
+        {
+            over "Cube_379" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_014"
+        {
+            over "Cube_248" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_019"
+        {
+            over "Cube_376" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Table"
+        {
+            over "Cube_394" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Door_plaque_2"
+        {
+            over "Cube_255" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_004"
+        {
+            over "Cube_082" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_043"
+        {
+            over "Cube_389" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Chair_base_006"
+        {
+            over "Cylinder_062" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Lounge_back_003"
+        {
+            over "Cube_146" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_019"
+        {
+            over "Cube_441" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_009"
+        {
+            over "Cube_114" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Upper_WC_door"
+        {
+            over "Cube_022" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_2_003"
+        {
+            over "Cube_240" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_011"
+        {
+            over "Cube_211" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_036"
+        {
+            over "Cube_282" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_027"
+        {
+            over "Cube_173" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_021"
+        {
+            over "Cube_275" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_002"
+        {
+            over "Cube_059" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glazing_mullion_007"
+        {
+            over "Cube_037" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_011"
+        {
+            over "Cube_321" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Table_006"
+        {
+            over "Cube_424" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_007"
+        {
+            over "Cube_220" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Seat_004"
+        {
+            over "Cube_417" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_002"
+        {
+            over "Cube_071" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_028"
+        {
+            over "Cube_263" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_006"
+        {
+            over "Cube_410" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_2"
+        {
+            over "Cube_231" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_011"
+        {
+            over "Cube_317" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_015"
+        {
+            over "Cube_249" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_3_003"
+        {
+            over "Cube_215" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_011"
+        {
+            over "Cylinder_045" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_003"
+        {
+            over "Cylinder_017" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support"
+        {
+            over "Cube_182" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_014"
+        {
+            over "Cube_343" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_013"
+        {
+            over "Cylinder_027" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Seat_005"
+        {
+            over "Cube_422" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_018"
+        {
+            over "Cube_369" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_004"
+        {
+            over "Cube_083" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_020"
+        {
+            over "Cylinder_054" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Chair_base_003"
+        {
+            over "Cylinder_059" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Circulation"
+        {
+            over "Cube" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_004"
+        {
+            over "Cube_405" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_007"
+        {
+            over "Cube_103" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_016"
+        {
+            over "Cube_018" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_005"
+        {
+            over "Cylinder_005" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_017"
+        {
+            over "Cylinder_031" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_007"
+        {
+            over "Cube_105" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_023"
+        {
+            over "Cube_169" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Glazing_rail_004"
+        {
+            over "Cube_040" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Glazing_rail_002"
+        {
+            over "Cube_033" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg_015"
+        {
+            over "Cube_152" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_005"
+        {
+            over "Cube_090" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_001"
+        {
+            over "Cube_058" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_004"
+        {
+            over "Cube_066" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_004"
+        {
+            over "Cube_202" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Table_001"
+        {
+            over "Cube_399" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_011"
+        {
+            over "Cube_322" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Lounge_seat_001"
+        {
+            over "Cube_129" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_011"
+        {
+            over "Cube_421" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_033"
+        {
+            over "Cube_354" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_012"
+        {
+            over "Cylinder_046" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Seat_003"
+        {
+            over "Cube_412" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_017"
+        {
+            over "Cylinder_051" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_008"
+        {
+            over "Cube_415" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_017"
+        {
+            over "Cube_359" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Cafe_table"
+        {
+            over "Cylinder_010" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_031"
+        {
+            over "Cube_347" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_007"
+        {
+            over "Cube_009" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_005"
+        {
+            over "Cube_204" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_006"
+        {
+            over "Cylinder_006" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_031"
+        {
+            over "Cube_267" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_012"
+        {
+            over "Cube_014" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_012"
+        {
+            over "Cube_094" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_042"
+        {
+            over "Cube_388" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_023"
+        {
+            over "Cube_242" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_020"
+        {
+            over "Cube_165" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_017"
+        {
+            over "Cube_109" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glazing_mullion_002"
+        {
+            over "Cube_029" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_006"
+        {
+            over "Cube_218" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Chair_base_002"
+        {
+            over "Cylinder_058" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_001"
+        {
+            over "Cube_053" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_015"
+        {
+            over "Cube_017" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_010"
+        {
+            over "Cube_227" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_030"
+        {
+            over "Cube_266" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_009"
+        {
+            over "Cube_118" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Cafe_table_001"
+        {
+            over "Cylinder_012" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg_011"
+        {
+            over "Cube_144" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_029"
+        {
+            over "Cube_264" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Glazing_rail_001"
+        {
+            over "Cube_028" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_035"
+        {
+            over "Cube_361" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_015"
+        {
+            over "Cylinder_049" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_020"
+        {
+            over "Cube_384" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_018"
+        {
+            over "Cube_371" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_008"
+        {
+            over "Cube_010" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_011"
+        {
+            over "Cube_088" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_008"
+        {
+            over "Cube_110" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_013"
+        {
+            over "Cube_245" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Coffee_bar"
+        {
+            over "Cube_153" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glass"
+        {
+            over "Cube_026" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_008"
+        {
+            over "Cube_207" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support"
+        {
+            over "Cube_395" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glass_003"
+        {
+            over "Cube_045" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_021"
+        {
+            over "Cube_391" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_008"
+        {
+            over "Cylinder_022" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_003"
+        {
+            over "Cube_078" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_012"
+        {
+            over "Cube_330" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Lounge_back"
+        {
+            over "Cube_122" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_002"
+        {
+            over "Cube_198" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Lounge_seat_003"
+        {
+            over "Cube_145" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_010"
+        {
+            over "Cube_313" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_026"
+        {
+            over "Cube_332" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg_006"
+        {
+            over "Cube_135" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_019"
+        {
+            over "Cylinder_033" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_4_003"
+        {
+            over "Cube_190" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_009"
+        {
+            over "Cylinder_023" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg_003"
+        {
+            over "Cube_128" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_018"
+        {
+            over "Cube_440" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_019"
+        {
+            over "Cube_378" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_004"
+        {
+            over "Cube_084" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Window_rail_002"
+        {
+            over "Cube_157" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_008"
+        {
+            over "Cube_113" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Chair_base_004"
+        {
+            over "Cylinder_060" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "WC_door_open_inward"
+        {
+            over "Cube_023" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_017"
+        {
+            over "Cube_253" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_035"
+        {
+            over "Cube_281" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Back_001"
+        {
+            over "Cube_403" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_003"
+        {
+            over "Cube_401" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_028"
+        {
+            over "Cube_174" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand"
+        {
+            over "Cube_055" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_016"
+        {
+            over "Cube_352" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_2_002"
+        {
+            over "Cube_237" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_006"
+        {
+            over "Cylinder_020" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Lectern_top"
+        {
+            over "Cube_446" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_006"
+        {
+            over "Cube_073" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_010"
+        {
+            over "Cube_210" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Lectern_body"
+        {
+            over "Cube_445" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_010"
+        {
+            over "Cube_314" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Table_008"
+        {
+            over "Cube_434" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_014"
+        {
+            over "Cube_338" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Lounge_back_001"
+        {
+            over "Cube_130" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_002"
+        {
+            over "Cube_185" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_014"
+        {
+            over "Cube_342" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_014"
+        {
+            over "Cube_341" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_037"
+        {
+            over "Cube_368" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_009"
+        {
+            over "Cube_081" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_013"
+        {
+            over "Cube_214" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_004"
+        {
+            over "Cube_006" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_007"
+        {
+            over "Cube_104" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Pedestal_001"
+        {
+            over "Cylinder_013" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_017"
+        {
+            over "Cube_019" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_008"
+        {
+            over "Cube_112" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_032"
+        {
+            over "Cube_178" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg_010"
+        {
+            over "Cube_143" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Back_006"
+        {
+            over "Cube_428" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Door_plaque_1"
+        {
+            over "Cube_280" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_024"
+        {
+            over "Cube_170" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glazing_mullion_009"
+        {
+            over "Cube_042" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Glazing_rail_003"
+        {
+            over "Cube_034" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_009"
+        {
+            over "Cube_225" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_002"
+        {
+            over "Cube_400" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Back_002"
+        {
+            over "Cube_408" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_012"
+        {
+            over "Cube_243" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_002"
+        {
+            over "Cube_068" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Chair_base_007"
+        {
+            over "Cylinder_063" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_025"
+        {
+            over "Cube_258" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_024"
+        {
+            over "Cube_257" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_019"
+        {
+            over "Cube_270" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_018"
+        {
+            over "Cube_268" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg_002"
+        {
+            over "Cube_127" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_020"
+        {
+            over "Cube_238" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_003"
+        {
+            over "Cube_186" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_015"
+        {
+            over "Cube_349" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg_014"
+        {
+            over "Cube_151" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_027"
+        {
+            over "Cube_333" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_017"
+        {
+            over "Cube_365" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_001"
+        {
+            over "Cube_196" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Seat_002"
+        {
+            over "Cube_407" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_016"
+        {
+            over "Cube_356" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_020"
+        {
+            over "Cube_385" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_016"
+        {
+            over "Cube_251" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_005"
+        {
+            over "Cube_007" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_007"
+        {
+            over "Cube_100" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_013"
+        {
+            over "Cube_095" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Seat_009"
+        {
+            over "Cube_442" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Meeting_5_floor"
+        {
+            over "Cube_167" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glazing_mullion_008"
+        {
+            over "Cube_038" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_013"
+        {
+            over "Cube_246" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glazing_mullion_004"
+        {
+            over "Cube_031" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_011"
+        {
+            over "Cylinder_025" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_001"
+        {
+            over "Cube_396" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_012"
+        {
+            over "Cylinder_026" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor"
+        {
+            over "Cube_054" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_001"
+        {
+            over "Cube_063" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg_004"
+        {
+            over "Cube_132" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Seat_008"
+        {
+            over "Cube_437" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Window"
+        {
+            over "Cube_158" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_009"
+        {
+            over "Cube_119" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Lounge_seat_002"
+        {
+            over "Cube_137" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_007"
+        {
+            over "Cube_411" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_023"
+        {
+            over "Cube_319" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_016"
+        {
+            over "Cube_357" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_012"
+        {
+            over "Cube_328" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_034"
+        {
+            over "Cube_360" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_002"
+        {
+            over "Cube_197" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_007"
+        {
+            over "Cylinder_021" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_016"
+        {
+            over "Cylinder_050" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_020"
+        {
+            over "Cube_383" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Chair_base_005"
+        {
+            over "Cylinder_061" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_018"
+        {
+            over "Cube_370" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_009"
+        {
+            over "Cube_011" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_022"
+        {
+            over "Cube_276" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_009"
+        {
+            over "Cube_416" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Mullion_002"
+        {
+            over "Cube_161" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Counter_top"
+        {
+            over "Cube_154" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_016"
+        {
+            over "Cube_108" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_018"
+        {
+            over "Cube_235" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glazing_mullion_001"
+        {
+            over "Cube_025" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_014"
+        {
+            over "Cube_216" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Door_plaque_3"
+        {
+            over "Cube_230" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Glazing_rail_006"
+        {
+            over "Cube_046" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_003"
+        {
+            over "Cube_076" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_006"
+        {
+            over "Cube_096" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_008"
+        {
+            over "Cube_107" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_3_001"
+        {
+            over "Cube_209" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg"
+        {
+            over "Cube_124" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_010"
+        {
+            over "Cube_315" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_012"
+        {
+            over "Cube_329" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Chair_base_001"
+        {
+            over "Cylinder_057" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_015"
+        {
+            over "Cylinder_029" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_006"
+        {
+            over "Cube_191" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_015"
+        {
+            over "Cube_350" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_019"
+        {
+            over "Cylinder_053" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_038"
+        {
+            over "Cube_374" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Support_010"
+        {
+            over "Cube_420" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_007"
+        {
+            over "Cylinder_007" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_004"
+        {
+            over "Cylinder_004" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_021"
+        {
+            over "Cube_390" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_3_002"
+        {
+            over "Cube_212" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_008"
+        {
+            over "Cylinder_008" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Lectern_base"
+        {
+            over "Cube_444" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Work_finish"
+        {
+            over "Cube_048" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_019"
+        {
+            over "Cube_271" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_020"
+        {
+            over "Cube_386" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_037"
+        {
+            over "Cube_283" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_020"
+        {
+            over "Cube_272" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_029"
+        {
+            over "Cube_175" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_009"
+        {
+            over "Cube_208" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Glazing_rail_007"
+        {
+            over "Cube_047" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_013"
+        {
+            over "Cube_335" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat"
+        {
+            over "Cube_193" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_002"
+        {
+            over "Cylinder_002" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Door_plaque_4"
+        {
+            over "Cube_205" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Back_018"
+        {
+            over "Cube_269" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_021"
+        {
+            over "Cube_312" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_013"
+        {
+            over "Cube_336" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_leg_013"
+        {
+            over "Cube_149" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_005"
+        {
+            over "Cube_092" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_4_002"
+        {
+            over "Cube_187" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_014"
+        {
+            over "Cylinder_048" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_029"
+        {
+            over "Cube_340" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_019"
+        {
+            over "Cube_377" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Seat_007"
+        {
+            over "Cube_432" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_008"
+        {
+            over "Cube_080" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_016"
+        {
+            over "Cylinder_030" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_back_007"
+        {
+            over "Cube_106" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_001"
+        {
+            over "Cube_195" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_022"
+        {
+            over "Cube_318" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_arm_007"
+        {
+            over "Cube_150" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_033"
+        {
+            over "Cube_179" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_019"
+        {
+            over "Cube_236" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_026"
+        {
+            over "Cube_172" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_014"
+        {
+            over "Cube_247" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_003"
+        {
+            over "Cube_060" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_021"
+        {
+            over "Cube_239" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glazing_mullion_006"
+        {
+            over "Cube_036" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_008"
+        {
+            over "Cube_222" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Table_003"
+        {
+            over "Cube_409" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_005"
+        {
+            over "Cube_067" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_018"
+        {
+            over "Cylinder_032" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_1_002"
+        {
+            over "Cube_262" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_arm_001"
+        {
+            over "Cube_126" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Table_4_001"
+        {
+            over "Cube_184" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_desk_015"
+        {
+            over "Cube_345" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Debug_finish"
+        {
+            over "Cube_050" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_013"
+        {
+            over "Cube_334" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Executive_desk"
+        {
+            over "Cube_366" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_022"
+        {
+            over "Cube_241" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_016"
+        {
+            over "Cube_355" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_018"
+        {
+            over "Cylinder_052" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_005"
+        {
+            over "Cube_091" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat_021"
+        {
+            over "Cube_392" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_002"
+        {
+            over "Cube_004" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Back_005"
+        {
+            over "Cube_423" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Desk_support_015"
+        {
+            over "Cube_102" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_013"
+        {
+            over "Cube_015" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_006"
+        {
+            over "Cube_097" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Partition_021"
+        {
+            over "Cube_166" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Back_004"
+        {
+            over "Cube_418" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glass_002"
+        {
+            over "Cube_039" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Office_glazing_mullion_003"
+        {
+            over "Cube_030" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Support_027"
+        {
+            over "Cube_261" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_base_010"
+        {
+            over "Cylinder_024" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "P5_Table_007"
+        {
+            over "Cube_429" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Task_chair_seat"
+        {
+            over "Cube_056" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Monitor_stand_001"
+        {
+            over "Cube_062" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Seat_023"
+        {
+            over "Cube_278" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_stem_009"
+        {
+            over "Cylinder_009" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+
+        over "Chair_arm_004"
+        {
+            over "Cube_139" (
+                prepend apiSchemas = ["PhysicsCollisionAPI"]
+            )
+            {
+            }
+        }
+    }
+}
+

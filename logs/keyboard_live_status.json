@@ -1,0 +1,68 @@
+{
+  "wall_time": 1796043949.7345426,
+  "pressed_keys": [],
+  "desired_command": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "applied_command": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "position": [
+    17.41311264038086,
+    8.198038101196289,
+    0.78450608253479
+  ],
+  "orientation_wxyz": [
+    0.0039039833936840296,
+    0.004484215751290321,
+    -0.0013733486412093043,
+    0.9999814033508301
+  ],
+  "policy_status": "STAND / BALANCE",
+  "simulation_state": "PLAYING",
+  "focused": false,
+  "capture_enabled": true,
+  "reason": "Agent stop",
+  "event_count": 0,
+  "input_subscription_active": true,
+  "reset_count": 0,
+  "native_keyboard": true,
+  "run_directory": "D:\\agent_unitree\\logs\\keyboard_runs\\20261130_200522",
+  "turn_warning": "",
+  "factory_mode": true,
+  "loop_fps": 25.90002331999141,
+  "physics_steps_per_wall_second": 103.60009327996563,
+  "camera_path": "/World/TestCamera",
+  "camera_mode": "free",
+  "camera_world_transform": [
+    [
+      0.8479983040050879,
+      0.5299989400031799,
+      0.0,
+      0.0
+    ],
+    [
+      -0.2176933892488462,
+      0.3483094227981538,
+      0.9117511361481085,
+      0.0
+    ],
+    [
+      0.4832271357051927,
+      -0.7731634171283082,
+      0.4107430653494138,
+      0.0
+    ],
+    [
+      18.0,
+      4.999999999999998,
+      2.499999999999999,
+      1.0
+    ]
+  ],
+  "head_camera_path": "/World/G1/torso_link/HeadCamera"
+}

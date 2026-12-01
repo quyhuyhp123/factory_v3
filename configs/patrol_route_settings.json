@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "factory_id": "v2",
+  "route_mode": "room_1",
+  "alternate_first": "room_1",
+  "schedule": {
+    "start_delay_seconds": 5.0,
+    "repeat_interval_seconds": 120.0,
+    "dwell_at_b_seconds": 0.0,
+    "repeat_enabled": false,
+    "max_cycles": 1,
+    "movement_timeout_seconds": 220.0,
+    "obstacle_wait_timeout_seconds": 60.0,
+    "clock_mode": "simulation"
+  },
+  "factory_usd": "assets/office/office_physics.usda",
+  "source_factory_sha256": "29624f8b99de05b70c04a6a693ad8d09c4ee4f50a3bb7ddfbe49e6513c96d9ff",
+  "coordinate_frame": "world meters, Z up, X right/Y north"
+}

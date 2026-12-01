@@ -1,0 +1,726 @@
+{
+  "status": "failed",
+  "run_directory": "D:\\agent_unitree\\logs\\locomotion_runs\\20261128_003043",
+  "phases": [],
+  "config": {
+    "checkpoint": "checkpoints/unitree_g1_velocity_v0/policy.onnx",
+    "checkpoint_sha256": "610c27e463a8f666aa50a06346678c00b4df3859f10b54bcc1f817c28251406f",
+    "deploy_config": "checkpoints/unitree_g1_velocity_v0/deploy.json",
+    "upstream_commit": "4960b84732b0c2ec593dccbfe963fda1bcd7b1e3",
+    "policy_joint_names": [
+      "left_hip_pitch_joint",
+      "right_hip_pitch_joint",
+      "waist_yaw_joint",
+      "left_hip_roll_joint",
+      "right_hip_roll_joint",
+      "waist_roll_joint",
+      "left_hip_yaw_joint",
+      "right_hip_yaw_joint",
+      "waist_pitch_joint",
+      "left_knee_joint",
+      "right_knee_joint",
+      "left_shoulder_pitch_joint",
+      "right_shoulder_pitch_joint",
+      "left_ankle_pitch_joint",
+      "right_ankle_pitch_joint",
+      "left_shoulder_roll_joint",
+      "right_shoulder_roll_joint",
+      "left_ankle_roll_joint",
+      "right_ankle_roll_joint",
+      "left_shoulder_yaw_joint",
+      "right_shoulder_yaw_joint",
+      "left_elbow_joint",
+      "right_elbow_joint",
+      "left_wrist_roll_joint",
+      "right_wrist_roll_joint",
+      "left_wrist_pitch_joint",
+      "right_wrist_pitch_joint",
+      "left_wrist_yaw_joint",
+      "right_wrist_yaw_joint"
+    ],
+    "physics_hz": 200,
+    "control_hz": 50,
+    "decimation": 4,
+    "observation_dim": 480,
+    "history_layout": "term_major_oldest_to_newest",
+    "reset_history": "repeat_first_observation",
+    "normalization": "deploy scaling only; no extra empirical normalization",
+    "self_collision": true,
+    "use_supplemental_box_proxies": true,
+    "test_phases": [
+      {
+        "name": "stand",
+        "duration_s": 3.0,
+        "command": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "forward",
+        "duration_s": 6.0,
+        "command": [
+          0.35,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "stop_after_forward",
+        "duration_s": 2.0,
+        "command": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "turn_left",
+        "duration_s": 3.0,
+        "command": [
+          0.35,
+          0,
+          0.2
+        ]
+      },
+      {
+        "name": "turn_right",
+        "duration_s": 3.0,
+        "command": [
+          0.35,
+          0,
+          -0.2
+        ]
+      },
+      {
+        "name": "final_stop",
+        "duration_s": 3.0,
+        "command": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "floor_size_m": 12.0,
+    "turn_test_mode": "walking_arc; in-place turns are a separate diagnostic with known failed result"
+  },
+  "runtime_pd_gains_verified": true,
+  "runtime_stiffness_policy_order": [
+    100.0,
+    100.0,
+    200.0,
+    100.0,
+    100.0,
+    200.0,
+    100.0,
+    100.0,
+    200.0,
+    150.0,
+    150.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0,
+    40.0
+  ],
+  "runtime_damping_policy_order": [
+    2.0,
+    2.0,
+    5.0,
+    2.0,
+    2.0,
+    5.0,
+    2.0,
+    2.0,
+    5.0,
+    4.0,
+    4.0,
+    10.0,
+    10.0,
+    2.0,
+    2.0,
+    10.0,
+    10.0,
+    2.0,
+    2.0,
+    10.0,
+    10.0,
+    10.0,
+    10.0,
+    10.0,
+    10.0,
+    10.0,
+    10.0,
+    10.0,
+    10.0
+  ],
+  "joint_drives": [
+    {
+      "name": "left_hip_pitch_joint",
+      "path": "/World/G1/joints/left_hip_pitch_joint",
+      "lower_rad": -2.530699718516441,
+      "upper_rad": 2.879799923693369,
+      "initial_rad": -0.1,
+      "stiffness_Nm_rad": 100.0,
+      "damping_Nm_s_rad": 2.0,
+      "effort_limit_Nm": 88,
+      "velocity_limit_rad_s": 32.0,
+      "armature": 0.01
+    },
+    {
+      "name": "left_hip_roll_joint",
+      "path": "/World/G1/joints/left_hip_roll_joint",
+      "lower_rad": -0.5235999407312758,
+      "upper_rad": 2.9670996758067116,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 100.0,
+      "damping_Nm_s_rad": 2.0,
+      "effort_limit_Nm": 139,
+      "velocity_limit_rad_s": 20.0,
+      "armature": 0.01
+    },
+    {
+      "name": "left_hip_yaw_joint",
+      "path": "/World/G1/joints/left_hip_yaw_joint",
+      "lower_rad": -2.757599978126756,
+      "upper_rad": 2.757599978126756,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 100.0,
+      "damping_Nm_s_rad": 2.0,
+      "effort_limit_Nm": 88,
+      "velocity_limit_rad_s": 32.0,
+      "armature": 0.01
+    },
+    {
+      "name": "left_knee_joint",
+      "path": "/World/G1/joints/left_knee_joint",
+      "lower_rad": -0.0872669952319345,
+      "upper_rad": 2.879799923693369,
+      "initial_rad": 0.3,
+      "stiffness_Nm_rad": 150.0,
+      "damping_Nm_s_rad": 4.0,
+      "effort_limit_Nm": 139,
+      "velocity_limit_rad_s": 20.0,
+      "armature": 0.01
+    },
+    {
+      "name": "left_ankle_pitch_joint",
+      "path": "/World/G1/joints/left_ankle_pitch_joint",
+      "lower_rad": -0.872669952319345,
+      "upper_rad": 0.5235999407312758,
+      "initial_rad": -0.2,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 2.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "left_ankle_roll_joint",
+      "path": "/World/G1/joints/left_ankle_roll_joint",
+      "lower_rad": -0.2617999703656379,
+      "upper_rad": 0.2617999703656379,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 2.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "right_hip_pitch_joint",
+      "path": "/World/G1/joints/right_hip_pitch_joint",
+      "lower_rad": -2.530699718516441,
+      "upper_rad": 2.879799923693369,
+      "initial_rad": -0.1,
+      "stiffness_Nm_rad": 100.0,
+      "damping_Nm_s_rad": 2.0,
+      "effort_limit_Nm": 88,
+      "velocity_limit_rad_s": 32.0,
+      "armature": 0.01
+    },
+    {
+      "name": "right_hip_roll_joint",
+      "path": "/World/G1/joints/right_hip_roll_joint",
+      "lower_rad": -2.9670996758067116,
+      "upper_rad": 0.5235999407312758,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 100.0,
+      "damping_Nm_s_rad": 2.0,
+      "effort_limit_Nm": 139,
+      "velocity_limit_rad_s": 20.0,
+      "armature": 0.01
+    },
+    {
+      "name": "right_hip_yaw_joint",
+      "path": "/World/G1/joints/right_hip_yaw_joint",
+      "lower_rad": -2.757599978126756,
+      "upper_rad": 2.757599978126756,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 100.0,
+      "damping_Nm_s_rad": 2.0,
+      "effort_limit_Nm": 88,
+      "velocity_limit_rad_s": 32.0,
+      "armature": 0.01
+    },
+    {
+      "name": "right_knee_joint",
+      "path": "/World/G1/joints/right_knee_joint",
+      "lower_rad": -0.0872669952319345,
+      "upper_rad": 2.879799923693369,
+      "initial_rad": 0.3,
+      "stiffness_Nm_rad": 150.0,
+      "damping_Nm_s_rad": 4.0,
+      "effort_limit_Nm": 139,
+      "velocity_limit_rad_s": 20.0,
+      "armature": 0.01
+    },
+    {
+      "name": "right_ankle_pitch_joint",
+      "path": "/World/G1/joints/right_ankle_pitch_joint",
+      "lower_rad": -0.872669952319345,
+      "upper_rad": 0.5235999407312758,
+      "initial_rad": -0.2,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 2.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "right_ankle_roll_joint",
+      "path": "/World/G1/joints/right_ankle_roll_joint",
+      "lower_rad": -0.2617999703656379,
+      "upper_rad": 0.2617999703656379,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 2.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "waist_yaw_joint",
+      "path": "/World/G1/joints/waist_yaw_joint",
+      "lower_rad": -2.6180000032620017,
+      "upper_rad": 2.6180000032620017,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 200.0,
+      "damping_Nm_s_rad": 5.0,
+      "effort_limit_Nm": 88,
+      "velocity_limit_rad_s": 32.0,
+      "armature": 0.01
+    },
+    {
+      "name": "waist_roll_joint",
+      "path": "/World/G1/joints/waist_roll_joint",
+      "lower_rad": -0.5199999461487339,
+      "upper_rad": 0.5199999461487339,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 200.0,
+      "damping_Nm_s_rad": 5.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "waist_pitch_joint",
+      "path": "/World/G1/joints/waist_pitch_joint",
+      "lower_rad": -0.5199999461487339,
+      "upper_rad": 0.5199999461487339,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 200.0,
+      "damping_Nm_s_rad": 5.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "left_shoulder_pitch_joint",
+      "path": "/World/G1/joints/left_shoulder_pitch_joint",
+      "lower_rad": -3.0891997528324464,
+      "upper_rad": 2.6703998282381827,
+      "initial_rad": 0.3,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 10.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "left_shoulder_roll_joint",
+      "path": "/World/G1/joints/left_shoulder_roll_joint",
+      "lower_rad": -1.5881999513605098,
+      "upper_rad": 2.251499768786932,
+      "initial_rad": 0.25,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 10.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "left_shoulder_yaw_joint",
+      "path": "/World/G1/joints/left_shoulder_yaw_joint",
+      "lower_rad": -2.6180000032620017,
+      "upper_rad": 2.6180000032620017,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 10.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "left_elbow_joint",
+      "path": "/World/G1/joints/left_elbow_joint",
+      "lower_rad": -1.0471998814625516,
+      "upper_rad": 2.094399762925103,
+      "initial_rad": 0.97,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 10.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "left_wrist_roll_joint",
+      "path": "/World/G1/joints/left_wrist_roll_joint",
+      "lower_rad": -1.9722219215955379,
+      "upper_rad": 1.9722219215955379,
+      "initial_rad": 0.15,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 10.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "left_wrist_pitch_joint",
+      "path": "/World/G1/joints/left_wrist_pitch_joint",
+      "lower_rad": -1.6144295580947547,
+      "upper_rad": 1.6144295580947547,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 10.0,
+      "effort_limit_Nm": 5,
+      "velocity_limit_rad_s": 22,
+      "armature": 0.01
+    },
+    {
+      "name": "left_wrist_yaw_joint",
+      "path": "/World/G1/joints/left_wrist_yaw_joint",
+      "lower_rad": -1.6144295580947547,
+      "upper_rad": 1.6144295580947547,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 10.0,
+      "effort_limit_Nm": 5,
+      "velocity_limit_rad_s": 22,
+      "armature": 0.01
+    },
+    {
+      "name": "right_shoulder_pitch_joint",
+      "path": "/World/G1/joints/right_shoulder_pitch_joint",
+      "lower_rad": -3.0891997528324464,
+      "upper_rad": 2.6703998282381827,
+      "initial_rad": 0.3,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 10.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "right_shoulder_roll_joint",
+      "path": "/World/G1/joints/right_shoulder_roll_joint",
+      "lower_rad": -2.251499768786932,
+      "upper_rad": 1.5881999513605098,
+      "initial_rad": -0.25,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 10.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "right_shoulder_yaw_joint",
+      "path": "/World/G1/joints/right_shoulder_yaw_joint",
+      "lower_rad": -2.6180000032620017,
+      "upper_rad": 2.6180000032620017,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 10.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "right_elbow_joint",
+      "path": "/World/G1/joints/right_elbow_joint",
+      "lower_rad": -1.0471998814625516,
+      "upper_rad": 2.094399762925103,
+      "initial_rad": 0.97,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 10.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "right_wrist_roll_joint",
+      "path": "/World/G1/joints/right_wrist_roll_joint",
+      "lower_rad": -1.9722219215955379,
+      "upper_rad": 1.9722219215955379,
+      "initial_rad": -0.15,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 10.0,
+      "effort_limit_Nm": 25,
+      "velocity_limit_rad_s": 37,
+      "armature": 0.01
+    },
+    {
+      "name": "right_wrist_pitch_joint",
+      "path": "/World/G1/joints/right_wrist_pitch_joint",
+      "lower_rad": -1.6144295580947547,
+      "upper_rad": 1.6144295580947547,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 10.0,
+      "effort_limit_Nm": 5,
+      "velocity_limit_rad_s": 22,
+      "armature": 0.01
+    },
+    {
+      "name": "right_wrist_yaw_joint",
+      "path": "/World/G1/joints/right_wrist_yaw_joint",
+      "lower_rad": -1.6144295580947547,
+      "upper_rad": 1.6144295580947547,
+      "initial_rad": 0.0,
+      "stiffness_Nm_rad": 40.0,
+      "damping_Nm_s_rad": 10.0,
+      "effort_limit_Nm": 5,
+      "velocity_limit_rad_s": 22,
+      "armature": 0.01
+    }
+  ],
+  "policy_runtime_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28
+  ],
+  "initial_base_height_m": 0.7862021756598827,
+  "supplemental_proxies": [
+    {
+      "body": "/World/G1/left_hip_roll_link",
+      "proxy": "/World/G1/left_hip_roll_link/ProjectCollisionProxy",
+      "local_size_m": [
+        0.1649485811728406,
+        0.09789074957370758,
+        0.20710033910678713
+      ],
+      "local_center_m": [
+        0.026920771226286895,
+        -0.0001711733639240265,
+        -0.038819653913378674
+      ]
+    },
+    {
+      "body": "/World/G1/left_ankle_pitch_link",
+      "proxy": "/World/G1/left_ankle_pitch_link/ProjectCollisionProxy",
+      "local_size_m": [
+        0.03600001707673073,
+        0.013000014703720808,
+        0.03744788281619549
+      ],
+      "local_center_m": [
+        -0.006499990820884705,
+        5.782232619822025e-05,
+        -0.005833967588841915
+      ]
+    },
+    {
+      "body": "/World/G1/right_hip_roll_link",
+      "proxy": "/World/G1/right_hip_roll_link/ProjectCollisionProxy",
+      "local_size_m": [
+        0.1649485811728406,
+        0.09789074957370758,
+        0.20710033910678713
+      ],
+      "local_center_m": [
+        0.026920771226286895,
+        0.0001711733639240265,
+        -0.038819653913378674
+      ]
+    },
+    {
+      "body": "/World/G1/right_ankle_pitch_link",
+      "proxy": "/World/G1/right_ankle_pitch_link/ProjectCollisionProxy",
+      "local_size_m": [
+        0.03600001707673073,
+        0.013000014703720808,
+        0.03744788281619549
+      ],
+      "local_center_m": [
+        -0.006499990820884705,
+        -5.782232619822025e-05,
+        -0.005833967588841915
+      ]
+    },
+    {
+      "body": "/World/G1/waist_yaw_link",
+      "proxy": "/World/G1/waist_yaw_link/ProjectCollisionProxy",
+      "local_size_m": [
+        0.08486845716834068,
+        0.0849311463534832,
+        0.05420040074386634
+      ],
+      "local_center_m": [
+        -6.565265357494354e-05,
+        -3.295019268989563e-06,
+        0.026899622214841656
+      ]
+    },
+    {
+      "body": "/World/G1/waist_roll_link",
+      "proxy": "/World/G1/waist_roll_link/ProjectCollisionProxy",
+      "local_size_m": [
+        0.03400152549147606,
+        0.020003789104521275,
+        0.023986801505088806
+      ],
+      "local_center_m": [
+        0.0,
+        4.656612873077393e-10,
+        -7.450580596923828e-09
+      ]
+    },
+    {
+      "body": "/World/G1/left_shoulder_roll_link",
+      "proxy": "/World/G1/left_shoulder_roll_link/ProjectCollisionProxy",
+      "local_size_m": [
+        0.08118841797113419,
+        0.07285778224468231,
+        0.13662676885724068
+      ],
+      "local_center_m": [
+        0.00044156238436698914,
+        0.0035135820508003235,
+        -0.03488661162555218
+      ]
+    },
+    {
+      "body": "/World/G1/left_elbow_link",
+      "proxy": "/World/G1/left_elbow_link/ProjectCollisionProxy",
+      "local_size_m": [
+        0.12977512925863266,
+        0.06603247299790382,
+        0.07520539127290249
+      ],
+      "local_center_m": [
+        0.03511245176196098,
+        0.0017609242349863052,
+        -0.007827580906450748
+      ]
+    },
+    {
+      "body": "/World/G1/left_wrist_pitch_link",
+      "proxy": "/World/G1/left_wrist_pitch_link/ProjectCollisionProxy",
+      "local_size_m": [
+        0.10300000198185444,
+        0.056981321424245834,
+        0.056981321424245834
+      ],
+      "local_center_m": [
+        0.023000000976026058,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "body": "/World/G1/right_shoulder_roll_link",
+      "proxy": "/World/G1/right_shoulder_roll_link/ProjectCollisionProxy",
+      "local_size_m": [
+        0.08118828758597374,
+        0.07285778224468231,
+        0.13662676885724068
+      ],
+      "local_center_m": [
+        0.0004416275769472122,
+        -0.0035135820508003235,
+        -0.03488661162555218
+      ]
+    },
+    {
+      "body": "/World/G1/right_elbow_link",
+      "proxy": "/World/G1/right_elbow_link/ProjectCollisionProxy",
+      "local_size_m": [
+        0.12977512925863266,
+        0.06603247299790382,
+        0.07520539127290249
+      ],
+      "local_center_m": [
+        0.03511245176196098,
+        -0.0017609242349863052,
+        -0.007827580906450748
+      ]
+    },
+    {
+      "body": "/World/G1/right_wrist_pitch_link",
+      "proxy": "/World/G1/right_wrist_pitch_link/ProjectCollisionProxy",
+      "local_size_m": [
+        0.10300000384449959,
+        0.056981321424245834,
+        0.056981321424245834
+      ],
+      "local_center_m": [
+        0.023000000044703484,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "physics_engine": "physx",
+  "error": "Traceback (most recent call last):\n  File \"D:\\agent_unitree\\scripts\\run_company.py\", line 99, in main\n    summary=drive(app,stage,policy,cfg,deploy,advance,directory,args.sensor_test,args.gui)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\agent_unitree\\scripts\\office_drive.py\", line 43, in drive\n    st=policy.feedback.read_feedback();x,y,z=st['base_position_m']\n       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\agent_unitree\\controllers\\g1_joint_targets.py\", line 40, in read_feedback\n    linear,angular=self.articulation.get_velocities()\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"c:/isaacsim/exts/isaacsim.core.experimental.prims/isaacsim/core/experimental/prims/impl/articulation.py\", line 2489, in get_velocities\n    assert self.is_physics_tensor_entity_valid(), _MSG_PHYSICS_TENSOR_ENTITY_NOT_VALID\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Instance's physics tensor entity is not valid. Play the simulation/timeline to re-initialize it\n"
+}

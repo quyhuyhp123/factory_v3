@@ -1,0 +1,7 @@
+{
+  "event_capacity": 1000,
+  "command_capacity": 100,
+  "cooldown_seconds": 10.0,
+  "human_blocking_seconds": 2.5,
+  "event_cooldown_seconds": {}
+}

@@ -1,0 +1,394 @@
+{
+  "status": "passed",
+  "camera_prim": "/World/G1/torso_link/RgbdCamera",
+  "run_directory": "D:\\unitree_g1\\logs\\keyboard_runs\\20261124_155950",
+  "image_directory": "D:\\unitree_g1\\logs\\rgbd_runs\\20261124_155950",
+  "config": {
+    "enabled": true,
+    "debug_window": false,
+    "prim_name": "RgbdCamera",
+    "parent_link": "torso_link",
+    "torso_offset_m": [
+      0.1,
+      0.0175,
+      0.43
+    ],
+    "pitch_down_deg": 15.0,
+    "resolution": [
+      640,
+      360
+    ],
+    "horizontal_fov_deg": 80.0,
+    "clipping_range_m": [
+      0.05,
+      50.0
+    ],
+    "valid_depth_range_m": [
+      0.1,
+      20.0
+    ],
+    "capture_hz": 10,
+    "pose_lag_ticks": 2,
+    "save_directory": "logs/rgbd_runs",
+    "note": "Forward RGB-D camera on the G1 torso (X offset in front of the head shell, Y/Z of the real D435 mount). Off by default; enable with --rgbd or --rgbd-debug. Perception only: never read by navigation, locomotion or the speed profile.",
+    "stabilization": {
+      "enabled": true,
+      "position_tau_s": 0.12,
+      "height_tau_s": 0.25,
+      "yaw_tau_s": 0.1,
+      "max_position_lag_m": 0.08
+    }
+  },
+  "tests": {
+    "frame_contract": {
+      "passed": true,
+      "rgb_shape": [
+        360,
+        640,
+        3
+      ],
+      "depth_shape": [
+        360,
+        640
+      ],
+      "depth_dtype": "float32",
+      "valid_fraction": 0.9766840277777777,
+      "depth_min_m": 1.495523452758789,
+      "depth_max_m": 18.456077575683594,
+      "rgb_std": 64.24357815288843,
+      "intrinsics": {
+        "fx": 381.36114333513405,
+        "fy": 381.3611394782521,
+        "cx": 320.0,
+        "cy": 180.0,
+        "width": 640,
+        "height": 360,
+        "K": [
+          [
+            381.36114333513405,
+            0,
+            320.0
+          ],
+          [
+            0,
+            381.3611394782521,
+            180.0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "model": "pinhole, no distortion",
+        "horizontal_fov_deg": 80.00000093139583,
+        "vertical_fov_deg": 50.53401702419982
+      },
+      "sim_time_s": 3.36,
+      "saved": "D:\\unitree_g1\\logs\\rgbd_runs\\20261124_155950\\001_standing"
+    },
+    "mount_pose": {
+      "passed": true,
+      "camera_position_world_m": [
+        -8.764095286331584,
+        -13.73477618372989,
+        1.2577760616479667
+      ],
+      "pitch_below_horizon_deg": 14.999999999999998,
+      "nominal_pitch_deg": 15.0,
+      "camera_heading_rad": -0.0075773177760927535,
+      "robot_yaw_rad": -0.007476961049602088,
+      "note": "Measured pitch includes the torso lean of the standing policy"
+    },
+    "floor_depth": {
+      "passed": true,
+      "max_abs_error_m": 0.015514935542864094,
+      "samples": [
+        {
+          "pixel": [
+            200,
+            230
+          ],
+          "expected_m": 3.2523587599294608,
+          "measured_m": 3.236844062805176,
+          "error_m": -0.015514697124284993
+        },
+        {
+          "pixel": [
+            320,
+            230
+          ],
+          "expected_m": 3.2523587599294608,
+          "measured_m": 3.236844062805176,
+          "error_m": -0.015514697124284993
+        },
+        {
+          "pixel": [
+            440,
+            230
+          ],
+          "expected_m": 3.2523587599294608,
+          "measured_m": 3.2368438243865967,
+          "error_m": -0.015514935542864094
+        },
+        {
+          "pixel": [
+            200,
+            290
+          ],
+          "expected_m": 2.334846241350214,
+          "measured_m": 2.3237080574035645,
+          "error_m": -0.011138183946649338
+        },
+        {
+          "pixel": [
+            320,
+            290
+          ],
+          "expected_m": 2.334846241350214,
+          "measured_m": 2.3237082958221436,
+          "error_m": -0.011137945528070237
+        },
+        {
+          "pixel": [
+            440,
+            290
+          ],
+          "expected_m": 2.334846241350214,
+          "measured_m": 2.3237075805664062,
+          "error_m": -0.011138660783807541
+        },
+        {
+          "pixel": [
+            200,
+            345
+          ],
+          "expected_m": 1.8551169068783193,
+          "measured_m": 1.8462672233581543,
+          "error_m": -0.00884968352016502
+        },
+        {
+          "pixel": [
+            320,
+            345
+          ],
+          "expected_m": 1.8551169068783193,
+          "measured_m": 1.8462674617767334,
+          "error_m": -0.008849445101585918
+        },
+        {
+          "pixel": [
+            440,
+            345
+          ],
+          "expected_m": 1.8551169068783193,
+          "measured_m": 1.8462673425674438,
+          "error_m": -0.008849564310875468
+        }
+      ]
+    },
+    "timestamps": {
+      "passed": true,
+      "sim_times_s": [
+        3.46,
+        3.56,
+        3.66,
+        3.76,
+        3.86,
+        3.96,
+        4.06,
+        4.16,
+        4.26,
+        4.36
+      ],
+      "configured_capture_hz": 10
+    },
+    "target_depth_standing": {
+      "passed": true,
+      "max_abs_error_m": 0.006543461413542673,
+      "max_pixel_error": 0.6208460809942986,
+      "samples": [
+        {
+          "ground_truth_range_to_centre_m": 1.2573244631710603,
+          "expected_depth_m": 1.0942061749644498,
+          "measured_depth_m": 1.0962285995483398,
+          "error_m": 0.0020224245838900146,
+          "predicted_pixel": [
+            317.45899618660906,
+            239.1749909191958
+          ],
+          "target_centroid_pixel": [
+            317.4772151898734,
+            239.79556962025316
+          ],
+          "pixel_error": 0.6208460809942986,
+          "target_pixels": 6320,
+          "nominal_surface_distance_m": 1.0
+        },
+        {
+          "ground_truth_range_to_centre_m": 2.209302393797397,
+          "expected_depth_m": 2.058325613189902,
+          "measured_depth_m": 2.0608761310577393,
+          "error_m": 0.002550517867837332,
+          "predicted_pixel": [
+            317.15500599780495,
+            168.59944384655068
+          ],
+          "target_centroid_pixel": [
+            317.1788617886179,
+            168.59502032520325
+          ],
+          "pixel_error": 0.024262446216781135,
+          "target_pixels": 1968,
+          "nominal_surface_distance_m": 2.0
+        },
+        {
+          "ground_truth_range_to_centre_m": 3.190911296288615,
+          "expected_depth_m": 3.0250289188617656,
+          "measured_depth_m": 3.0281667709350586,
+          "error_m": 0.0031378520732929793,
+          "predicted_pixel": [
+            317.16333086968086,
+            140.97260519511377
+          ],
+          "target_centroid_pixel": [
+            317.1694648478489,
+            140.94596012591816
+          ],
+          "pixel_error": 0.027342007984133658,
+          "target_pixels": 953,
+          "nominal_surface_distance_m": 3.0
+        },
+        {
+          "ground_truth_range_to_centre_m": 5.175205615010405,
+          "expected_depth_m": 4.9580261072204905,
+          "measured_depth_m": 4.964569568634033,
+          "error_m": 0.006543461413542673,
+          "predicted_pixel": [
+            317.0519903344756,
+            117.07757053791099
+          ],
+          "target_centroid_pixel": [
+            317.0271739130435,
+            117.0679347826087
+          ],
+          "pixel_error": 0.026621467896055347,
+          "target_pixels": 368,
+          "nominal_surface_distance_m": 5.0
+        },
+        {
+          "ground_truth_range_to_centre_m": 8.166079766950402,
+          "expected_depth_m": 7.856748466499414,
+          "measured_depth_m": 7.863088130950928,
+          "error_m": 0.0063396644515139045,
+          "predicted_pixel": [
+            317.09741950570236,
+            102.86276828209807
+          ],
+          "target_centroid_pixel": [
+            317.18345323741005,
+            103.25539568345324
+          ],
+          "pixel_error": 0.4019428806266686,
+          "target_pixels": 139,
+          "nominal_surface_distance_m": 8.0
+        }
+      ],
+      "ground_truth": "USD world position of a collider-free test sphere and the camera world transform; evaluation only"
+    },
+    "turning_follow": {
+      "passed": true,
+      "robot_yaw_change_rad": 2.057914092286671,
+      "camera_heading_change_rad": 2.056641122664688,
+      "mean_abs_rgb_change": 93.5942578125,
+      "max_camera_minus_base_heading_rad": 0.06288453888645273,
+      "valid_fraction_after": 0.7342491319444444
+    },
+    "pose_image_sync": {
+      "passed": true,
+      "configured_pose_lag_ticks": 2,
+      "best_lag_ticks": 2,
+      "horizontal_error_by_lag": {
+        "0": {
+          "mean_abs_px": 10.339368843770064,
+          "mean_px": -10.339368843770064,
+          "samples": 46
+        },
+        "1": {
+          "mean_abs_px": 4.9120162373040355,
+          "mean_px": -4.9120162373040355,
+          "samples": 46
+        },
+        "2": {
+          "mean_abs_px": 0.38628296815689667,
+          "mean_px": 0.38602114419932543,
+          "samples": 46
+        },
+        "3": {
+          "mean_abs_px": 5.555499356708329,
+          "mean_px": 5.555499356708329,
+          "samples": 46
+        },
+        "4": {
+          "mean_abs_px": 10.597542429656041,
+          "mean_px": 10.597542429656041,
+          "samples": 46
+        }
+      },
+      "meaning": "Which stored camera pose best explains where the world-fixed target appears while the robot rotates"
+    },
+    "target_depth_after_turn": {
+      "passed": true,
+      "max_abs_error_m": 0.006442743780830984,
+      "samples": [
+        {
+          "ground_truth_range_to_centre_m": 1.256984893567443,
+          "expected_depth_m": 1.0939796385739053,
+          "measured_depth_m": 1.1004223823547363,
+          "error_m": 0.006442743780830984,
+          "predicted_pixel": [
+            318.65617710689816,
+            238.9631114735438
+          ],
+          "target_centroid_pixel": [
+            318.74126322539274,
+            239.91599871753766
+          ],
+          "pixel_error": 0.9566784973682171,
+          "target_pixels": 6238,
+          "nominal_surface_distance_m": 1.0
+        },
+        {
+          "ground_truth_range_to_centre_m": 1.7264184840856986,
+          "expected_depth_m": 1.575378203902762,
+          "measured_depth_m": 1.580891489982605,
+          "error_m": 0.005513286079843027,
+          "predicted_pixel": [
+            319.83136875573723,
+            193.8603348920031
+          ],
+          "target_centroid_pixel": [
+            319.9156549520767,
+            194.06389776357827
+          ],
+          "pixel_error": 0.22032250356535232,
+          "target_pixels": 3130,
+          "nominal_surface_distance_m": 1.5
+        }
+      ]
+    },
+    "reset_rebuild": {
+      "passed": true,
+      "valid_fraction": 0.9766753472222223
+    },
+    "patrol_not_started": {
+      "passed": true,
+      "navigation_mode": "MANUAL",
+      "scheduler_state": "STOPPED"
+    }
+  },
+  "annotator_read_ms": 1.3236999984655995,
+  "frames_read": 351,
+  "files_saved": 8,
+  "failed_tests": []
+}

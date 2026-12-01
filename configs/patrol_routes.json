@@ -1,0 +1,218 @@
+{
+  "version": 1,
+  "factory_id": "v2",
+  "factory_usd": "assets/office/office_physics.usda",
+  "source_factory_sha256": "29624f8b99de05b70c04a6a693ad8d09c4ee4f50a3bb7ddfbe49e6513c96d9ff",
+  "coordinate_frame": "world meters, Z up, X right/Y north",
+  "reference_image": "output/floorplan_v10.png",
+  "nodes": {
+    "ENTRY": [
+      17.4,
+      8.2
+    ],
+    "LOBBY": [
+      17.4,
+      8.83
+    ],
+    "RIGHT_LANE": [
+      14.52,
+      8.83
+    ],
+    "NORTH": [
+      14.52,
+      26.18
+    ],
+    "DOOR_1": [
+      16.52,
+      26.18
+    ],
+    "DOOR_2": [
+      11.36,
+      26.18
+    ],
+    "DOOR_3": [
+      6.2,
+      26.18
+    ],
+    "DOOR_4": [
+      1.04,
+      26.18
+    ],
+    "DOOR_5": [
+      0.86,
+      26.0
+    ]
+  },
+  "routes": {
+    "room_1": {
+      "route_id": "room_1",
+      "name": "Phong hop 1",
+      "ordered_nodes": [
+        "ENTRY",
+        "LOBBY",
+        "RIGHT_LANE",
+        "NORTH",
+        "DOOR_1"
+      ],
+      "mandatory_segments": [
+        "ENTRY__LOBBY",
+        "LOBBY__RIGHT_LANE",
+        "RIGHT_LANE__NORTH",
+        "NORTH__DOOR_1"
+      ],
+      "allowed_corridor_ids": [
+        "ENTRY",
+        "LOBBY",
+        "RIGHT_LANE",
+        "NORTH",
+        "DOOR_1"
+      ],
+      "speed_limit_m_s": 0.22,
+      "turn_speed_limit_rad_s": 0.3,
+      "waypoint_tolerance_m": 0.13,
+      "exit_node": "DOOR_1",
+      "validation_status": "UNVALIDATED",
+      "branch_color": "blue",
+      "heading_at_turns_rad": {},
+      "arrival_heading_rad": 1.5708
+    },
+    "room_2": {
+      "route_id": "room_2",
+      "name": "Phong hop 2",
+      "ordered_nodes": [
+        "ENTRY",
+        "LOBBY",
+        "RIGHT_LANE",
+        "NORTH",
+        "DOOR_2"
+      ],
+      "mandatory_segments": [
+        "ENTRY__LOBBY",
+        "LOBBY__RIGHT_LANE",
+        "RIGHT_LANE__NORTH",
+        "NORTH__DOOR_2"
+      ],
+      "allowed_corridor_ids": [
+        "ENTRY",
+        "LOBBY",
+        "RIGHT_LANE",
+        "NORTH",
+        "DOOR_2"
+      ],
+      "speed_limit_m_s": 0.22,
+      "turn_speed_limit_rad_s": 0.3,
+      "waypoint_tolerance_m": 0.13,
+      "exit_node": "DOOR_2",
+      "validation_status": "UNVALIDATED",
+      "branch_color": "blue",
+      "heading_at_turns_rad": {},
+      "arrival_heading_rad": 1.5708
+    },
+    "room_3": {
+      "route_id": "room_3",
+      "name": "Phong hop 3",
+      "ordered_nodes": [
+        "ENTRY",
+        "LOBBY",
+        "RIGHT_LANE",
+        "NORTH",
+        "DOOR_3"
+      ],
+      "mandatory_segments": [
+        "ENTRY__LOBBY",
+        "LOBBY__RIGHT_LANE",
+        "RIGHT_LANE__NORTH",
+        "NORTH__DOOR_3"
+      ],
+      "allowed_corridor_ids": [
+        "ENTRY",
+        "LOBBY",
+        "RIGHT_LANE",
+        "NORTH",
+        "DOOR_3"
+      ],
+      "speed_limit_m_s": 0.22,
+      "turn_speed_limit_rad_s": 0.3,
+      "waypoint_tolerance_m": 0.13,
+      "exit_node": "DOOR_3",
+      "validation_status": "UNVALIDATED",
+      "branch_color": "blue",
+      "heading_at_turns_rad": {},
+      "arrival_heading_rad": 1.5708
+    },
+    "room_4": {
+      "route_id": "room_4",
+      "name": "Phong hop 4",
+      "ordered_nodes": [
+        "ENTRY",
+        "LOBBY",
+        "RIGHT_LANE",
+        "NORTH",
+        "DOOR_4"
+      ],
+      "mandatory_segments": [
+        "ENTRY__LOBBY",
+        "LOBBY__RIGHT_LANE",
+        "RIGHT_LANE__NORTH",
+        "NORTH__DOOR_4"
+      ],
+      "allowed_corridor_ids": [
+        "ENTRY",
+        "LOBBY",
+        "RIGHT_LANE",
+        "NORTH",
+        "DOOR_4"
+      ],
+      "speed_limit_m_s": 0.22,
+      "turn_speed_limit_rad_s": 0.3,
+      "waypoint_tolerance_m": 0.13,
+      "exit_node": "DOOR_4",
+      "validation_status": "UNVALIDATED",
+      "branch_color": "blue",
+      "heading_at_turns_rad": {},
+      "arrival_heading_rad": 1.5708
+    },
+    "room_5": {
+      "route_id": "room_5",
+      "name": "Phong hop 5",
+      "ordered_nodes": [
+        "ENTRY",
+        "LOBBY",
+        "RIGHT_LANE",
+        "NORTH",
+        "DOOR_5"
+      ],
+      "mandatory_segments": [
+        "ENTRY__LOBBY",
+        "LOBBY__RIGHT_LANE",
+        "RIGHT_LANE__NORTH",
+        "NORTH__DOOR_5"
+      ],
+      "allowed_corridor_ids": [
+        "ENTRY",
+        "LOBBY",
+        "RIGHT_LANE",
+        "NORTH",
+        "DOOR_5"
+      ],
+      "speed_limit_m_s": 0.22,
+      "turn_speed_limit_rad_s": 0.3,
+      "waypoint_tolerance_m": 0.13,
+      "exit_node": "DOOR_5",
+      "validation_status": "UNVALIDATED",
+      "branch_color": "blue",
+      "heading_at_turns_rad": {},
+      "arrival_heading_rad": 3.14159
+    }
+  },
+  "common_nodes": [
+    "ENTRY",
+    "LOBBY",
+    "RIGHT_LANE",
+    "NORTH"
+  ],
+  "corridor_center_allowance_m": 0.4,
+  "notes": [
+    "One-way routes to the corridor side of each meeting room door."
+  ]
+}

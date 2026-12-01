@@ -1,0 +1,29 @@
+# Python / virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+agent/.venv/
+.pytest_cache/
+
+# Environment & secrets
+.env
+.env.*
+
+# Large SONIC weights (>100 MB; download locally via scripts/download_sonic.py)
+checkpoints/sonic/*.onnx
+
+# Runtime & session logs
+logs/*.log
+logs/keyboard_runs/
+logs/locomotion_runs/
+logs/patrol_runs/
+logs/g1_backups/
+logs/agent_runs/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "factory_id": "v2",
+  "source_factory_sha256": "29624f8b99de05b70c04a6a693ad8d09c4ee4f50a3bb7ddfbe49e6513c96d9ff",
+  "factory_usd": "assets/office/office_physics.usda",
+  "checkpoint_sha256": "2a66ca6336eadb3c0b34b557763f3e06d01ff8fcf6260dd4cedbd69d6093fc28",
+  "maximum_verified_m_s": 0.22,
+  "default_m_s": 0.22,
+  "max_actual_speed_m_s": 0.6,
+  "evidence": null
+}

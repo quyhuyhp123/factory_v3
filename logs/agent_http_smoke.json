@@ -1,0 +1,171 @@
+﻿{
+    "last":  {
+                 "position":  [
+                                  17.14117431640625,
+                                  8.249844551086426,
+                                  0.7819554209709167
+                              ],
+                 "orientation":  [
+                                     0.9028294682502747,
+                                     0.0011754240840673447,
+                                     -0.0045983921736478806,
+                                     0.4299725890159607
+                                 ],
+                 "linear_velocity":  [
+                                         -0.012868628837168217,
+                                         0.08913023769855499,
+                                         0.025228731334209442
+                                     ],
+                 "angular_velocity":  [
+                                          -0.13680899143218994,
+                                          -0.33755379915237427,
+                                          0.013379218988120556
+                                      ],
+                 "navigation_state":  "MOVING_TO_EXIT",
+                 "navigation_mode":  "SEMANTIC",
+                 "current_route":  null,
+                 "current_waypoint":  "LOBBY",
+                 "location_id":  "Sanh_Chinh",
+                 "display_name":  "Sảnh chính",
+                 "avoidance_state":  "UNAVAILABLE",
+                 "safety_state":  "MONITORING",
+                 "emergency_stop":  false,
+                 "reason":  "Following ENTRY__LOBBY",
+                 "sim_timestamp":  11.44,
+                 "snapshot_timestamp":  1796036526.22707,
+                 "snapshot_monotonic":  1819.937,
+                 "human_in_path":  false,
+                 "patrol_arrived":  false,
+                 "ready":  true,
+                 "stale":  false
+             },
+    "initial":  {
+                    "position":  [
+                                     17.400049209594727,
+                                     8.199897766113281,
+                                     0.7834904789924622
+                                 ],
+                    "orientation":  [
+                                        0.00025470953551121056,
+                                        0.00346543500199914,
+                                        -0.00040614602039568126,
+                                        0.9999939203262329
+                                    ],
+                    "linear_velocity":  [
+                                            -0.04413099214434624,
+                                            -0.004302834160625935,
+                                            0.010511565953493118
+                                        ],
+                    "angular_velocity":  [
+                                             0.03180546313524246,
+                                             0.14260365068912506,
+                                             -0.06166251376271248
+                                         ],
+                    "navigation_state":  "IDLE",
+                    "navigation_mode":  "MANUAL",
+                    "current_route":  null,
+                    "current_waypoint":  "B",
+                    "location_id":  null,
+                    "display_name":  null,
+                    "avoidance_state":  "UNAVAILABLE",
+                    "safety_state":  "MONITORING",
+                    "emergency_stop":  false,
+                    "reason":  "Select route, PREVIEW / VALIDATE, then START. No automatic start.",
+                    "sim_timestamp":  0.0,
+                    "snapshot_timestamp":  1796036495.8761327,
+                    "snapshot_monotonic":  1789.578,
+                    "human_in_path":  false,
+                    "patrol_arrived":  false,
+                    "ready":  true,
+                    "stale":  false
+                },
+    "stop":  {
+                 "command_id":  "cmd-000002",
+                 "status":  "QUEUED",
+                 "success":  true
+             },
+    "events":  [
+                   {
+                       "event_type":  "COMMAND_STATUS",
+                       "timestamp":  1796036496.092841,
+                       "severity":  "INFO",
+                       "source":  "RobotBridge",
+                       "robot_state":  "IDLE",
+                       "location_id":  null,
+                       "message":  "navigate_to: EXECUTING",
+                       "metadata":  {
+                                        "command_id":  "cmd-000001",
+                                        "command":  "navigate_to",
+                                        "status":  "EXECUTING",
+                                        "reason":  ""
+                                    },
+                       "event_id":  1
+                   },
+                   {
+                       "event_type":  "PATH_BLOCKED",
+                       "timestamp":  1796036497.5785658,
+                       "severity":  "WARNING",
+                       "source":  "navigation",
+                       "robot_state":  "WAITING_FOR_CLEAR_PATH",
+                       "location_id":  "Sanh_Chinh",
+                       "message":  "Đường phía trước đang bị chặn, tôi chưa thể tiếp tục di chuyển.",
+                       "metadata":  {
+                                        "reason":  "WAITING_FOR_CLEAR_PATH: Predicted trajectory/footprint blocked"
+                                    },
+                       "event_id":  2
+                   },
+                   {
+                       "event_type":  "COMMAND_STATUS",
+                       "timestamp":  1796036526.3026168,
+                       "severity":  "INFO",
+                       "source":  "RobotBridge",
+                       "robot_state":  "MOVING_TO_EXIT",
+                       "location_id":  "Sanh_Chinh",
+                       "message":  "stop: EXECUTING",
+                       "metadata":  {
+                                        "command_id":  "cmd-000002",
+                                        "command":  "stop",
+                                        "status":  "EXECUTING",
+                                        "reason":  ""
+                                    },
+                       "event_id":  3
+                   },
+                   {
+                       "event_type":  "COMMAND_STATUS",
+                       "timestamp":  1796036526.3026168,
+                       "severity":  "INFO",
+                       "source":  "RobotBridge",
+                       "robot_state":  "MOVING_TO_EXIT",
+                       "location_id":  "Sanh_Chinh",
+                       "message":  "navigate_to: CANCELLED",
+                       "metadata":  {
+                                        "command_id":  "cmd-000001",
+                                        "command":  "navigate_to",
+                                        "status":  "CANCELLED",
+                                        "reason":  "Stop"
+                                    },
+                       "event_id":  4
+                   },
+                   {
+                       "event_type":  "COMMAND_STATUS",
+                       "timestamp":  1796036526.3026168,
+                       "severity":  "INFO",
+                       "source":  "RobotBridge",
+                       "robot_state":  "MOVING_TO_EXIT",
+                       "location_id":  "Sanh_Chinh",
+                       "message":  "stop: COMPLETED",
+                       "metadata":  {
+                                        "command_id":  "cmd-000002",
+                                        "command":  "stop",
+                                        "status":  "COMPLETED",
+                                        "reason":  ""
+                                    },
+                       "event_id":  5
+                   }
+               ],
+    "receipt":  {
+                    "command_id":  "cmd-000001",
+                    "status":  "QUEUED",
+                    "success":  true
+                }
+}

@@ -1,0 +1,25 @@
+MAP CÔNG TY - BẢN SƠ BỘ V01
+
+Mở company_map_v01.blend bằng Blender.
+overview.png: góc nhìn tổng thể, ẩn trần để xem bố cục.
+floorplan.png: mặt bằng nhìn từ trên xuống.
+pantry_view.png: góc nhìn bên trong khu pantry/lounge.
+
+Nguồn: 19 ảnh trong D:\agent_unitree\image.
+Bố trí tương đối và kích thước được suy luận từ ảnh, chưa phải bản đo thực tế.
+Hành lang chính tạm rộng 2.6 m, dài 22 m; tường cao 2.9 m.
+Văn phòng tạm 8.2 x 20 m; pantry/lounge tạm 9.2 x 10 m.
+Số bàn, ghế và vị trí phòng chỉ là đại diện để chỉnh sửa tiếp.
+
+Đơn vị: mét; trục Z hướng lên; mặt sàn hoàn thiện Z=0.
+Các collection chia riêng kiến trúc, văn phòng kính, pantry, chi tiết, trần và mốc mô phỏng.
+Collection 05_Ceiling_Toggle đang ẩn để dễ xem; bật lại trong Outliner khi cần.
+Camera có sẵn: CAM_Overview, CAM_Top, CAM_Corridor, CAM_Pantry.
+Các mốc G1_SPAWN và WP_* là Empty, chỉ đánh dấu vị trí dự kiến.
+Thuộc tính collision_candidate chỉ gợi ý phân loại, chưa tạo collider cho trình mô phỏng.
+Chưa tích hợp robot G1, điều khiển agent, navmesh hoặc mô phỏng vật lý.
+Khi tích hợp simulator cần thống nhất kích thước, collider, định dạng xuất và cấu hình vật lý.
+
+Dựng lại bằng:
+D:\Blender\blender.exe -b --python D:\agent_unitree\scripts\build_company_map.py
+Script này ghi đè bản v01 và ảnh preview; hãy lưu bản chỉnh sửa dưới tên khác.

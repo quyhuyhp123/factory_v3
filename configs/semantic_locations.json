@@ -1,0 +1,96 @@
+[
+  {
+    "location_id": "Phong_Hop_1",
+    "display_name": "Phòng họp 1",
+    "target_node": "DOOR_1",
+    "aliases": [
+      "1",
+      "Phòng 1",
+      "Meeting Room 1"
+    ],
+    "description": "Điểm dừng ngoài cửa phòng 1",
+    "position": [
+      16.52,
+      26.18
+    ],
+    "available": true
+  },
+  {
+    "location_id": "Phong_Hop_2",
+    "display_name": "Phòng họp 2",
+    "target_node": "DOOR_2",
+    "aliases": [
+      "2",
+      "Phòng 2",
+      "Meeting Room 2"
+    ],
+    "description": "Điểm dừng ngoài cửa phòng 2",
+    "position": [
+      11.36,
+      26.18
+    ],
+    "available": true
+  },
+  {
+    "location_id": "Phong_Hop_3",
+    "display_name": "Phòng họp 3",
+    "target_node": "DOOR_3",
+    "aliases": [
+      "3",
+      "Phòng 3",
+      "Meeting Room 3"
+    ],
+    "description": "Điểm dừng ngoài cửa phòng 3",
+    "position": [
+      6.2,
+      26.18
+    ],
+    "available": true
+  },
+  {
+    "location_id": "Phong_Hop_4",
+    "display_name": "Phòng họp 4",
+    "target_node": "DOOR_4",
+    "aliases": [
+      "4",
+      "Phòng 4",
+      "Meeting Room 4"
+    ],
+    "description": "Điểm dừng ngoài cửa phòng 4",
+    "position": [
+      1.04,
+      26.18
+    ],
+    "available": true
+  },
+  {
+    "location_id": "Phong_Hop_5",
+    "display_name": "Phòng họp 5",
+    "target_node": "DOOR_5",
+    "aliases": [
+      "5",
+      "Phòng 5",
+      "Meeting Room 5"
+    ],
+    "description": "Điểm dừng ngoài cửa phòng 5",
+    "position": [
+      0.86,
+      26.0
+    ],
+    "available": true
+  },
+  {
+    "location_id": "Sanh_Chinh",
+    "display_name": "Sảnh chính",
+    "target_node": "LOBBY",
+    "aliases": [
+      "Lobby"
+    ],
+    "description": "Sảnh chính",
+    "position": [
+      17.4,
+      8.83
+    ],
+    "available": true
+  }
+]

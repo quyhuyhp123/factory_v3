@@ -1,0 +1,13 @@
+{
+  "models": [
+    ["Gemini 3 Flash Preview (Cloud)", "gemini", "gemini-3-flash-preview"],
+    ["Qwen 2.5 3B (Ollama Local)", "ollama", "qwen2.5:3b"],
+    ["Qwen 2.5 7B (Ollama Local)", "ollama", "qwen2.5:7b"]
+  ],
+  "robot_bridge_url": "http://127.0.0.1:8765",
+  "ollama_base_url": "http://127.0.0.1:11434/v1",
+  "poll_interval_ms": 500,
+  "http_timeout_seconds": 3,
+  "llm_timeout_seconds": 60,
+  "max_chat_messages": 1000
+}

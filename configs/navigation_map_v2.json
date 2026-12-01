@@ -1,0 +1,65 @@
+{
+  "factory_id": "v2",
+  "source_factory_sha256": "29624f8b99de05b70c04a6a693ad8d09c4ee4f50a3bb7ddfbe49e6513c96d9ff",
+  "resolution_m": 0.08,
+  "footprint": {
+    "body_radius_m": 0.45,
+    "step_sway_m": 0.08,
+    "pose_error_m": 0.04,
+    "margin_m": 0.1
+  },
+  "allowed_lanes": [
+    {
+      "name": "Office corridor",
+      "polygon": [
+        [
+          9.9,
+          7
+        ],
+        [
+          18.5,
+          7
+        ],
+        [
+          18.5,
+          9.7
+        ],
+        [
+          15.38,
+          9.7
+        ],
+        [
+          15.38,
+          25.38
+        ],
+        [
+          20.55,
+          25.38
+        ],
+        [
+          20.55,
+          27.04
+        ],
+        [
+          0,
+          27.04
+        ],
+        [
+          0,
+          24.77
+        ],
+        [
+          9.9,
+          24.77
+        ]
+      ]
+    }
+  ],
+  "forbidden_zones": [],
+  "static_obstacles": [],
+  "obstacle_height_range_m": [
+    0.06,
+    1.9
+  ],
+  "floor_path": "/World/FactoryScene/Circulation_001/Cube_001"
+}
