@@ -94,7 +94,7 @@ class PatrolPanel:
             info=self.nav.blockers.spawn()
             x,y=info['position']
             self.message.text=(f"Person #{info['index']} ({info['style']}) at ({x:.1f}, {y:.1f}) on the {info['path']}. "
-                               +('Robot is idle: a trip through this spot is refused until the person is removed.' if info['robot_idle']
+                               +('Robot is idle: on the next trip it stops about 1.5 m before the person and asks them to make way.' if info['robot_idle']
                                  else 'Robot will stop and wait; press REMOVE PEOPLE to let it continue.'))
         except Exception as error: self.message.text=str(error)
     def clear_blockers(self):

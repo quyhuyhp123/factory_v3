@@ -114,6 +114,8 @@ class ChatUI:
         tk.Label(sim,text='Mô phỏng:',bg=BG,fg=INK).pack(side='left',padx=(0,4))
         ttk.Button(sim,text='👤 Thêm người cản đường',command=lambda:self.simulate('spawn_blocker')).pack(side='left',padx=2)
         ttk.Button(sim,text='✕ Bỏ người cản đường',command=lambda:self.simulate('clear_blockers')).pack(side='left',padx=2)
+        ttk.Button(sim,text='📦 Thêm thùng hàng',command=lambda:self.simulate('spawn_box')).pack(side='left',padx=2)
+        ttk.Button(sim,text='✕ Bỏ thùng hàng',command=lambda:self.simulate('clear_boxes')).pack(side='left',padx=2)
         tk.Label(sim,text='Người đứng ngẫu nhiên trên đường robot sắp đi, cách robot ≥ 2,5 m',bg=BG,fg=MUTED).pack(side='left',padx=10)
         entry=tk.Frame(root,bg='white',padx=15,pady=8)
         entry.pack(fill='x',padx=18)

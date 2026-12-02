@@ -1,0 +1,880 @@
+"""Native Windows/Linux MuJoCo runtime for Unitree G1 + Navigation + Perception + Agent Bridge."""
+from datetime import datetime
+import ctypes
+import json
+import logging
+import math
+import os
+from pathlib import Path
+import queue
+import random
+import threading
+import time
+import numpy as np
+import mujoco
+import mujoco.viewer
+
+from agent.runtime_session import AgentSession
+from controllers.g1_mjlab_locomotion import G1MjlabLocomotion
+from controllers.mujoco_scene import SCENE_XML, build_office_scene
+from navigation.blocker_humans import IDLE_STATES, guidance_path, load_config as load_blocker_config, pick_pose
+from navigation.local_planner import pose
+from navigation.multi_route_controller import MultiRouteController
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# GLFW keycodes for MuJoCo viewer callback
+GLFW_KEY_RIGHT = 262
+GLFW_KEY_LEFT = 263
+GLFW_KEY_DOWN = 264
+GLFW_KEY_UP = 265
+
+
+def _poll_windows_drive_keys():
+    """Poll real-time key hold state on Windows when MuJoCo or Control Panel is focused."""
+    if os.name != "nt":
+        return None
+    try:
+        u32 = ctypes.windll.user32
+        hwnd = u32.GetForegroundWindow()
+        if not hwnd:
+            return None
+        buf = ctypes.create_unicode_buffer(256)
+        u32.GetWindowTextW(hwnd, buf, 256)
+        title = buf.value.lower()
+        if "mujoco" not in title:
+            return None
+
+        def down(vk):
+            return bool(u32.GetAsyncKeyState(vk) & 0x8000)
+
+        vx = 0.0
+        vy = 0.0
+        vyaw = 0.0
+        # Up (0x26) / W (0x57), Down (0x28) / S (0x53)
+        if down(0x26) or down(0x57):
+            vx += 0.35
+        if down(0x28) or down(0x53):
+            vx -= 0.25
+        # Left (0x25) / A (0x41), Right (0x27) / D (0x44)
+        if down(0x25) or down(0x41):
+            vyaw += 0.45
+        if down(0x27) or down(0x44):
+            vyaw -= 0.45
+        # Q (0x51), E (0x45)
+        if down(0x51):
+            vy += 0.20
+        if down(0x45):
+            vy -= 0.20
+        return (vx, vy, vyaw) if (vx or vy or vyaw) else None
+    except Exception:
+        return None
+
+
+class _SimpleTimeline:
+    def __init__(self):
+        self._playing = True
+
+    def is_playing(self):
+        return self._playing
+
+    def play(self):
+        self._playing = True
+
+    def pause(self):
+        self._playing = False
+
+
+class _ManualDriveKeys:
+    """Keyboard & panel velocity controller with smooth hold decay (works in GLFW & Tkinter)."""
+    def __init__(self, hold_seconds=0.35):
+        self.stop_generation = 0
+        self.hold_seconds = hold_seconds
+        self.command = [0.0, 0.0, 0.0]
+        self.last_reason = ""
+        self._expires_at = 0.0
+        self._held_cmd = None
+        self._lock = threading.Lock()
+
+    def pulse(self, vx=0.0, vy=0.0, vyaw=0.0, reason="Keyboard"):
+        with self._lock:
+            self.command = [float(vx), float(vy), float(vyaw)]
+            self._expires_at = time.perf_counter() + self.hold_seconds
+            self.last_reason = reason
+
+    def hold(self, vx=0.0, vy=0.0, vyaw=0.0, reason="Panel hold"):
+        with self._lock:
+            self._held_cmd = [float(vx), float(vy), float(vyaw)]
+            self.command = list(self._held_cmd)
+            self.last_reason = reason
+
+    def release(self):
+        with self._lock:
+            self._held_cmd = None
+            self.command = [0.0, 0.0, 0.0]
+            self._expires_at = 0.0
+
+    def current(self):
+        with self._lock:
+            if self._held_cmd is not None:
+                return list(self._held_cmd)
+            if time.perf_counter() > self._expires_at:
+                self.command = [0.0, 0.0, 0.0]
+            return list(self.command)
+
+    def clear(self, reason=""):
+        with self._lock:
+            self._held_cmd = None
+            self.command = [0.0, 0.0, 0.0]
+            self._expires_at = 0.0
+            self.last_reason = reason
+
+    def stop(self, reason="Manual stop"):
+        with self._lock:
+            self.stop_generation += 1
+            self._held_cmd = None
+            self.command = [0.0, 0.0, 0.0]
+            self._expires_at = 0.0
+            self.last_reason = reason
+
+
+class MujocoArticulation:
+    """Adapter exposing MuJoCo G1 joints with the exact G1JointTargets interface."""
+    def __init__(self, model: mujoco.MjModel, data: mujoco.MjData, expected_names):
+        self.model = model
+        self.data = data
+        self.dof_names = list(expected_names)
+        self.pelvis_body_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "pelvis")
+        self.joint_ids = [mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, n) for n in self.dof_names]
+        self.act_ids = [mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, n) for n in self.dof_names]
+        if any(i < 0 for i in self.joint_ids) or any(i < 0 for i in self.act_ids):
+            raise ValueError("Missing G1 joint or actuator in MuJoCo model")
+        self.qpos_adr = np.array([model.jnt_qposadr[j] for j in self.joint_ids], dtype=np.int32)
+        self.qvel_adr = np.array([model.jnt_dofadr[j] for j in self.joint_ids], dtype=np.int32)
+        self._lower = np.array([model.jnt_range[j, 0] for j in self.joint_ids], dtype=np.float32)
+        self._upper = np.array([model.jnt_range[j, 1] for j in self.joint_ids], dtype=np.float32)
+
+    def get_dof_limits(self):
+        return self._lower.copy(), self._upper.copy()
+
+    def set_dof_position_targets(self, values, dof_indices=None):
+        if dof_indices is None:
+            dof_indices = range(len(values))
+        for idx, val in zip(dof_indices, values):
+            self.data.ctrl[self.act_ids[idx]] = float(val)
+
+    def get_world_poses(self):
+        pos = np.asarray(self.data.qpos[0:3], dtype=np.float64).copy()
+        quat = np.asarray(self.data.qpos[3:7], dtype=np.float64).copy()
+        return pos, quat
+
+    def get_velocities(self):
+        lin_world = np.asarray(self.data.qvel[0:3], dtype=np.float64).copy()
+        rot = np.asarray(self.data.xmat[self.pelvis_body_id], dtype=np.float64).reshape(3, 3)
+        ang_world = rot @ np.asarray(self.data.qvel[3:6], dtype=np.float64)
+        return lin_world, ang_world
+
+    def get_dof_positions(self):
+        return np.asarray(self.data.qpos[self.qpos_adr], dtype=np.float64).copy()
+
+    def get_dof_velocities(self):
+        return np.asarray(self.data.qvel[self.qvel_adr], dtype=np.float64).copy()
+
+
+class MujocoObstacleDetector:
+    """Ground-truth obstacle detector backed by MuJoCo blocker humans & floor bounds."""
+    mode = "MUJOCO GROUND TRUTH"
+
+    def __init__(self, runtime, config):
+        self.runtime = runtime
+        self.config = config
+        self.floor = [[-2.0, -2.0], [24.0, 32.0]]
+        self.obstacles = []
+        self.timestamp = 0.0
+
+    def update(self, now):
+        objects = []
+        blockers = getattr(self.runtime, "_mujoco_blockers", None)
+        if blockers is not None:
+            for item in blockers.active:
+                x, y = item["position"]
+                half = 0.24
+                moving = item.get("walk_left", 0.0) > 0.0
+                objects.append(
+                    {
+                        "id": f"/World/BlockerHumans/Person_{item['index']}",
+                        "kind": "human",
+                        "label": "person",
+                        "human_id": f"/World/BlockerHumans/Person_{item['index']}",
+                        "dynamic": moving,
+                        "bounds": [[x - half, y - half], [x + half, y + half]],
+                        "height_range_m": [0.0, 1.72],
+                        "velocity": list(item.get("velocity", [0.0, 0.0])) if moving else [0.0, 0.0],
+                        "timestamp": now,
+                    }
+                )
+        boxes = getattr(self.runtime, "_mujoco_boxes", None)
+        if boxes is not None:
+            for item in boxes.active:
+                x, y = item["position"]
+                c, s_ = abs(math.cos(item["yaw"])), abs(math.sin(item["yaw"]))
+                hx, hy = 0.31 * c + 0.24 * s_, 0.31 * s_ + 0.24 * c
+                objects.append({"id": f"/World/BlockerBoxes/Box_{item['index']}", "kind": "object", "label": "box",
+                                "dynamic": False, "bounds": [[x - hx, y - hy], [x + hx, y + hy]],
+                                "height_range_m": [0.0, 0.5], "velocity": [0.0, 0.0], "timestamp": now})
+        self.obstacles = objects
+        self.timestamp = now
+
+
+class MujocoBlockerHumans:
+    """Spawn/remove simulated company-uniform people on the robot's path in MuJoCo."""
+    body_prefix = "blocker_human"
+    runtime_attr = "_mujoco_blockers"
+    max_key = "max_people"
+    noun = "người cản đường"
+
+    def __init__(self, runtime, nav):
+        self.runtime = runtime
+        self.nav = nav
+        self.cfg = load_blocker_config()
+        self.rng = random.Random()
+        self.max_people = int(self.cfg.get(self.max_key, 3))
+        self.active = []
+        self.mocap_ids = []
+        for i in range(self.max_people):
+            bid = mujoco.mj_name2id(runtime.model, mujoco.mjtObj.mjOBJ_BODY, f"{self.body_prefix}_{i}")
+            mid = runtime.model.body_mocapid[bid] if bid >= 0 else -1
+            self.mocap_ids.append(mid)
+        setattr(runtime, self.runtime_attr, self)
+
+    def walk(self, index, velocity, seconds):
+        """Make figure #index walk at `velocity` (m/s, world) for `seconds` (tests)."""
+        item = self.active[index - 1]
+        item["velocity"] = [float(velocity[0]), float(velocity[1])]
+        item["walk_left"] = float(seconds)
+
+    def advance(self, dt):
+        """Move walking figures; called every control step by the runtime."""
+        for k, item in enumerate(self.active):
+            if item.get("walk_left", 0.0) <= 0.0:
+                item["velocity"] = [0.0, 0.0]
+                continue
+            item["walk_left"] -= dt
+            x, y = item["position"]
+            x, y = x + item["velocity"][0] * dt, y + item["velocity"][1] * dt
+            item["position"] = (x, y)
+            mid = self.mocap_ids[k]
+            if mid >= 0:
+                self.runtime.data.mocap_pos[mid] = [x, y, 0.0]
+
+    def place(self, x, y, yaw=0.0):
+        """Put the next free figure at an exact pose (tests / scripted scenes)."""
+        if len(self.active) >= self.max_people:
+            raise ValueError(f"Đã đủ tối đa {self.max_people} {self.noun}")
+        idx = len(self.active)
+        mid = self.mocap_ids[idx]
+        if mid >= 0:
+            self.runtime.data.mocap_pos[mid] = [x, y, 0.0]
+            self.runtime.data.mocap_quat[mid] = [math.cos(yaw / 2.0), 0.0, 0.0, math.sin(yaw / 2.0)]
+            mujoco.mj_kinematics(self.runtime.model, self.runtime.data)
+        info = {"index": idx + 1, "position": (x, y), "yaw": yaw, "style": "male" if idx % 2 == 0 else "female",
+                "robot_idle": self.nav.scheduler.state in IDLE_STATES}
+        self.active.append(info)
+        self.nav.refresh_obstacles(force=True)
+        return info
+
+    @property
+    def count(self):
+        return len(self.active)
+
+    def spawn(self):
+        if len(self.active) >= self.max_people:
+            raise ValueError(f"Đã đủ tối đa {self.max_people} {self.noun}")
+        robot_xy = pose(self.runtime.last_state)[:2]
+        entry_xy = tuple(self.nav.route_manager.data["nodes"]["ENTRY"])
+        existing = [item["position"] for item in self.active]
+        path, _ = guidance_path(self.nav)
+        x, y, yaw = pick_pose(
+            path,
+            robot_xy,
+            self.rng,
+            others=existing,
+            avoid=[(entry_xy, float(self.cfg.get("min_entry_distance_m", 1.2)))],
+            min_ahead=float(self.cfg.get("min_ahead_m", 2.5)),
+            min_distance=float(self.cfg.get("min_robot_distance_m", 2.0)),
+            end_margin=float(self.cfg.get("end_margin_m", 0.6)),
+            spacing=float(self.cfg.get("min_spacing_m", 1.5)),
+        )
+        return self.place(x, y, yaw)
+
+    def clear(self):
+        removed = len(self.active)
+        self.active.clear()
+        for mid in self.mocap_ids:
+            if mid >= 0:
+                self.runtime.data.mocap_pos[mid] = [0.0, 0.0, -10.0]
+                self.runtime.data.mocap_quat[mid] = [1.0, 0.0, 0.0, 0.0]
+        mujoco.mj_kinematics(self.runtime.model, self.runtime.data)
+        self.nav.refresh_obstacles(force=True)
+        return removed
+
+
+class MujocoBlockerBoxes(MujocoBlockerHumans):
+    """Movable cardboard boxes dropped on the robot's path (objects, not people)."""
+    body_prefix = "blocker_box"
+    runtime_attr = "_mujoco_boxes"
+    max_key = "max_boxes"
+    noun = "thùng hàng"
+
+
+class PerceptionObstacleDetector:
+    """Navigation obstacles from the simulated MID-360 lidar + D435i camera only.
+
+    lidar points + depth-camera points (labelled by the camera detector)
+      -> LocalCostmap (perception/local_costmap.py): one rolling world grid,
+         floor seen = free, obstacle points = occupied, static walls from the scan
+      -> occupied cells clustered/tracked into objects (ObstacleTracker)
+    Navigation reads both: objects (planning, behaviour, safety) and the costmap
+    snapshot (local avoidance). Test people / boxes are known once the sensors
+    see them; the simulator's own positions (self.ground_truth) are evaluation only."""
+    mode = "LIDAR + CAMERA"
+
+    def __init__(self, runtime, config, pcfg):
+        from perception.sim_sensors import SimLidar
+        self.runtime = runtime
+        self.config = config
+        self.pcfg = pcfg
+        self.floor = [[-2.0, -2.0], [24.0, 32.0]]
+        self.obstacles = []
+        self.detections = []
+        self.timestamp = 0.0
+        self.lidar = SimLidar(runtime.model, runtime.data, pcfg["lidar"])
+        self.camera = None
+        self.camera_thread = None
+        self._retired = []
+        self.tracker = None
+        self.lidar_points = 0
+        self.timing_ms = 0.0
+        self.costmap = None
+        self.costmap_snapshot = None
+        self.ground_truth = MujocoObstacleDetector(runtime, config)
+
+    def update(self, now):
+        from perception.obstacle_tracker import ObstacleTracker
+        from perception.sim_sensors import SimRgbdCamera
+        t0 = time.perf_counter()
+        if self.tracker is None:
+            from perception.local_costmap import LocalCostmap, load_config as load_costmap_config
+            free_space = self.runtime.scan_free_space(self.config)
+            self.tracker = ObstacleTracker(self.pcfg["tracker"], free_space)
+            ccfg = load_costmap_config()
+            ccfg["size_m"] = ccfg.get("avoidance_size_m", ccfg["size_m"])
+            ccfg.update({k: v for k, v in self.pcfg.get("costmap", {}).items() if k != "note"})
+            self.costmap = LocalCostmap(ccfg, self.config, free_space)
+        if self.runtime.steps == 0:
+            pass  # runtime still being built: lidar only, camera opens in the loop's thread
+        elif self.camera is None or self.camera_thread != threading.get_ident():
+            # An OpenGL context is bound to the thread that made it: the first
+            # scan runs while the runtime is built, the loop may run elsewhere.
+            if self.camera is not None:
+                self._retired.append(self.camera)  # never closed from a foreign thread
+            self.camera = SimRgbdCamera(self.runtime.model, self.runtime.data, self.pcfg["camera"])
+            self.camera_thread = threading.get_ident()
+        _, points = self.lidar.scan()
+        self.lidar_points = len(points)
+        rgb = None
+        clouds = [(points, np.full(len(points), -1, dtype=np.int16), np.zeros(len(points), dtype=np.float32))]
+        if self.camera is not None:
+            from perception.sim_sensors import depth_points
+            rgb, depth, seg, cam_pose = self.camera.capture()
+            self.detections = self.camera.detect(rgb, depth, seg, cam_pose)
+            clouds.append(depth_points(self.camera, depth, seg, cam_pose, self.detections))
+        robot_xy = tuple(self.runtime.last_state["base_position_m"][:2])
+        world = np.concatenate([c[0] for c in clouds]) if len(points) or len(clouds) > 1 else np.zeros((0, 3))
+        cls = np.concatenate([c[1] for c in clouds]); conf = np.concatenate([c[2] for c in clouds])
+        z0, z1 = self.pcfg["tracker"]["height_band_m"]
+        floor = world[:, 2] < 0.06
+        obstacle = (world[:, 2] >= z0) & (world[:, 2] <= z1) & ~self.tracker._explained(world[:, :2])
+        self.costmap_snapshot = self.costmap.update(
+            {"world": world, "obstacle": obstacle, "floor": floor, "class_id": cls, "confidence": conf}, robot_xy, now)
+        snap = self.costmap_snapshot
+        cells = np.argwhere(snap["state"] == 2)  # OCCUPIED
+        res = snap["resolution_m"]
+        centres = np.c_[(snap["origin_cell"][0] + cells[:, 0] + 0.5) * res, (snap["origin_cell"][1] + cells[:, 1] + 0.5) * res,
+                        np.full(len(cells), 0.5)]
+        self.obstacles = self.tracker.update(now, centres, self.detections, robot_xy)
+        # Costmap layer for local avoidance: occupied cells that are not part of a
+        # moving track (those are checked at their predicted position instead),
+        # people with extra clearance.
+        from scipy import ndimage
+        occupied = snap["state"] == 2
+        ox, oy = snap["origin_cell"]
+        gx = (ox + np.arange(occupied.shape[0]) + 0.5) * res
+        gy = (oy + np.arange(occupied.shape[1]) + 0.5) * res
+        for o in self.obstacles:
+            if o.get("dynamic"):
+                (x0, y0), (x1, y1) = o["bounds"]
+                occupied[np.ix_((gx >= x0 - .2) & (gx <= x1 + .2), (gy >= y0 - .2) & (gy <= y1 + .2))] = False
+        human = occupied & (snap["class_id"] == 0)
+        dist = ndimage.distance_transform_edt(~occupied) * res if occupied.any() else np.full(occupied.shape, np.inf)
+        if human.any():
+            extra = float(self.pcfg.get("local_avoidance", {}).get("human_extra_m", 0.3))
+            dist = np.minimum(dist, np.maximum(ndimage.distance_transform_edt(~human) * res - extra, 0.0))
+        snap["avoid_distance_m"] = dist
+        self.timestamp = now
+        self.ground_truth.update(now)
+        self.timing_ms = (time.perf_counter() - t0) * 1000.0
+        if rgb is not None:
+            self.runtime.publish_perception_frame(rgb, self.detections, self.timing_ms)
+
+    def reset(self):
+        """Forget every observation (robot relocalised / reset)."""
+        if self.costmap is not None:
+            self.costmap.reset()
+        if self.tracker is not None:
+            self.tracker.tracks = []
+        self.obstacles = []
+
+    def close(self):
+        if self.camera is not None:
+            self.camera.close()
+
+
+class MujocoRuntime:
+    """Complete MuJoCo simulation runtime compatible with MultiRouteController, Perception, and Agent Bridge."""
+    def __init__(
+        self,
+        agent_bridge=True,
+        bridge_host="127.0.0.1",
+        bridge_port=8765,
+        rebuild_scene=False,
+        enable_perception=False,
+    ):
+        self.factory_cfg = json.loads((ROOT / "configs/factory_v2.json").read_text(encoding="utf-8-sig"))
+        self.loco_cfg = json.loads((ROOT / self.factory_cfg["locomotion_config"]).read_text(encoding="utf-8-sig"))
+        self.stage = None
+        self.timeline = _SimpleTimeline()
+        self.keys = _ManualDriveKeys()
+        self.fault = None
+        self.steps = 0
+        self.fps = 50.0
+        self.last_inference_ms = 0.0
+        self.gpu_samples = []
+        self.camera_mode = "free"
+        self._overview_pending = False
+        self.status_message = "Ready (Camera: FREE — Space=Khóa/Bỏ khóa camera | WASD/Mũi tên=Lái)"
+        self.ui_actions = queue.Queue()
+        self._stop_event = threading.Event()
+        self._headless = True
+        self.directory = ROOT / "logs/mujoco_runs" / datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.directory.mkdir(parents=True, exist_ok=True)
+        self._mujoco_blockers = None
+
+        # Perception state (Head Camera + YOLO ONNX)
+        self.enable_perception = enable_perception
+        self._renderer = None
+        self._yolo_worker = None
+        self._last_cam_step = -999
+        self.latest_head_rgb = None
+        self.latest_detections = []
+        self.perception_status = "OFF"
+        self._frame_lock = threading.Lock()
+        self.perception_cfg = json.loads((ROOT / "configs/perception.json").read_text(encoding="utf-8"))
+
+        scene_path = build_office_scene() if (rebuild_scene or not SCENE_XML.is_file()) else SCENE_XML
+        self.model = mujoco.MjModel.from_xml_path(str(scene_path))
+        if mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "blocker_box_0") < 0:
+            # Scene generated before movable test boxes existed: rebuild once.
+            self.model = mujoco.MjModel.from_xml_path(str(build_office_scene()))
+        self.data = mujoco.MjData(self.model)
+        self.physics_dt = float(self.model.opt.timestep)
+        self.control_hz = int(self.loco_cfg["control_hz"])
+        self.control_dt = 1.0 / self.control_hz
+        self.decimation = max(1, int(round(self.control_dt / self.physics_dt)))
+
+        self.articulation = MujocoArticulation(self.model, self.data, self.loco_cfg["policy_joint_names"])
+        self.policy = G1MjlabLocomotion(self.articulation, self.loco_cfg)
+        self.reset_robot()
+
+        self.patrol = MultiRouteController(self)
+        self.agent_session = AgentSession(self.patrol, bridge_host, bridge_port) if agent_bridge else None
+        if self.agent_session:
+            self.agent_session.publish()
+        if self.enable_perception:
+            self._init_perception()
+
+    def _init_perception(self):
+        if self.perception_cfg.get("navigation_source") == "perception":
+            # The navigation camera (PerceptionObstacleDetector) feeds the panel.
+            self.perception_status = "Lidar+Camera (navigation)"
+            return
+        try:
+            self._renderer = mujoco.Renderer(self.model, height=180, width=320)
+            self.perception_status = "Head Camera ON"
+        except Exception as exc:
+            logging.warning("Head camera renderer unavailable: %s", exc)
+            self.perception_status = f"Camera error: {exc}"
+            return
+        try:
+            from perception.yolo_config import load_config as load_yolo_config
+            from perception.yolo_detector import YoloOnnx, YoloWorker
+            ycfg = load_yolo_config()
+            ycfg["provider"] = "cpu"
+            detector = YoloOnnx(ycfg)
+            self._yolo_worker = YoloWorker(detector, target_hz=4.0)
+            self.perception_status = f"Head Camera + YOLO ({detector.provider})"
+        except Exception as exc:
+            logging.warning("YOLO detector unavailable: %s", exc)
+            self.perception_status = f"Head Camera ON (YOLO off: {exc})"
+
+    def _update_perception(self):
+        if isinstance(getattr(getattr(self, "patrol", None), "detector", None), PerceptionObstacleDetector):
+            return  # the navigation camera already publishes the panel frame
+        if self._renderer is None or (self.steps - self._last_cam_step) < 5:
+            return
+        self._last_cam_step = self.steps
+        try:
+            self._renderer.update_scene(self.data, camera="head_camera")
+            rgb = self._renderer.render().copy()
+            detections = []
+            footer = "Head Camera 320x180"
+            if self._yolo_worker is not None:
+                self._yolo_worker.submit(rgb, {"sim_time": self.steps * self.control_dt})
+                res = self._yolo_worker.result
+                if res is not None:
+                    detections = list(res.get("detections") or [])
+                    ms = res.get("timing", {}).get("inference_ms", 0.0)
+                    footer = f"YOLO: {len(detections)} obj ({ms:.0f}ms)"
+            if detections:
+                from perception.yolo_detector import annotate
+                annotated = annotate(rgb, detections, footer=footer)
+            else:
+                annotated = rgb
+            with self._frame_lock:
+                self.latest_head_rgb = annotated
+                self.latest_detections = detections
+        except Exception as exc:
+            self.perception_status = f"Render err: {exc}"
+
+    def get_perception_view(self):
+        """Detached data for the camera window: costmap snapshot, tracked
+        obstacles, robot pose and sensor stats (read-only references)."""
+        det = getattr(getattr(self, "patrol", None), "detector", None)
+        x, y, yaw = pose(self.last_state)
+        return {
+            "costmap": getattr(det, "costmap_snapshot", None),
+            "obstacles": list(getattr(det, "obstacles", []) or []),
+            "robot": (x, y, yaw),
+            "lidar_points": getattr(det, "lidar_points", 0),
+            "timing_ms": getattr(det, "timing_ms", 0.0),
+            "source": getattr(det, "mode", ""),
+        }
+
+    def get_head_frame(self):
+        with self._frame_lock:
+            return self.latest_head_rgb, list(self.latest_detections)
+
+    def scan_free_space(self, map_config):
+        """One-off 'scan' of the static office geometry into a free-floor map
+        (stands in for a lidar/SLAM map on the real robot). Cached per run."""
+        if getattr(self, "_free_space", None) is None:
+            from navigation.free_space import FreeSpace
+            mujoco.mj_forward(self.model, self.data)
+            z = map_config.get("obstacle_height_range_m", [0.06, 1.9])
+            self._free_space = FreeSpace.from_mujoco(self.model, self.data, z_range=tuple(z))
+        return self._free_space
+
+    def make_detector(self, map_config):
+        if self.perception_cfg.get("navigation_source") == "perception":
+            return PerceptionObstacleDetector(self, map_config, self.perception_cfg)
+        return MujocoObstacleDetector(self, map_config)
+
+    def make_blockers(self, nav):
+        return MujocoBlockerHumans(self, nav)
+
+    def make_boxes(self, nav):
+        return MujocoBlockerBoxes(self, nav)
+
+    def publish_perception_frame(self, rgb, detections, timing_ms):
+        """Panel view of what the navigation camera saw (boxes + distance)."""
+        from perception.yolo_detector import annotate
+        ids = {"person": 0, "chair": 1, "table": 2, "box": 3}
+        rows = [{"class_id": ids.get(d["label"], 0), "class_name": f"{d['label']} {d['depth_m']:.1f}m",
+                 "confidence": d["confidence"], "bbox_xyxy": d["bbox_xyxy"]} for d in detections]
+        frame = annotate(rgb, rows, footer=f"Camera+Lidar: {len(detections)} obj ({timing_ms:.0f} ms)") if rows else rgb
+        with self._frame_lock:
+            self.latest_head_rgb = frame
+            self.latest_detections = rows
+        self.perception_status = f"Lidar+Camera ON ({timing_ms:.0f} ms)"
+
+    def reset_robot(self):
+        mujoco.mj_resetData(self.model, self.data)
+        spawn = self.factory_cfg["robot_spawn"]
+        sx, sy, _ = spawn["position_from_marker_m"]
+        yaw = math.radians(spawn["heading_deg"])
+        self.data.qpos[0:3] = [sx, sy, 0.80]
+        self.data.qpos[3:7] = [math.cos(yaw / 2.0), 0.0, 0.0, math.sin(yaw / 2.0)]
+        self.data.qpos[self.articulation.qpos_adr] = self.policy.default
+        self.data.qvel[:] = 0.0
+        self.data.ctrl[:] = self.policy.default
+        mujoco.mj_forward(self.model, self.data)
+        self.policy.reset()
+        self.fault = None
+        for _ in range(12):
+            self.policy.step([0.0, 0.0, 0.0])
+            for _ in range(self.decimation):
+                mujoco.mj_step(self.model, self.data)
+        self.last_state = self.policy.feedback.read_feedback()
+        if hasattr(self, "patrol") and self.patrol is not None:
+            self.patrol.on_robot_reset()
+
+    def _check_fall(self, state):
+        z = state["base_position_m"][2]
+        if not math.isfinite(z) or z < 0.42:
+            self.fault = f"Robot fell or base height invalid (z={z:.2f}m)"
+
+    def post_action(self, fn):
+        """Queue a callable(runtime) to run safely on the simulation thread."""
+        self.ui_actions.put(fn)
+
+    def handle_key(self, key_name: str):
+        """Handle manual driving & shortcut keys from either GLFW viewer or Tkinter panel."""
+        k = key_name.upper()
+        drive_map = {
+            "W": (0.35, 0.0, 0.0),
+            "UP": (0.35, 0.0, 0.0),
+            "S": (-0.25, 0.0, 0.0),
+            "DOWN": (-0.25, 0.0, 0.0),
+            "A": (0.0, 0.0, 0.45),
+            "LEFT": (0.0, 0.0, 0.45),
+            "D": (0.0, 0.0, -0.45),
+            "RIGHT": (0.0, 0.0, -0.45),
+            "Q": (0.0, 0.20, 0.0),
+            "E": (0.0, -0.20, 0.0),
+        }
+        if k in drive_map:
+            vx, vy, vyaw = drive_map[k]
+            def _drive(rt):
+                if rt.patrol.mode != "MANUAL":
+                    rt.patrol.stop("Manual key override")
+                    rt.patrol.selector.select("MANUAL")
+                rt.keys.pulse(vx, vy, vyaw, f"Key {k}")
+                rt.status_message = f"MANUAL ({k}): vx={vx:+.2f}, vy={vy:+.2f}, yaw={vyaw:+.2f}"
+            self.post_action(_drive)
+        elif k == "SPACE":
+            def _toggle_cam(rt):
+                if rt.camera_mode == "follow":
+                    rt.camera_mode = "free"
+                    rt.status_message = "Camera: FREE (đã bỏ khóa — xoay chuột tự do)"
+                else:
+                    rt.camera_mode = "follow"
+                    rt.status_message = "Camera: FOLLOW (đã khóa bám theo robot)"
+            self.post_action(_toggle_cam)
+        elif k == "P":
+            def _toggle_play(rt):
+                if rt.timeline.is_playing():
+                    rt.timeline.pause()
+                    rt.status_message = "Simulation PAUSED"
+                else:
+                    rt.timeline.play()
+                    rt.status_message = "Simulation RUNNING"
+            self.post_action(_toggle_play)
+        elif k == "X":
+            def _stop(rt):
+                rt.keys.stop("Key X stop")
+                rt.patrol.stop("Key X stop")
+                rt.status_message = "STOPPED (X)"
+            self.post_action(_stop)
+        elif k == "R":
+            def _reset(rt):
+                rt.keys.clear("Reset")
+                rt.patrol.stop("Reset")
+                rt.patrol.selector.select("MANUAL")
+                rt.reset_robot()
+                rt.status_message = "Robot reset to ENTRY (Thang máy)"
+            self.post_action(_reset)
+        elif k == "F":
+            def _toggle_f(rt):
+                rt.camera_mode = "free" if rt.camera_mode == "follow" else "follow"
+                rt.status_message = f"Camera: {rt.camera_mode.upper()}"
+            self.post_action(_toggle_f)
+
+    def _drain_ui_actions(self):
+        while True:
+            try:
+                fn = self.ui_actions.get_nowait()
+            except queue.Empty:
+                break
+            try:
+                fn(self)
+            except Exception as exc:
+                self.status_message = f"Lỗi: {exc}"
+
+    def _update_viewer_camera(self, viewer):
+        if self.camera_mode == "follow":
+            x, y, z = self.last_state["base_position_m"]
+            _, _, yaw = pose(self.last_state)
+            viewer.cam.lookat[0] = x
+            viewer.cam.lookat[1] = y
+            viewer.cam.lookat[2] = max(0.75, z)
+            viewer.cam.distance = 3.8
+            viewer.cam.elevation = -22.0
+            viewer.cam.azimuth = math.degrees(yaw) + 180.0
+        elif self.camera_mode == "overview" and self._overview_pending:
+            viewer.cam.lookat[:] = [10.0, 17.5, 0.5]
+            viewer.cam.distance = 32.0
+            viewer.cam.elevation = -65.0
+            viewer.cam.azimuth = 90.0
+            self._overview_pending = False
+            self.camera_mode = "free"
+
+    def step_once(self):
+        self._drain_ui_actions()
+        # Real-time Windows key polling (prevents GLFW from swallowing Arrow/WASD holds)
+        live_key = _poll_windows_drive_keys() if not self._headless else None
+        if live_key is not None:
+            if self.patrol.mode != "MANUAL":
+                self.patrol.stop("Manual key override")
+                self.patrol.selector.select("MANUAL")
+            self.keys.pulse(*live_key, "Live keyboard")
+        running = self.timeline.is_playing()
+        self.patrol.before_tick(running)
+        if self.agent_session:
+            self.agent_session.before()
+        if running:
+            cmd = self.patrol.command(self.control_dt) if self.patrol.mode == "AUTO PATROL" else self.keys.current()
+            if self.fault:
+                cmd = [0.0, 0.0, 0.0]
+            t0 = time.perf_counter()
+            self.policy.step(cmd)
+            self.last_inference_ms = (time.perf_counter() - t0) * 1000.0
+            for _ in range(self.decimation):
+                mujoco.mj_step(self.model, self.data)
+            self.steps += 1
+            for group in (self._mujoco_blockers, getattr(self, "_mujoco_boxes", None)):
+                if group is not None:
+                    group.advance(self.control_dt)
+            self.last_state = self.policy.feedback.read_feedback()
+            self._check_fall(self.last_state)
+            if self.patrol.mode != "AUTO PATROL":
+                # Keep lidar/camera (and the panel camera view) live while driving by hand.
+                try:
+                    self.patrol.refresh_obstacles()
+                except Exception as exc:
+                    self.perception_status = f"Perception error: {exc}"
+            if self.enable_perception:
+                self._update_perception()
+        if self.agent_session:
+            self.agent_session.publish()
+
+    def ui_snapshot(self):
+        pos = self.last_state["base_position_m"]
+        vel = self.last_state["base_linear_velocity_world_m_s"]
+        _, _, yaw = pose(self.last_state)
+        return {
+            "x": pos[0],
+            "y": pos[1],
+            "z": pos[2],
+            "speed": math.hypot(vel[0], vel[1]),
+            "yaw_deg": math.degrees(yaw),
+            "mode": self.patrol.mode,
+            "state": self.patrol.scheduler.state,
+            "route": self.patrol.active_route or self.patrol.selected_route(),
+            "destination": self.patrol.destination or "—",
+            "blockers": getattr(self.patrol.blockers, "count", 0),
+            "obstacles": len(self.patrol.detector.obstacles),
+            "fault": self.fault or "",
+            "reason": self.patrol.reason,
+            "status_message": self.status_message,
+            "camera_mode": self.camera_mode,
+            "playing": self.timeline.is_playing(),
+            "perception_status": self.perception_status,
+            "fps": self.fps,
+            "inference_ms": self.last_inference_ms,
+            "speed_setting": self.patrol.config["local"]["max_speed_m_s"],
+            "speed_limit": getattr(self.patrol, "speed_limit", 0.22),
+            "verified_speed": getattr(self.patrol, "verified_speed", 0.22),
+            "behavior": getattr(self.patrol, "behavior", {}).get("state"),
+            "avoidance": getattr(self.patrol, "avoid_mode", ""),
+        }
+
+    def close(self):
+        self._stop_event.set()
+        if self._yolo_worker is not None:
+            self._yolo_worker.running = False
+            self._yolo_worker.wake.set()
+        if self._renderer is not None:
+            try:
+                self._renderer.close()
+            except Exception:
+                pass
+        if self.agent_session:
+            self.agent_session.close()
+        if hasattr(self.patrol.detector, "close"):
+            self.patrol.detector.close()
+        if hasattr(self.patrol, "log") and self.patrol.log:
+            try:
+                self.patrol.log.close()
+            except Exception:
+                pass
+
+    def run(self, headless=False, duration_s=0.0, with_panel=False):
+        self._headless = bool(headless)
+        start_wall = time.perf_counter()
+        panel_thread = None
+        if with_panel and not headless:
+            from controllers.mujoco_panel import launch_panel_thread
+            panel_thread = launch_panel_thread(self)
+        try:
+            if headless:
+                while not self._stop_event.is_set():
+                    self.step_once()
+                    if duration_s > 0 and (self.steps * self.control_dt) >= duration_s:
+                        break
+            else:
+                def on_key(keycode):
+                    key_lookup = {
+                        GLFW_KEY_UP: "UP",
+                        GLFW_KEY_DOWN: "DOWN",
+                        GLFW_KEY_LEFT: "LEFT",
+                        GLFW_KEY_RIGHT: "RIGHT",
+                        ord(" "): "SPACE",
+                    }
+                    name = key_lookup.get(keycode)
+                    if name is None and 32 <= keycode < 127:
+                        name = chr(keycode).upper()
+                    if name:
+                        self.handle_key(name)
+
+                fps_t0 = time.perf_counter()
+                fps_steps0 = self.steps
+                with mujoco.viewer.launch_passive(
+                    self.model,
+                    self.data,
+                    key_callback=on_key,
+                    show_left_ui=False,
+                    show_right_ui=False,
+                ) as viewer:
+                    viewer.cam.lookat[:] = [16.5, 8.2, 0.9]
+                    viewer.cam.distance = 4.2
+                    viewer.cam.elevation = -22.0
+                    viewer.cam.azimuth = 145.0
+                    while viewer.is_running() and not self._stop_event.is_set():
+                        t0 = time.perf_counter()
+                        self.step_once()
+                        self._update_viewer_camera(viewer)
+                        viewer.sync()
+                        now = time.perf_counter()
+                        if now - fps_t0 >= 1.0:
+                            self.fps = (self.steps - fps_steps0) / (now - fps_t0)
+                            fps_t0 = now
+                            fps_steps0 = self.steps
+                        if duration_s > 0 and (now - start_wall) >= duration_s:
+                            break
+                        remain = self.control_dt - (now - t0)
+                        if remain > 0:
+                            time.sleep(remain)
+        finally:
+            self.close()
+            if panel_thread is not None:
+                panel_thread.join(timeout=1.0)

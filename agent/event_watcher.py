@@ -5,8 +5,20 @@ from collections import deque
 from threading import Lock
 from uuid import uuid4
 
+LABELS_VI = {"person": "người", "box": "thùng hàng", "chair": "ghế", "table": "bàn", "unknown": "vật cản", None: "vật cản", "": "vật cản"}
+
+
+def label_vi(label):
+    return LABELS_VI.get(label, label)
+
+
 MESSAGES = {
-    "HUMAN_BLOCKING": "Phía trước có người đang chắn đường. Xin anh/chị nhường đường giúp tôi ạ!",
+    "HUMAN_BLOCKING": "Xin chào anh/chị! Phía trước có người đang chắn đường. Xin anh/chị nhường đường giúp tôi ạ!",
+    "HUMAN_PASSING": "Xin chào anh/chị! Anh/chị vui lòng đứng yên giúp tôi một chút, tôi sẽ đi vòng qua ạ.",
+    "OBJECT_BLOCKING": "Phía trước có {label} chắn hết lối đi, tôi không đi qua được. Ai đó có thể dời giúp tôi được không ạ?",
+    "THANKS_HUMAN": "Cảm ơn anh/chị ạ!",
+    "YIELD_MOVING": "Mời anh/chị đi trước ạ.",
+    "THANKS_OBJECT": "Cảm ơn đã dời vật cản giúp tôi, tôi đi tiếp đây ạ!",
     "BYPASS_STARTED": "Tôi sẽ đổi hướng để tránh vật cản.",
     "BYPASS_DONE": "Tôi đã đi qua vật cản và sẽ tiếp tục di chuyển.",
     "ARRIVED": "Tôi đã đến {target} rồi ạ!",
@@ -53,11 +65,14 @@ class EventWatcher:
             self.human_since = now
         bypass = snapshot.get('avoidance_state')
         conditions = {
-            'HUMAN_BLOCKING': self.human_since is not None and now-self.human_since >= self.threshold,
+            # Controllers with a behaviour layer announce HUMAN_BLOCKING themselves.
+            'HUMAN_BLOCKING': self.human_since is not None and now-self.human_since >= self.threshold and 'behavior_state' not in snapshot,
             'BYPASS_STARTED': bypass == 'ACTIVE',
             'BYPASS_DONE': bypass == 'SUCCEEDED' and self.previous.get('bypass') == 'ACTIVE',
             'ARRIVED': (snapshot.get('location_id') or True) if state == 'ARRIVED' or snapshot.get('patrol_arrived') else False,
-            'PATH_BLOCKED': state == 'WAITING_FOR_CLEAR_PATH' or 'PATH_BLOCKED' in reason,
+            # With a behaviour layer short safety waits are not "blocked": it
+            # announces blockers itself and PATH_BLOCKED only when giving up.
+            'PATH_BLOCKED': 'PATH_BLOCKED' in reason or (state == 'WAITING_FOR_CLEAR_PATH' and 'behavior_state' not in snapshot),
             'SAFETY_FAULT': (reason,snapshot.get('safety_severity','CRITICAL')) if state=='FAULT' or snapshot.get('emergency_stop') else False,
         }
         for kind, value in conditions.items():

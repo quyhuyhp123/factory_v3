@@ -80,6 +80,53 @@ hoặc trước START. Robot giảm về tối đa 0.22 m/s trong 1.2 m trước
 và tiếp tục giảm tốc để dừng/quay. Các mức cao hơn chưa đạt kiểm thử toàn xưởng;
 giới hạn 1 m/s của policy chỉ đạt bài đi thẳng ngắn trên sàn trống.
 Xem [báo cáo thử tốc độ](docs/navigation/speed_test_report.md).
+
+**Cấu hình tốc độ (bản văn phòng / MuJoCo hiện tại):**
+
+| Thông số | File | Giá trị |
+|---|---|---|
+| Trần tốc độ đi thẳng đã kiểm chứng + mặc định | `configs/navigation_speed_v2.json` (`maximum_verified_m_s`, `default_m_s`) | 0.22 m/s; nâng mức *đã kiểm chứng* cần file `evidence` audit đạt (`scripts/audit_factory_speed.py`) |
+| Trần người vận hành được chọn | `configs/navigation_speed_v2.json` (`operator_max_m_s`) | 1.0 m/s (giới hạn policy). Trên 0.22 m/s = **chưa kiểm chứng**, panel cảnh báo đỏ; góc rẽ / đoạn cuối vẫn 0.22 / 0.10 m/s |
+| Tốc độ / tốc độ quay / dung sai từng route | `configs/patrol_routes.json` (`speed_limit_m_s`, `turn_speed_limit_rad_s`, `waypoint_tolerance_m`) | 0.22 m/s, 0.5 rad/s, 0.13 m |
+| Bộ điều khiển cục bộ | `configs/navigation.json` → `local` (`max_yaw_rate`, `turn_blend_m`, `min_turn_yaw_rate`, …) | 0.5 rad/s; xoay dần trong 0.6 m cuối trước góc; tối thiểu 0.15 rad/s khi còn lệch hướng |
+| Đổi tốc độ khi đang chạy | Panel MuJoCo: khung **Tốc độ di chuyển tự động** (thanh trượt + nút 0.22/0.40/0.60/0.80/1.00, bấm Áp dụng); Agent/Chat UI lệnh `set_speed` | 0.12 – 1.0 m/s |
+| Giới hạn lệnh của policy RL | `checkpoints/unitree_g1_mjlab_velocity_v0/deploy.yaml` | vx −0.5…1.0, vy ±0.5, yaw ±1.0 |
+| Khoảng dừng xin nhường đường | `configs/navigation.json` → `safety.human_yield_distance_m` | 1.5 m (tâm robot → người, đã cộng quãng phanh) |
+
+Người đứng trên hành lang không làm lệnh bị từ chối: route được lập trên bản đồ không có người
+(chỉ né người khi hành lang còn đủ chỗ). Robot đi tới, dừng trước người ~1.5 m, phát sự kiện
+`HUMAN_BLOCKING` ("Xin anh/chị nhường đường…") và tự đi tiếp khi đường trống (chờ quá 60 s → `PATH_BLOCKED`).
+
+**Tự hành hoàn toàn: lập đường tự do + lidar/camera + hành vi (mặc định, `configs/navigation.json` → `"planning_mode": "free"`):**
+
+| Tầng | Làm gì | Code |
+|---|---|---|
+| Bản đồ tĩnh | "Quét" tường, kính, cửa, bàn ghế một lần khi khởi động (robot thật: bản đồ SLAM lidar). Không chứa người/thùng | `navigation/free_space.py` |
+| Cảm biến | Lidar MID-360 giả lập 360° (`mj_multiRay`) + camera D435i giả lập (màu, độ sâu, nhận diện) | `perception/sim_sensors.py` |
+| Costmap | Điểm lidar + điểm ảnh độ sâu đổ vào **một costmap cuộn 10×10 m** (sàn thấy = trống, điểm vật cản = chiếm, tường từ bản đồ quét, nhãn YOLO theo ô) | `perception/local_costmap.py` |
+| Nhận biết | Ô chiếm của costmap → cụm → theo dõi theo thời gian (nhãn người/thùng từ camera, vận tốc trên cửa sổ 1 s) | `perception/obstacle_tracker.py` |
+| Lập đường | Từ vị trí hiện tại tới đích (tên địa điểm hoặc toạ độ), đường ngắn nhất trên sàn trống, ưu tiên giữa lối, chừa rộng quanh người | `navigation/free_trip.py` |
+| Né tại chỗ | Mỗi chu kỳ: lệnh bám đường thử trên quỹ đạo 2 s + quãng phanh với bản đồ, costmap và **vị trí dự đoán của người đang đi**; không an toàn → thử chậm lại / lệch trái-phải; không còn → đứng nhường ("Mời anh/chị đi trước ạ"). Người đi thẳng vào robot → bước tránh/lùi (tối đa 4 s) | `navigation/local_avoidance.py` (theo `docs/perception/dynamic_avoidance.md`) |
+| Hành vi | Đi ngang người → chào, xin đứng yên, đi vòng. Bị chắn hết lối → dừng ~1.5 m (người) / ~1.2 m (vật) xin nhường hoặc nhờ dời. Thông đường → cảm ơn, đi tiếp. Chờ quá 180 s → dừng (không FAULT) báo `PATH_BLOCKED` | `MultiRouteController.behavior_step` |
+| Agent | Hiểu lệnh, chọn đích (`navigate_to_location`, `navigate_to_point`), trả lời "đang ở đâu/thấy gì" (`describe_surroundings`) | `agent/tools.py`, `agent/llm_agent.py` |
+
+- Thứ tự quyết định mỗi chu kỳ: Safety (dừng khẩn) → né người đang lao tới → hành vi (vòng/xin nhường/nhờ dời, tính lại cả đường) → bám đường → né tại chỗ → Safety kiểm tra lệnh cuối.
+  Safety không cho robot **tiến lại gần** người trong vùng phanh + 0.3 m, nhưng cho phép đi ra xa/đi tránh.
+  Người/vật đi vào vùng an toàn của robot → dừng chờ (không khóa FAULT); FAULT chỉ khi robot ra khỏi vùng đi được của bản đồ tĩnh.
+- Nguồn vật cản cho dẫn đường: `configs/perception.json` → `"navigation_source": "perception"` (lidar + camera).
+  `"ground_truth"` = đọc thẳng vị trí trong sim (chỉ để so sánh). Vị trí thật vẫn được ghi kèm để chấm độ chính xác.
+- Trong sim, bộ nhận diện mặc định là `"detector": "segmentation"` (ảnh phân vùng của chính camera = YOLO lý tưởng:
+  cùng góc nhìn, bị che khuất như thật). Người mô phỏng bằng khối đơn giản nên model YOLO đã train không nhận ra;
+  trên robot thật đặt `"detector": "yolo"`.
+- Câu robot nói (chào, xin nhường, nhờ dời thùng, cảm ơn) là sự kiện `HUMAN_PASSING`, `HUMAN_BLOCKING`,
+  `OBJECT_BLOCKING`, `THANKS_*`, `PATH_BLOCKED` trên Chat UI và dòng trạng thái panel (`agent/event_watcher.py` → `MESSAGES`).
+- Thử nghiệm: nút "Thêm/Bỏ người cản đường", "Thêm/Bỏ thùng hàng" trên panel và Chat UI.
+- Robot đứng sát tường (thân không chạm, vùng an toàn 0.67 m đã chạm): tự đi đoạn `ESCAPE` chậm ra chỗ thoáng.
+  Thân robot cách tường dưới 10 cm thì từ chối: lái tay ra trước. Đang đi mà vùng an toàn chạm mép → tự lùi ra, tính lại đường.
+- Phòng có cửa hẹp hơn vùng an toàn 1.34 m của robot không vào/ra được (đúng theo safety).
+- `"planning_mode": "routes"` quay lại cách cũ: các chặng bắt buộc trong `configs/patrol_routes.json`
+  (`connector_routes` nối cửa 2 ↔ 5, `REJOIN` về hành lang). Chế độ tuần tra xoay vòng `alternate` vẫn đi theo tuyến.
+
 Legacy A/B V2 còn được giữ qua `multi_route_enabled=false`; khi đó B vẫn UNSET.
 Các ví dụ A/B gần `(0,-4)` trong tài liệu V1 phía dưới không áp dụng cho V2.
 

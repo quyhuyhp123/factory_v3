@@ -20,7 +20,10 @@ Cost layers (uint8, ROS convention)
   254       LETHAL: observed obstacle, or a Factory V2 area that is not walkable
   255       NO_INFORMATION
 
-Output only. Nothing here commands the robot or feeds navigation.
+With a scanned free-space map (navigation.free_space.FreeSpace) the static
+layer is the scan's walls/furniture instead of the lane polygons; the MuJoCo
+runtime then fuses lidar + depth-camera points here and navigation reads it
+(obstacle tracking and local avoidance). Nothing here commands the robot.
 """
 from pathlib import Path
 import json,math,threading,time
@@ -52,8 +55,8 @@ def inside_polygon(x,y,polygon):
 
 
 class LocalCostmap:
-    def __init__(self,config,navigation_map=None):
-        self.config=config; self.res=float(config['resolution_m'])
+    def __init__(self,config,navigation_map=None,free_space=None):
+        self.config=config; self.res=float(config['resolution_m']); self.free_space=free_space
         self.n=int(round(config['size_m']/self.res))
         self.navigation_map=navigation_map
         footprint=(navigation_map or {}).get('footprint',config['fallback_footprint'])
@@ -89,9 +92,16 @@ class LocalCostmap:
 
     def static_lethal(self,origin,n):
         """Factory V2 layer: True where the robot may never walk (outside the allowed area, or a forbidden zone)."""
-        if self.navigation_map is None: return np.zeros((n,n),dtype=bool)
         centres=(np.arange(n)+.5)*self.res
         x=(origin[0]*self.res+centres)[:,None]*np.ones((1,n)); y=(origin[1]*self.res+centres)[None,:]*np.ones((n,1))
+        if self.free_space is not None:
+            # Scanned walls/furniture (and everything outside the scanned building).
+            fs=self.free_space
+            r=np.floor((y-fs.origin[1])/fs.resolution).astype(int); c=np.floor((x-fs.origin[0])/fs.resolution).astype(int)
+            ok=(r>=0)&(r<fs.height)&(c>=0)&(c<fs.width); out=np.ones((n,n),dtype=bool)
+            out[ok]=fs.occupied[r[ok],c[ok]]
+            return out
+        if self.navigation_map is None: return np.zeros((n,n),dtype=bool)
         allowed=np.zeros((n,n),dtype=bool)
         for lane in self.navigation_map['allowed_lanes']: allowed|=inside_polygon(x,y,lane['polygon'])
         forbidden=np.zeros((n,n),dtype=bool)

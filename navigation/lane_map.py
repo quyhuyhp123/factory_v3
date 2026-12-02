@@ -25,8 +25,12 @@ def box_distance(p,bounds):
 
 
 class LaneMap:
-    def __init__(self,config,obstacles=(),floor=None):
-        self.config=config; self.obstacles=list(obstacles); self.floor=floor
+    def __init__(self,config,obstacles=(),floor=None,free_space=None):
+        # free_space (navigation.free_space.FreeSpace): scanned free floor. A
+        # pose is allowed inside a verified lane OR where the scan shows the
+        # whole footprint clear of walls/furniture, so a robot off the
+        # corridors can still walk back; obstacles/forbidden zones still apply.
+        self.config=config; self.obstacles=list(obstacles); self.floor=floor; self.free_space=free_space
         self.radius=sum(float(config['footprint'][k]) for k in ['body_radius_m','step_sway_m','pose_error_m','margin_m'])
         self.lanes=[p['polygon'] for p in config['allowed_lanes']]
         self.forbidden=[p['polygon'] for p in config.get('forbidden_zones',[])]
@@ -39,10 +43,17 @@ class LaneMap:
             area=abs(sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(poly,poly[1:]+poly[:1])))/2
             if area<1e-6: raise ValueError('Degenerate polygon')
 
+    def safe_static(self,p,extra=0):
+        """safe() ignoring perceived/dynamic obstacles (walls, lanes, forbidden zones only)."""
+        saved=self.obstacles; self.obstacles=[]
+        try: return self.safe(p,extra)
+        finally: self.obstacles=saved
+
     def safe(self,p,extra=0):
         r=self.radius+extra
         if not all(math.isfinite(v) for v in p): return False
-        if not any(inside(p,poly) and edge_distance(p,poly)>=r for poly in self.lanes): return False
+        if not any(inside(p,poly) and edge_distance(p,poly)>=r for poly in self.lanes):
+            if self.free_space is None or not self.free_space.clear(p,r): return False
         if self.floor and any(p[i]-r<self.floor[0][i] or p[i]+r>self.floor[1][i] for i in [0,1]): return False
         if any(inside(p,poly) or edge_distance(p,poly)<=r for poly in self.forbidden): return False
         return not any(box_distance(p,o['bounds'])<=r for o in self.obstacles)

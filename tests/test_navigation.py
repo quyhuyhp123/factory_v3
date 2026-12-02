@@ -128,6 +128,44 @@ class SafetyTests(unittest.TestCase):
         grid=OccupancyGrid(LaneMap(config()))
         self.state['base_position_m']=[1.5,0,.78]
         self.assertEqual(self.supervisor.check(self.state,[.25,0,0],grid,[],0)[0],'WAITING_FOR_CLEAR_PATH')
+    def test_safe_pose_in_conservative_cell_is_not_stuck(self):
+        # Logged deadlock: robot swayed from DOOR_1 to y=26.298, inside a cell
+        # the inflated grid marks blocked although the exact footprint is safe.
+        import json
+        from pathlib import Path
+        m=json.loads((Path(__file__).resolve().parents[1]/'configs/navigation_map_v2.json').read_text())
+        grid=OccupancyGrid(LaneMap(m)); p=[16.502,26.298]
+        self.assertTrue(grid.map.safe(p)); self.assertFalse(grid.point_free(p))
+        def at(yaw):
+            return {'base_position_m':[*p,.78],'base_orientation_wxyz':[math.cos(yaw/2),0,0,math.sin(yaw/2)],
+                    'base_linear_velocity_world_m_s':[0,0,0],'base_angular_velocity_world_rad_s':[0,0,0]}
+        self.assertEqual(self.supervisor.check(at(1.36),[0,0,0],grid,[],0),(None,''))          # standing still
+        self.assertEqual(self.supervisor.check(at(math.pi),[.2,0,0],grid,[],0),(None,''))      # along corridor
+        self.assertEqual(self.supervisor.check(at(math.pi/2),[.2,0,0],grid,[],0)[0],'WAITING_FOR_CLEAR_PATH')  # into wall
+
+
+class HumanYieldTests(unittest.TestCase):
+    def person(self,x,y): return {'id':'p','kind':'human','bounds':[[x-.24,y-.24],[x+.24,y+.24]]}
+    def test_person_in_path(self):
+        from navigation.safety_supervisor import person_in_path
+        path=[(0,0),(4,0),(4,4)]
+        found=person_in_path((1,0),path,[self.person(2.74,0)],.67)
+        self.assertIsNotNone(found); self.assertAlmostEqual(found[1],1.5,places=6)
+        self.assertIsNotNone(person_in_path((3,0),path,[self.person(4,1.5)],.67))      # around the corner
+        self.assertIsNone(person_in_path((1,0),path,[self.person(2.5,1.2)],.67))       # beside, room to pass
+        self.assertIsNone(person_in_path((2,0),path,[self.person(.5,0)],.67))          # behind
+        self.assertIsNone(person_in_path((1,0),path,[dict(self.person(2,0),kind='static')],.67))
+    def test_route_falls_back_to_map_without_people(self):
+        import json
+        from pathlib import Path
+        from navigation.route_manager import RouteManager
+        root=Path(__file__).resolve().parents[1]
+        m=json.loads((root/'configs/navigation_map_v2.json').read_text())
+        factory=json.loads((root/'configs/factory_v2.json').read_text(encoding='utf-8-sig'))
+        manager=RouteManager(factory)
+        crowded=OccupancyGrid(LaneMap(m,[self.person(14.52,12.59)])); empty=OccupancyGrid(LaneMap(m))
+        with self.assertRaises(NoValidPath): manager.validate(crowded,'room_1')
+        self.assertEqual(manager.validate(crowded,'room_1',empty)['route_id'],'room_1')
 
 
 class MissionBudgetTests(unittest.TestCase):

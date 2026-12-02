@@ -11,10 +11,13 @@ class OccupancyGrid:
         self.width=math.ceil((max(p[0] for p in points)-self.origin[0])/self.resolution)
         self.height=math.ceil((max(p[1] for p in points)-self.origin[1])/self.resolution)
         if self.width*self.height>100000: raise ValueError('Map too large for single-environment planner')
-        self.blocked=np.ones((self.height,self.width),dtype=bool)
         margin=self.resolution*math.sqrt(2)/2
-        for y in range(self.height):
-            for x in range(self.width): self.blocked[y,x]=not lane_map.safe(self.cell_to_world((x,y)),margin)
+        # Vectorised LaneMap.safe over all cell centres (same rules and margins);
+        # rebuilt whenever perceived obstacles change, so it must be fast.
+        from navigation.free_space import safe_mask
+        gx,gy=np.meshgrid(self.origin[0]+(np.arange(self.width)+.5)*self.resolution,
+                          self.origin[1]+(np.arange(self.height)+.5)*self.resolution)
+        self.blocked=~safe_mask(lane_map,gx,gy,margin)
 
     def world_to_cell(self,p):
         return tuple(math.floor((p[i]-self.origin[i])/self.resolution) for i in [0,1])

@@ -10,12 +10,13 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-MOTION = {'navigate_to','start_patrol'}
+MOTION = {'navigate_to','start_patrol','navigate_to_point'}
 SCHEMA = {'navigate_to':{'location_id':str}, 'start_patrol':{'route_id':str}, 'stop':{},
+          'navigate_to_point':{'x':(int,float),'y':(int,float)},
           'set_speed':{'speed':(int,float)}, 'toggle_avoidance':{'enabled':bool},
           'update_room_status':{'location_id':str,'available':bool},
           # Simulation test tools: put / remove uniformed people on the robot's path.
-          'spawn_blocker':{}, 'clear_blockers':{}}
+          'spawn_blocker':{}, 'clear_blockers':{}, 'spawn_box':{}, 'clear_boxes':{}}
 
 
 def loopback_host(header):
@@ -104,6 +105,8 @@ class RobotBridge:
         if 'speed' in params and not (math.isfinite(params['speed']) and 0.12<=params['speed']<=self.max_speed):
             raise ValueError('Outside verified speed limits')
         if 'route_id' in params and params['route_id'] not in self.routes: raise ValueError('Unknown route')
+        if kind=='navigate_to_point' and not all(math.isfinite(params[k]) and -50<=params[k]<=50 for k in ('x','y')):
+            raise ValueError('Point outside the map')
         if 'location_id' in params and params['location_id'] not in self.rooms: raise ValueError('Unknown location ID')
         if len(key)>128: raise ValueError('Retry key too long')
         with self.lock:

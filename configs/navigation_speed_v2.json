@@ -7,5 +7,7 @@
   "maximum_verified_m_s": 0.22,
   "default_m_s": 0.22,
   "max_actual_speed_m_s": 0.6,
+  "operator_max_m_s": 1.0,
+  "operator_note": "Operator-selectable ceiling (panel / set_speed) up to the policy limit 1.0 m/s. Speeds above maximum_verified_m_s have NOT passed the route audit (scripts/audit_factory_speed.py); the panel marks them UNVERIFIED. Corners and final approaches stay capped (0.22 / 0.10 m/s).",
   "evidence": null
 }

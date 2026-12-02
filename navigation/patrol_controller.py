@@ -44,7 +44,12 @@ class PatrolController:
         self.selector=CommandSelector(runtime.keys,runtime.policy.command_low,runtime.policy.command_high)
         x,y,heading=pose(runtime.last_state)
         self.a=self.config['point_a'] or [x,y,heading]; self.b=self.config['point_b']
-        self.detector=SceneObstacleDetector(runtime.stage,self.map_config)
+        self.detector=runtime.make_detector(self.map_config) if hasattr(runtime,'make_detector') else SceneObstacleDetector(runtime.stage,self.map_config)
+        # Scanned free floor (MuJoCo static geometry), if the runtime offers it.
+        self.free_space=runtime.scan_free_space(self.map_config) if hasattr(runtime,'scan_free_space') else None
+        if self.free_space is not None and getattr(self.detector,'floor',None):
+            lo,hi=self.detector.floor; flo,fhi=self.free_space.bounds
+            self.detector.floor=[[min(lo[0],flo[0]),min(lo[1],flo[1])],[max(hi[0],fhi[0]),max(hi[1],fhi[1])]]
         self.path=[]; self.grid=None; self.last_map_signature=None; self.last_scan=-1e9
         self.local=LocalPlanner(self.config['local']); self.last_replan=-1e9; self.now=0
         self.sim_time=0; self.wall_origin=time.perf_counter(); self.last_running=True
@@ -85,8 +90,17 @@ class PatrolController:
                 'objects':updates,'removed':[key for key in previous if key not in current]}})+'\n')
             self.previous_obstacles=list(self.detector.obstacles)
         if changed or self.grid is None:
-            lane=LaneMap(self.map_config,self.detector.obstacles,self.detector.floor)
+            lane=LaneMap(self.map_config,self.detector.obstacles,self.detector.floor,getattr(self,'free_space',None))
             self.grid=OccupancyGrid(lane); self.planner=GlobalPlanner(self.grid); self.last_map_signature=signature
+            # Same map without people: route legs fall back to it so a person on
+            # the corridor stops the robot near them instead of refusing the trip.
+            # Boxes and unknown lidar clusters are transient too (not in the scan).
+            fixed=[o for o in self.detector.obstacles if o.get('kind') not in ('human','object')]  # perceived = transient
+            if len(fixed)==len(self.detector.obstacles): self.static_grid=self.grid
+            else:
+                key=tuple((o['id'],tuple(round(v,2) for b in o['bounds'] for v in b)) for o in fixed)
+                if getattr(self,'static_signature',None)!=key or getattr(self,'static_grid',None) in (None,self.grid):
+                    self.static_grid=OccupancyGrid(LaneMap(self.map_config,fixed,self.detector.floor,getattr(self,'free_space',None))); self.static_signature=key
         self.map_latency_ms=(time.perf_counter()-begin)*1000
         return changed
     def validate_points(self,a=None,b=None):
@@ -289,7 +303,7 @@ class PatrolController:
         if a is None or b is None: raise ValueError('Saved waypoints incomplete')
         GlobalPlanner(grid).plan(a[:2],b[:2]); GlobalPlanner(grid).plan(b[:2],a[:2])
         self.config=config; self.map_config=payload['map']; self.detector.config=self.map_config
-        self.grid=grid; self.planner=GlobalPlanner(grid); self.last_map_signature=None
+        self.grid=grid; self.planner=GlobalPlanner(grid); self.last_map_signature=None; self.static_grid=None
         self.scheduler=PatrolScheduler(payload['schedule']); self.event_index=0; self.local=LocalPlanner(config['local']); self.safety=SafetySupervisor(config['safety'],self.braking)
         self.a=a; self.b=b; self.reason='Configuration loaded and route validated'
     def close(self):
