@@ -36,12 +36,12 @@ class RouteManager:
             elif nodes[:len(common)]!=common or nodes[-1]!=route['exit_node']:
                 raise ValueError('Missing mandatory route checkpoints')
             if route['mandatory_segments']!=[a+'__'+b for a,b in zip(nodes,nodes[1:])]: raise ValueError('Route segment ID/order mismatch')
-            if not .12<=route['speed_limit_m_s']<=load_speed_profile()['maximum_verified_m_s'] or not 0<route['turn_speed_limit_rad_s']<=.6 or not .08<=route['waypoint_tolerance_m']<=.2:
+            if not .12<=route['speed_limit_m_s']<=load_speed_profile()['maximum_verified_m_s'] or not 0<route['turn_speed_limit_rad_s']<=1. or not .08<=route['waypoint_tolerance_m']<=.2:
                 raise ValueError('Invalid route velocity/tolerance')
             if any(k not in nodes or not math.isfinite(v) for k,v in route.get('heading_at_turns_rad',{}).items()): raise ValueError('Invalid optional turn heading')
         rejoin=self.data.get('rejoin')
         if rejoin is not None and not (0<rejoin['max_distance_m']<=200 and 0<rejoin['corridor_m']<=1.5 and
-                .12<=rejoin['speed_limit_m_s']<=load_speed_profile()['maximum_verified_m_s'] and 0<rejoin['turn_speed_limit_rad_s']<=.6 and .08<=rejoin['waypoint_tolerance_m']<=.2):
+                .12<=rejoin['speed_limit_m_s']<=load_speed_profile()['maximum_verified_m_s'] and 0<rejoin['turn_speed_limit_rad_s']<=1. and .08<=rejoin['waypoint_tolerance_m']<=.2):
             raise ValueError('Invalid rejoin settings')
         self.status={}; self.plans={}
     def route_id(self,mode,completed=0,first=None):

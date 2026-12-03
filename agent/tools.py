@@ -33,8 +33,13 @@ SIM_COMMANDS = ('spawn_blocker','clear_blockers','spawn_box','clear_boxes')
 FIELDS = {
     'check_meeting_rooms': ('Đọc trạng thái khả dụng đã cấu hình của các phòng.', {}),
     'robot_status': ('Đọc trạng thái robot.', {}),
-    'navigate_to_location': ('Đi tới ID địa điểm được yêu cầu (Phong_Hop_1 … Phong_Hop_5 là cửa phòng họp 1–5).',
-                             {'location_id': LOCATIONS}),
+    'navigate_to_location': (
+        'Đi tới địa điểm được yêu cầu (Phong_Hop_1…Phong_Hop_5, Phong_Debug, Khu_Lam_Viec, Khu_Vuc_Cafe, Phong_Phu, Hanh_Lang, Sanh_Chinh, Thang_May). '
+        'Truyền placement="outside_door" khi người dùng bảo đứng TRƯỚC CỬA / NGOÀI CỬA phòng; '
+        'truyền placement="inside" khi người dùng bảo ĐI VÀO TRONG phòng; '
+        'truyền placement="corridor" (hoặc location_id="Hanh_Lang") khi bảo đi ra hành lang/bên ngoài.',
+        {'location_id': LOCATIONS},
+    ),
     'navigate_to_point': ('Đi tới một toạ độ bất kỳ trên bản đồ (mét, hệ toạ độ bản đồ). Robot tự lập đường từ vị trí hiện tại '
                           'trên bản đồ đã quét, tự né người/vật cản nếu còn chỗ.', {'x': 'number', 'y': 'number'}),
     'describe_surroundings': ('Robot đang ở đâu và đang thấy gì: vị trí, địa điểm gần nhất, người/vật cản do lidar + camera '
@@ -44,11 +49,23 @@ FIELDS = {
                      + '. Ở thang máy (ENTRY) robot chạy đúng tuyến; ở vị trí khác robot đi thẳng tới cửa phòng đó, không cần về thang máy.', {'route_id': ROUTES}),
     'return_to_elevator': ('Đưa robot (và khách đi cùng) về thang máy từ bất kỳ cửa phòng họp nào hoặc từ hành lang, '
                            'theo tuyến về đã kiểm tra. Dùng cho "về thang máy" và "dẫn khách về thang máy".', {}),
+    'bow_greet': ('Cho robot cúi chào và đưa tay chào khách tại chỗ. Gọi bất cứ khi nào người dùng yêu cầu robot cúi chào, chào khách hoặc chào mọi người.', {}),
     'stop': ('Dừng robot bằng phần mềm.', {}),
 }
-SCHEMAS = [dict(type='function',function=dict(name=name,description=desc,
-           parameters=dict(type='object',properties={k:({'type':'number'} if v=='number' else {'type':'string','enum':v}) for k,v in fields.items()},required=list(fields))))
-           for name,(desc,fields) in FIELDS.items()]
+OPTIONAL_TOOL_FIELDS = {
+    'navigate_to_location': {'placement': ('outside_door', 'inside', 'corridor')},
+}
+
+
+def _schema_for(name, desc, fields):
+    props = {k: ({'type': 'number'} if v == 'number' else {'type': 'string', 'enum': v}) for k, v in fields.items()}
+    for k, v in OPTIONAL_TOOL_FIELDS.get(name, {}).items():
+        props[k] = {'type': 'string', 'enum': list(v)}
+    return dict(type='function', function=dict(name=name, description=desc,
+                parameters=dict(type='object', properties=props, required=list(fields))))
+
+
+SCHEMAS = [_schema_for(name, desc, fields) for name, (desc, fields) in FIELDS.items()]
 
 
 class _SystemTLSAdapter(HTTPAdapter):
@@ -98,13 +115,17 @@ class RobotTools:
                        json=dict(command=name,params={}))
 
     def call(self,name,args,token,key):
-        if name not in FIELDS or not isinstance(args,dict) or set(args)!=set(FIELDS[name][1]):
+        opt=OPTIONAL_TOOL_FIELDS.get(name,{})
+        if name not in FIELDS or not isinstance(args,dict) or not set(FIELDS[name][1])<=set(args)<=set(FIELDS[name][1])|set(opt):
             raise ValueError('Tên công cụ hoặc tham số không hợp lệ')
+        for k,allowed in opt.items():
+            if k in args and args[k] not in allowed:
+                raise ValueError(f'Tham số {k} không hợp lệ')
         if name=='check_meeting_rooms': return self.read('/rooms')
         if name=='robot_status': return self.read('/status')
         if name=='describe_surroundings':
             s=self.read('/status')
-            return {k:s.get(k) for k in ('position','nearest_location','navigation_state','behavior_state','reason',
+            return {k:s.get(k) for k in ('position','current_zone','nearest_location','navigation_state','behavior_state','reason',
                                          'perceived','perception_source','location_id')}
         if name=='navigate_to_point':
             if not all(isinstance(args[k],(int,float)) and not isinstance(args[k],bool) and math.isfinite(args[k]) for k in ('x','y')):

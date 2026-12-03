@@ -129,12 +129,13 @@ class SafetyTests(unittest.TestCase):
         self.state['base_position_m']=[1.5,0,.78]
         self.assertEqual(self.supervisor.check(self.state,[.25,0,0],grid,[],0)[0],'WAITING_FOR_CLEAR_PATH')
     def test_safe_pose_in_conservative_cell_is_not_stuck(self):
-        # Logged deadlock: robot swayed from DOOR_1 to y=26.298, inside a cell
-        # the inflated grid marks blocked although the exact footprint is safe.
+        # Logged deadlock: robot swayed from DOOR_1 toward the door, inside a cell
+        # the inflated grid marks blocked although the exact footprint is safe
+        # (0.38 m footprint: measured G1 body 0.28 m + sway/pose/margin).
         import json
         from pathlib import Path
         m=json.loads((Path(__file__).resolve().parents[1]/'configs/navigation_map_v2.json').read_text())
-        grid=OccupancyGrid(LaneMap(m)); p=[16.502,26.298]
+        grid=OccupancyGrid(LaneMap(m)); p=[16.502,26.656]
         self.assertTrue(grid.map.safe(p)); self.assertFalse(grid.point_free(p))
         def at(yaw):
             return {'base_position_m':[*p,.78],'base_orientation_wxyz':[math.cos(yaw/2),0,0,math.sin(yaw/2)],

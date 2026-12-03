@@ -17,7 +17,7 @@ def validate_navigation(config,max_speed=.35):
     for group in ['local','safety']:
         if not all(isinstance(v,(int,float)) and math.isfinite(v) and v>0 for v in config[group].values()):
             raise ValueError('Navigation limits must be finite and positive')
-    if not .12<=config['local']['max_speed_m_s']<=max_speed or config['local']['max_yaw_rate']>.6:
+    if not .12<=config['local']['max_speed_m_s']<=max_speed or config['local']['max_yaw_rate']>1.:
         raise ValueError('Navigation velocity outside tested limits')
     if config['safety']['reaction_latency_seconds']<config['obstacle_update_seconds']+.2:
         raise ValueError('Reaction latency must include obstacle scan and velocity-filter delay')

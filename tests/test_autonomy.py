@@ -84,7 +84,7 @@ class FreeTripTests(unittest.TestCase):
         found=obstacle_in_path((1.,3.),plan['path'],[wall_box],g.map.radius+.05,6.)
         self.assertEqual(found[0]['id'],'b'); self.assertAlmostEqual(found[1],3.8,delta=.15)
     def test_tight_start_gets_escape_leg(self):
-        g=self.grid(); plan=plan_free_trip(g,(.6,2.),(9.,2.),None,'G')   # 0.6 m from the wall: body clear, footprint not
+        g=self.grid(); plan=plan_free_trip(g,(.38,2.),(9.,2.),None,'G')   # 0.38 m from the wall: body clear, 0.38 m footprint (scan margin) not
         self.assertEqual(plan['waypoints'][:2],['START','CLEAR']); self.assertTrue(plan['edges'][0]['relaxed'])
         with self.assertRaises(ValueError): plan_free_trip(g,(.3,2.),(9.,2.),None,'G')
     def test_near_path_finds_people_beside_the_route(self):

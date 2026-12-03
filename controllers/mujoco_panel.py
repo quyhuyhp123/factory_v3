@@ -102,14 +102,14 @@ class MujocoControlPanel:
         drv.pack(fill="x", padx=10, pady=4)
         pad = tk.Frame(drv, bg="white")
         pad.pack()
-        self._hold_btn(pad, "↖ Q", (0.0, 0.20, 0.0), 0, 0)
-        self._hold_btn(pad, "▲ Tiến (W/↑)", (0.35, 0.0, 0.0), 0, 1)
-        self._hold_btn(pad, "↗ E", (0.0, -0.20, 0.0), 0, 2)
-        self._hold_btn(pad, "◄ Xoay trái (A/←)", (0.0, 0.0, 0.45), 1, 0)
+        self._hold_btn(pad, "↖ Q", (0, 1, 0), 0, 0)
+        self._hold_btn(pad, "▲ Tiến (W/↑)", (1, 0, 0), 0, 1)
+        self._hold_btn(pad, "↗ E", (0, -1, 0), 0, 2)
+        self._hold_btn(pad, "◄ Xoay trái (A/←)", (0, 0, 1), 1, 0)
         ttk.Button(pad, text="■ STOP (X)", command=self._stop).grid(row=1, column=1, padx=3, pady=3, sticky="ew")
-        self._hold_btn(pad, "Xoay phải (D/→) ►", (0.0, 0.0, -0.45), 1, 2)
+        self._hold_btn(pad, "Xoay phải (D/→) ►", (0, 0, -1), 1, 2)
         ttk.Button(pad, text="Pause/Play", command=self._toggle_play).grid(row=2, column=0, padx=3, pady=3, sticky="ew")
-        self._hold_btn(pad, "▼ Lùi (S/↓)", (-0.25, 0.0, 0.0), 2, 1)
+        self._hold_btn(pad, "▼ Lùi (S/↓)", (-1, 0, 0), 2, 1)
         ttk.Button(pad, text="Reset (R)", command=self._reset).grid(row=2, column=2, padx=3, pady=3, sticky="ew")
 
         # 4. Multi-Route Navigation & Patrol Controls
@@ -136,11 +136,19 @@ class MujocoControlPanel:
         rooms_row.pack(fill="x", pady=(4, 2))
         for i in range(1, 6):
             ttk.Button(rooms_row, text=f"Phòng {i}", command=lambda n=i: self._go_room(f"Phong_Hop_{n}")).pack(side="left", expand=True, fill="x", padx=2)
+        extra_row = tk.Frame(nav, bg="white")
+        extra_row.pack(fill="x", pady=(0, 2))
+        ttk.Button(extra_row, text="Cửa Debug", command=lambda: self._go_room("Phong_Debug", "outside_door")).pack(side="left", expand=True, fill="x", padx=2)
+        ttk.Button(extra_row, text="Vào Debug", command=lambda: self._go_room("Phong_Debug", "inside")).pack(side="left", expand=True, fill="x", padx=2)
+        ttk.Button(extra_row, text="Khu Làm việc", command=lambda: self._go_room("Khu_Lam_Viec", "outside_door")).pack(side="left", expand=True, fill="x", padx=2)
+        ttk.Button(extra_row, text="Khu Cafe", command=lambda: self._go_room("Khu_Vuc_Cafe", "inside")).pack(side="left", expand=True, fill="x", padx=2)
 
         blk_row = tk.Frame(nav, bg="white")
         blk_row.pack(fill="x", pady=(4, 0))
-        ttk.Button(blk_row, text="+ Thêm người cản đường", command=self._spawn_blocker).pack(side="left", expand=True, fill="x", padx=2)
-        ttk.Button(blk_row, text="× Bỏ người cản đường", command=self._clear_blockers).pack(side="left", expand=True, fill="x", padx=2)
+        ttk.Button(blk_row, text="+ Thêm người cản", command=self._spawn_blocker).pack(side="left", expand=True, fill="x", padx=2)
+        ttk.Button(blk_row, text="× Bỏ người cản", command=self._clear_blockers).pack(side="left", expand=True, fill="x", padx=2)
+        ttk.Button(blk_row, text="Cúi chào", command=self._bow_greet).pack(side="left", expand=True, fill="x", padx=2)
+        ttk.Button(blk_row, text="Chào cửa phòng", command=self._test_greeting).pack(side="left", expand=True, fill="x", padx=2)
         box_row = tk.Frame(nav, bg="white")
         box_row.pack(fill="x", pady=(4, 0))
         ttk.Button(box_row, text="+ Thêm thùng hàng", command=self._spawn_box).pack(side="left", expand=True, fill="x", padx=2)
@@ -161,11 +169,16 @@ class MujocoControlPanel:
         btn.bind("<ButtonPress-1>", lambda _e, v=vel: self._start_hold(*v))
         btn.bind("<ButtonRelease-1>", lambda _e: self._end_hold())
 
-    def _start_hold(self, vx, vy, vyaw):
+    def _start_hold(self, dx, dy, dyaw):
         def _fn(rt):
             if rt.patrol.mode != "MANUAL":
                 rt.patrol.stop("Manual button override")
                 rt.patrol.selector.select("MANUAL")
+            rt.greeting.cancel()
+            fwd, back, strafe, yaw = rt.manual_speeds()
+            vx = fwd if dx > 0 else (-back if dx < 0 else 0.0)
+            vy = strafe * dy
+            vyaw = yaw * dyaw
             rt.keys.hold(vx, vy, vyaw, "Panel hold")
             rt.status_message = f"MANUAL: vx={vx:+.2f}, vy={vy:+.2f}, yaw={vyaw:+.2f}"
         self.rt.post_action(_fn)
@@ -259,10 +272,10 @@ class MujocoControlPanel:
     def _resume_patrol(self):
         self.rt.post_action(lambda rt: rt.patrol.resume())
 
-    def _go_room(self, loc_id):
+    def _go_room(self, loc_id, placement=None):
         def _fn(rt):
-            rt.patrol.navigate_to_location(loc_id)
-            rt.status_message = f"Đang đi tới {loc_id}"
+            rt.patrol.navigate_to_location(loc_id, placement=placement)
+            rt.status_message = f"Đang đi tới {loc_id}" + (f" ({placement})" if placement else "")
         self.rt.post_action(_fn)
 
     def _spawn_blocker(self):
@@ -277,6 +290,12 @@ class MujocoControlPanel:
             n = rt.patrol.blockers.clear()
             rt.status_message = f"Đã bỏ {n} người cản đường"
         self.rt.post_action(_fn)
+
+    def _bow_greet(self):
+        self.rt.post_action(lambda rt: rt.greeting.bow_greet())
+
+    def _test_greeting(self):
+        self.rt.post_action(lambda rt: rt.greeting.start("Phòng họp 1"))
 
     def _spawn_box(self):
         def _fn(rt):

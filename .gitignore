@@ -27,3 +27,9 @@ logs/agent_runs/
 Thumbs.db
 .vscode/
 .idea/
+
+# Graphify machine-local cache and interpreter pointers
+graphify-out/cache/
+overview/cache/
+**/.graphify_python
+**/.graphify_root

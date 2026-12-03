@@ -4,6 +4,23 @@ from navigation.lane_map import box_distance
 from navigation.local_planner import pose
 
 
+def path_free(grid,path,distance,shift=(0.,0.)):
+    """Footprint clear along the first `distance` metres of the polyline `path`,
+    each sample displaced by shift x (fraction of distance travelled)."""
+    step=grid.resolution/3; travelled=0.; total=max(distance,1e-9)
+    for a,b in zip(path,path[1:]):
+        seg=math.dist(a,b)
+        if seg<1e-9: continue
+        n=max(1,math.ceil(seg/step))
+        for i in range(n+1):
+            s=travelled+seg*i/n
+            if s>distance: return True
+            f=s/total; q=(a[0]+(b[0]-a[0])*i/n+shift[0]*f,a[1]+(b[1]-a[1])*i/n+shift[1]*f)
+            if not grid.map.safe(q): return False
+        travelled+=seg
+    return True
+
+
 def trajectory_free(grid,a,b):
     """Exact full-radius footprint along the predicted segment.
     Grid cells are free only if the whole cell is safe (+~6 cm), which suits
@@ -65,7 +82,11 @@ class SafetySupervisor:
     def stop_distance(self,speed):
         if not self.braking.get('validated'): raise ValueError('Measured braking calibration required')
         return speed*self.config['reaction_latency_seconds']+speed*speed/(2*self.braking['conservative_deceleration_m_s2'])+self.config['stopping_extra_m']
-    def check(self,state,command,grid,obstacles,age,prediction_velocity=None):
+    def check(self,state,command,grid,obstacles,age,prediction_velocity=None,path=None):
+        """path: optional polyline the robot is following (starting at its
+        position). When given, the stopping horizon is swept ALONG it (arcs,
+        corners) instead of along a straight line that would cut into the inside
+        wall of a curve the robot is not going to take."""
         values=state['base_position_m']+state['base_orientation_wxyz']+state['base_linear_velocity_world_m_s']+state['base_angular_velocity_world_rad_s']
         if not all(math.isfinite(v) for v in values) or age>self.config['max_obstacle_age_seconds']: return 'FAULT','Missing/stale/nonfinite feedback'
         q=state['base_orientation_wxyz']; norm=math.sqrt(sum(v*v for v in q))
@@ -116,9 +137,33 @@ class SafetySupervisor:
         # Commanded motion is always projected; obstacles above use raw velocity.
         sway=grid.map.config['footprint']['step_sway_m']
         drift=speed*self.config['prediction_seconds']<=sway
-        for velocity in ([world] if drift else [world,actual]):
+        horizon=self.config['prediction_seconds']; latency=self.config['reaction_latency_seconds']
+        cmd_len=math.hypot(*world)
+        for k,velocity in enumerate([world] if drift else [world,actual]):
             length=math.hypot(*velocity)
-            end=(x+velocity[0]*self.config['prediction_seconds'],y+velocity[1]*self.config['prediction_seconds'])
-            if length>1e-6: end=(end[0]+velocity[0]/length*braking,end[1]+velocity[1]/length*braking)
+            u=(world[0]/cmd_len,world[1]/cmd_len) if cmd_len>1e-6 else (math.cos(yaw),math.sin(yaw))
+            if k==1 and velocity[0]*u[0]+velocity[1]*u[1]>0:
+                # Measured velocity: the part along the commanded direction runs on
+                # through the horizon and braking distance; the sideways part (gait
+                # sway, a few degrees of heading error) is corrected by the
+                # controller, so it is projected over the reaction latency only.
+                # Otherwise a robot keeping close to a wall (keep-right lane) is
+                # stopped by its own sway. The exact footprint is still checked
+                # every cycle above.
+                # Without a command (per-cycle monitor) the robot walks where it
+                # faces; moving backwards/sideways is projected in full (else branch).
+                par=velocity[0]*u[0]+velocity[1]*u[1]
+                perp=(velocity[0]-par*u[0],velocity[1]-par*u[1]); ahead=par*horizon+braking
+                end=(x+u[0]*ahead+perp[0]*latency,y+u[1]*ahead+perp[1]*latency)
+            else:
+                end=(x+velocity[0]*horizon,y+velocity[1]*horizon)
+                if length>1e-6: end=(end[0]+velocity[0]/length*braking,end[1]+velocity[1]/length*braking)
+            if path is not None and len(path)>=2:
+                # Same distances, swept along the planned path; the sideways
+                # drift (measured velocity) is added proportionally.
+                if k==1 and velocity[0]*u[0]+velocity[1]*u[1]>0: dist,shift=par*horizon+braking,(perp[0]*latency,perp[1]*latency)
+                else: dist,shift=length*horizon+(braking if length>1e-6 else 0.),(0.,0.)
+                if not path_free(grid,path,dist,shift): return 'WAITING_FOR_CLEAR_PATH','Predicted trajectory/footprint blocked'
+                continue
             if not trajectory_free(grid,p,end): return 'WAITING_FOR_CLEAR_PATH','Predicted trajectory/footprint blocked'
         return None,''

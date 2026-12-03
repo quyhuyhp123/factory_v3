@@ -7,8 +7,8 @@
   "reference_image": "output/floorplan_v10.png",
   "nodes": {
     "ENTRY": [
-      17.4,
-      8.2
+      16.9,
+      7.2
     ],
     "LOBBY": [
       17.4,
@@ -41,6 +41,26 @@
     "DOOR_5": [
       0.86,
       26.0
+    ],
+    "DEBUG": [
+      6.7,
+      4.6
+    ],
+    "CAFE": [
+      16.2,
+      18.8
+    ],
+    "WORK": [
+      8.32,
+      10.12
+    ],
+    "ROOM_MID": [
+      8.04,
+      21.68
+    ],
+    "CORRIDOR": [
+      14.52,
+      8.83
     ]
   },
   "routes": {
@@ -248,7 +268,7 @@
       "validation_status": "UNVALIDATED",
       "branch_color": "green",
       "heading_at_turns_rad": {},
-      "arrival_heading_rad": 3.14159
+      "arrival_heading_rad": 1.5708
     },
     "return_2": {
       "route_id": "return_2",
@@ -281,7 +301,7 @@
       "validation_status": "UNVALIDATED",
       "branch_color": "green",
       "heading_at_turns_rad": {},
-      "arrival_heading_rad": 3.14159
+      "arrival_heading_rad": 1.5708
     },
     "return_3": {
       "route_id": "return_3",
@@ -314,7 +334,7 @@
       "validation_status": "UNVALIDATED",
       "branch_color": "green",
       "heading_at_turns_rad": {},
-      "arrival_heading_rad": 3.14159
+      "arrival_heading_rad": 1.5708
     },
     "return_4": {
       "route_id": "return_4",
@@ -347,7 +367,7 @@
       "validation_status": "UNVALIDATED",
       "branch_color": "green",
       "heading_at_turns_rad": {},
-      "arrival_heading_rad": 3.14159
+      "arrival_heading_rad": 1.5708
     },
     "return_5": {
       "route_id": "return_5",
@@ -380,7 +400,7 @@
       "validation_status": "UNVALIDATED",
       "branch_color": "green",
       "heading_at_turns_rad": {},
-      "arrival_heading_rad": 3.14159
+      "arrival_heading_rad": 1.5708
     }
   },
   "connector_routes": {

@@ -86,9 +86,12 @@ Xem [báo cáo thử tốc độ](docs/navigation/speed_test_report.md).
 | Thông số | File | Giá trị |
 |---|---|---|
 | Trần tốc độ đi thẳng đã kiểm chứng + mặc định | `configs/navigation_speed_v2.json` (`maximum_verified_m_s`, `default_m_s`) | 0.22 m/s; nâng mức *đã kiểm chứng* cần file `evidence` audit đạt (`scripts/audit_factory_speed.py`) |
-| Trần người vận hành được chọn | `configs/navigation_speed_v2.json` (`operator_max_m_s`) | 1.0 m/s (giới hạn policy). Trên 0.22 m/s = **chưa kiểm chứng**, panel cảnh báo đỏ; góc rẽ / đoạn cuối vẫn 0.22 / 0.10 m/s |
+| Trần người vận hành được chọn | `configs/navigation_speed_v2.json` (`operator_max_m_s`) | 1.0 m/s (giới hạn policy). Trên 0.22 m/s = **chưa kiểm chứng**, panel cảnh báo đỏ; cung rẽ ≤ 0.45 m/s, góc gắt 0.3 m/s, đoạn cuối 0.10 m/s |
 | Tốc độ / tốc độ quay / dung sai từng route | `configs/patrol_routes.json` (`speed_limit_m_s`, `turn_speed_limit_rad_s`, `waypoint_tolerance_m`) | 0.22 m/s, 0.5 rad/s, 0.13 m |
-| Bộ điều khiển cục bộ | `configs/navigation.json` → `local` (`max_yaw_rate`, `turn_blend_m`, `min_turn_yaw_rate`, …) | 0.5 rad/s; xoay dần trong 0.6 m cuối trước góc; tối thiểu 0.15 rad/s khi còn lệch hướng |
+| Bộ điều khiển cục bộ | `configs/navigation.json` → `local` (`max_yaw_rate`, `turn_blend_m`, `min_turn_yaw_rate`, …) | 0.5 rad/s (tuyến cố định); xoay dần trong 0.6 m cuối trước góc; tối thiểu 0.15 rad/s khi còn lệch hướng |
+| Rẽ trên chuyến đi tự do | `configs/navigation.json` → `turning` | Góc được bo thành cung R 0.6 m (kiểm tra va chạm), đi liên tục ≤ 0.45 m/s; tốc độ xoay 0.9 rad/s; phanh trước góc theo v² = v_góc² + 2·0.35·d |
+| Đi bên phải hành lang | `configs/semantic_zones.json` → `corridor_lanes` | Đi thẳng sát tường bên tay phải theo chiều đi; khe thân–tường 10 cm (≤ 0.35 m/s), tăng theo tốc độ tới ~25 cm ở 1.0 m/s; vào/ra làn vuông góc (đoạn ngắn = bước ngang) |
+| Footprint robot | `configs/navigation_map_v2.json` → `footprint` | Thân 0.28 m (đo trên model G1: 0.28 đứng / 0.295 m khi đi) + lắc 0.04 + sai số vị trí 0.02 + biên 0.04 = 0.38 m |
 | Đổi tốc độ khi đang chạy | Panel MuJoCo: khung **Tốc độ di chuyển tự động** (thanh trượt + nút 0.22/0.40/0.60/0.80/1.00, bấm Áp dụng); Agent/Chat UI lệnh `set_speed` | 0.12 – 1.0 m/s |
 | Giới hạn lệnh của policy RL | `checkpoints/unitree_g1_mjlab_velocity_v0/deploy.yaml` | vx −0.5…1.0, vy ±0.5, yaw ±1.0 |
 | Khoảng dừng xin nhường đường | `configs/navigation.json` → `safety.human_yield_distance_m` | 1.5 m (tâm robot → người, đã cộng quãng phanh) |
@@ -121,7 +124,10 @@ Người đứng trên hành lang không làm lệnh bị từ chối: route đ�
 - Câu robot nói (chào, xin nhường, nhờ dời thùng, cảm ơn) là sự kiện `HUMAN_PASSING`, `HUMAN_BLOCKING`,
   `OBJECT_BLOCKING`, `THANKS_*`, `PATH_BLOCKED` trên Chat UI và dòng trạng thái panel (`agent/event_watcher.py` → `MESSAGES`).
 - Thử nghiệm: nút "Thêm/Bỏ người cản đường", "Thêm/Bỏ thùng hàng" trên panel và Chat UI.
-- Robot đứng sát tường (thân không chạm, vùng an toàn 0.67 m đã chạm): tự đi đoạn `ESCAPE` chậm ra chỗ thoáng.
+- Robot đứng sát tường (thân không chạm, vùng an toàn 0.38 m đã chạm): tự đi đoạn `ESCAPE` chậm ra chỗ thoáng.
+- Hành lang: đi thẳng theo làn bên phải (như luật giao thông), không đi chéo; gặp người/vật trên làn thì đi vòng hoặc xin nhường như trước, đi qua rồi tự quay lại làn phải (`navigation/corridor_lanes.py`).
+- Tới cửa phòng họp: robot bước ngang ra mép cửa bên phải + 50 cm (tính từ cửa dò được trên bản đồ, có kiểm tra tường/người/cửa phòng khác; không được thì sang mép trái, tay chào đổi bên; không có chỗ thì chào tại chỗ), xoay ngang rồi cúi chào (`controllers/arrival_greeting.py`). Ra lệnh mới trong lúc chào: robot dừng chào, đứng yên rồi thực hiện lệnh.
+- Lái tay (MANUAL): giữ tốc độ đặt (tới 1.0 m/s) nhưng tự phanh trước tường / vật / người theo quãng phanh.
   Thân robot cách tường dưới 10 cm thì từ chối: lái tay ra trước. Đang đi mà vùng an toàn chạm mép → tự lùi ra, tính lại đường.
 - Phòng có cửa hẹp hơn vùng an toàn 1.34 m của robot không vào/ra được (đúng theo safety).
 - `"planning_mode": "routes"` quay lại cách cũ: các chặng bắt buộc trong `configs/patrol_routes.json`

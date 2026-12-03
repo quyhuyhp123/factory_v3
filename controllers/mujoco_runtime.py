@@ -15,6 +15,7 @@ import mujoco
 import mujoco.viewer
 
 from agent.runtime_session import AgentSession
+from controllers.arrival_greeting import ArrivalGreeting
 from controllers.g1_mjlab_locomotion import G1MjlabLocomotion
 from controllers.mujoco_scene import SCENE_XML, build_office_scene
 from navigation.blocker_humans import IDLE_STATES, guidance_path, load_config as load_blocker_config, pick_pose
@@ -30,7 +31,7 @@ GLFW_KEY_DOWN = 264
 GLFW_KEY_UP = 265
 
 
-def _poll_windows_drive_keys():
+def _poll_windows_drive_keys(fwd=0.35, back=0.25, strafe=0.20, yaw=0.45):
     """Poll real-time key hold state on Windows when MuJoCo or Control Panel is focused."""
     if os.name != "nt":
         return None
@@ -53,19 +54,19 @@ def _poll_windows_drive_keys():
         vyaw = 0.0
         # Up (0x26) / W (0x57), Down (0x28) / S (0x53)
         if down(0x26) or down(0x57):
-            vx += 0.35
+            vx += fwd
         if down(0x28) or down(0x53):
-            vx -= 0.25
+            vx -= back
         # Left (0x25) / A (0x41), Right (0x27) / D (0x44)
         if down(0x25) or down(0x41):
-            vyaw += 0.45
+            vyaw += yaw
         if down(0x27) or down(0x44):
-            vyaw -= 0.45
+            vyaw -= yaw
         # Q (0x51), E (0x45)
         if down(0x51):
-            vy += 0.20
+            vy += strafe
         if down(0x45):
-            vy -= 0.20
+            vy -= strafe
         return (vx, vy, vyaw) if (vx or vy or vyaw) else None
     except Exception:
         return None
@@ -153,6 +154,18 @@ class MujocoArticulation:
         self.qvel_adr = np.array([model.jnt_dofadr[j] for j in self.joint_ids], dtype=np.int32)
         self._lower = np.array([model.jnt_range[j, 0] for j in self.joint_ids], dtype=np.float32)
         self._upper = np.array([model.jnt_range[j, 1] for j in self.joint_ids], dtype=np.float32)
+        self._gesture_mask = None
+
+    def set_gesture_mask(self, mask):
+        """Optional {dof_idx: spec} observation mask to keep RL leg policy calm during upper-body gestures.
+
+        Supported spec tuples:
+          - ("blend", default_val, weight): blend qpos toward default_val and attenuate qvel by (1 - weight)
+          - ("shift", delta_pos, vel_weight): shift qpos by delta_pos while optionally keeping qvel unmasked
+            so the RL policy actively stabilizes and damps a shifted equilibrium (e.g. polite waist bow)
+          - legacy (default_val, weight): treated as ("blend", default_val, weight)
+        """
+        self._gesture_mask = mask
 
     def get_dof_limits(self):
         return self._lower.copy(), self._upper.copy()
@@ -175,10 +188,26 @@ class MujocoArticulation:
         return lin_world, ang_world
 
     def get_dof_positions(self):
-        return np.asarray(self.data.qpos[self.qpos_adr], dtype=np.float64).copy()
+        pos = np.asarray(self.data.qpos[self.qpos_adr], dtype=np.float64).copy()
+        if self._gesture_mask:
+            for idx, spec in self._gesture_mask.items():
+                if len(spec) == 3 and spec[0] == "shift":
+                    pos[idx] = pos[idx] + spec[1]
+                else:
+                    default_val, w = (spec[1], spec[2]) if len(spec) == 3 else spec
+                    pos[idx] = pos[idx] * (1.0 - w) + default_val * w
+        return pos
 
     def get_dof_velocities(self):
-        return np.asarray(self.data.qvel[self.qvel_adr], dtype=np.float64).copy()
+        vel = np.asarray(self.data.qvel[self.qvel_adr], dtype=np.float64).copy()
+        if self._gesture_mask:
+            for idx, spec in self._gesture_mask.items():
+                if len(spec) == 3 and spec[0] == "shift":
+                    w = spec[2]
+                else:
+                    w = spec[2] if len(spec) == 3 else spec[1]
+                vel[idx] = vel[idx] * (1.0 - w)
+        return vel
 
 
 class MujocoObstacleDetector:
@@ -497,6 +526,7 @@ class MujocoRuntime:
         self.reset_robot()
 
         self.patrol = MultiRouteController(self)
+        self.greeting = ArrivalGreeting(self)
         self.agent_session = AgentSession(self.patrol, bridge_host, bridge_port) if agent_bridge else None
         if self.agent_session:
             self.agent_session.publish()
@@ -627,6 +657,8 @@ class MujocoRuntime:
         self.last_state = self.policy.feedback.read_feedback()
         if hasattr(self, "patrol") and self.patrol is not None:
             self.patrol.on_robot_reset()
+        if hasattr(self, "greeting") and self.greeting is not None:
+            self.greeting.cancel()
 
     def _check_fall(self, state):
         z = state["base_position_m"][2]
@@ -637,27 +669,41 @@ class MujocoRuntime:
         """Queue a callable(runtime) to run safely on the simulation thread."""
         self.ui_actions.put(fn)
 
+    def manual_speeds(self):
+        """Return (fwd, back, strafe, yaw) scaled to the user's current speed setting and clamped to policy limits."""
+        v = float(self.patrol.config["local"]["max_speed_m_s"])
+        fwd = min(float(self.policy.command_high[0]), max(0.12, v))
+        back = min(abs(float(self.policy.command_low[0])), max(0.12, v * 0.7))
+        strafe = min(float(self.policy.command_high[1]), max(0.12, v * 0.6))
+        yaw = min(float(self.policy.command_high[2]), max(0.45, v * 0.85))
+        return fwd, back, strafe, yaw
+
     def handle_key(self, key_name: str):
         """Handle manual driving & shortcut keys from either GLFW viewer or Tkinter panel."""
         k = key_name.upper()
-        drive_map = {
-            "W": (0.35, 0.0, 0.0),
-            "UP": (0.35, 0.0, 0.0),
-            "S": (-0.25, 0.0, 0.0),
-            "DOWN": (-0.25, 0.0, 0.0),
-            "A": (0.0, 0.0, 0.45),
-            "LEFT": (0.0, 0.0, 0.45),
-            "D": (0.0, 0.0, -0.45),
-            "RIGHT": (0.0, 0.0, -0.45),
-            "Q": (0.0, 0.20, 0.0),
-            "E": (0.0, -0.20, 0.0),
+        drive_dirs = {
+            "W": (1, 0, 0),
+            "UP": (1, 0, 0),
+            "S": (-1, 0, 0),
+            "DOWN": (-1, 0, 0),
+            "A": (0, 0, 1),
+            "LEFT": (0, 0, 1),
+            "D": (0, 0, -1),
+            "RIGHT": (0, 0, -1),
+            "Q": (0, 1, 0),
+            "E": (0, -1, 0),
         }
-        if k in drive_map:
-            vx, vy, vyaw = drive_map[k]
+        if k in drive_dirs:
+            dx, dy, dyaw = drive_dirs[k]
             def _drive(rt):
                 if rt.patrol.mode != "MANUAL":
                     rt.patrol.stop("Manual key override")
                     rt.patrol.selector.select("MANUAL")
+                rt.greeting.cancel()
+                fwd, back, strafe, yaw = rt.manual_speeds()
+                vx = fwd if dx > 0 else (-back if dx < 0 else 0.0)
+                vy = strafe * dy
+                vyaw = yaw * dyaw
                 rt.keys.pulse(vx, vy, vyaw, f"Key {k}")
                 rt.status_message = f"MANUAL ({k}): vx={vx:+.2f}, vy={vy:+.2f}, yaw={vyaw:+.2f}"
             self.post_action(_drive)
@@ -683,6 +729,7 @@ class MujocoRuntime:
             def _stop(rt):
                 rt.keys.stop("Key X stop")
                 rt.patrol.stop("Key X stop")
+                rt.greeting.cancel()
                 rt.status_message = "STOPPED (X)"
             self.post_action(_stop)
         elif k == "R":
@@ -731,22 +778,40 @@ class MujocoRuntime:
     def step_once(self):
         self._drain_ui_actions()
         # Real-time Windows key polling (prevents GLFW from swallowing Arrow/WASD holds)
-        live_key = _poll_windows_drive_keys() if not self._headless else None
+        live_key = _poll_windows_drive_keys(*self.manual_speeds()) if not self._headless else None
         if live_key is not None:
             if self.patrol.mode != "MANUAL":
                 self.patrol.stop("Manual key override")
                 self.patrol.selector.select("MANUAL")
+            self.greeting.cancel()
             self.keys.pulse(*live_key, "Live keyboard")
         running = self.timeline.is_playing()
         self.patrol.before_tick(running)
         if self.agent_session:
             self.agent_session.before()
         if running:
-            cmd = self.patrol.command(self.control_dt) if self.patrol.mode == "AUTO PATROL" else self.keys.current()
+            if self.patrol.mode == "AUTO PATROL":
+                cmd = self.patrol.command(self.control_dt)
+            else:
+                cmd = self.keys.current()
+                guard = getattr(self.patrol, "manual_guard", None)
+                if guard is not None:
+                    cmd, braked = guard(list(cmd))
+                    if braked and not getattr(self, "_manual_braked", False):
+                        self.status_message = "MANUAL: tự phanh — phía trước có tường / vật cản / người"
+                    self._manual_braked = braked
+            self.greeting.observe_navigation()
+            greet_cmd, greet_weight = self.greeting.step(self.control_dt)
+            if greet_cmd is not None:
+                cmd = greet_cmd
             if self.fault:
                 cmd = [0.0, 0.0, 0.0]
             t0 = time.perf_counter()
+            self.greeting.update_policy_mask(self.articulation, self.policy.default, greet_weight)
             self.policy.step(cmd)
+            self.articulation.set_gesture_mask(None)
+            if greet_weight > 0.0 and not self.fault:
+                self.greeting.apply_upper_body_targets(self.articulation, self.data, greet_weight)
             self.last_inference_ms = (time.perf_counter() - t0) * 1000.0
             for _ in range(self.decimation):
                 mujoco.mj_step(self.model, self.data)
@@ -855,10 +920,11 @@ class MujocoRuntime:
                     show_left_ui=False,
                     show_right_ui=False,
                 ) as viewer:
-                    viewer.cam.lookat[:] = [16.5, 8.2, 0.9]
-                    viewer.cam.distance = 4.2
-                    viewer.cam.elevation = -22.0
-                    viewer.cam.azimuth = 145.0
+                    sx, sy, _ = self.factory_cfg["robot_spawn"]["position_from_marker_m"]
+                    viewer.cam.lookat[:] = [sx + 0.8, sy + 0.5, 0.9]
+                    viewer.cam.distance = 4.6
+                    viewer.cam.elevation = -24.0
+                    viewer.cam.azimuth = 35.0
                     while viewer.is_running() and not self._stop_event.is_set():
                         t0 = time.perf_counter()
                         self.step_once()

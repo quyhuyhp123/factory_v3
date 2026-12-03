@@ -26,10 +26,12 @@ def box_distance(p,bounds):
 
 class LaneMap:
     def __init__(self,config,obstacles=(),floor=None,free_space=None):
-        # free_space (navigation.free_space.FreeSpace): scanned free floor. A
-        # pose is allowed inside a verified lane OR where the scan shows the
-        # whole footprint clear of walls/furniture, so a robot off the
-        # corridors can still walk back; obstacles/forbidden zones still apply.
+        # free_space (navigation.free_space.FreeSpace): scanned free floor.
+        # With a scan, the scan is authoritative: a pose is allowed only where
+        # the whole footprint is clear of scanned walls/furniture (hand-drawn
+        # lanes were drawn for a larger footprint and may overlap walls).
+        # Without a scan, the verified lanes decide. Obstacles/forbidden zones
+        # always apply.
         self.config=config; self.obstacles=list(obstacles); self.floor=floor; self.free_space=free_space
         self.radius=sum(float(config['footprint'][k]) for k in ['body_radius_m','step_sway_m','pose_error_m','margin_m'])
         self.lanes=[p['polygon'] for p in config['allowed_lanes']]
@@ -52,8 +54,9 @@ class LaneMap:
     def safe(self,p,extra=0):
         r=self.radius+extra
         if not all(math.isfinite(v) for v in p): return False
-        if not any(inside(p,poly) and edge_distance(p,poly)>=r for poly in self.lanes):
-            if self.free_space is None or not self.free_space.clear(p,r): return False
+        if self.free_space is not None:
+            if not self.free_space.clear(p,r): return False
+        elif not any(inside(p,poly) and edge_distance(p,poly)>=r for poly in self.lanes): return False
         if self.floor and any(p[i]-r<self.floor[0][i] or p[i]+r>self.floor[1][i] for i in [0,1]): return False
         if any(inside(p,poly) or edge_distance(p,poly)<=r for poly in self.forbidden): return False
         return not any(box_distance(p,o['bounds'])<=r for o in self.obstacles)

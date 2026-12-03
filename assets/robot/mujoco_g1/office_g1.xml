@@ -56,7 +56,7 @@
     <texture name="skybox" type="skybox" builtin="gradient" rgb1="0.78 0.86 0.94" rgb2="0.93 0.95 0.98" width="256" height="256" />
   </asset>
   <worldbody>
-    <body name="pelvis" pos="17.400 8.200 0.800" childclass="g1" quat="0.000000 0 0 1.000000">
+    <body name="pelvis" pos="10.600 1.400 0.800" childclass="g1" quat="1.000000 0 0 0.000000">
       <light pos="0 0 2" mode="trackcom" />
       <camera name="tracking" pos="1.734 -1.135 .35" xyaxes="0.552 0.834 -0.000 -0.170 0.112 0.979" mode="trackcom" />
       <inertial pos="0 0 -0.07605" quat="1 0 -0.000399148 0" mass="3.813" diaginertia="0.010549 0.0093089 0.0079184" />
@@ -739,15 +739,6 @@
     <geom name="lectern_base_481" type="box" pos="-5.6400 22.1200 0.0500" size="0.4400 0.3250 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
     <geom name="lectern_body_482" type="box" pos="-5.6400 22.1200 0.5500" size="0.3400 0.2150 0.5000" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
     <geom name="lectern_top_483" type="box" pos="-5.6400 22.1200 1.0900" size="0.4700 0.3150 0.0350" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 -0.00000 -0.06495 0.99789" />
-    <site name="node_ENTRY" pos="17.400 8.200 0.025" size="0.10" rgba="0.10 0.50 0.90 0.55" />
-    <site name="node_LOBBY" pos="17.400 8.830 0.025" size="0.10" rgba="0.10 0.50 0.90 0.55" />
-    <site name="node_RIGHT_LANE" pos="14.520 8.830 0.025" size="0.10" rgba="0.10 0.50 0.90 0.55" />
-    <site name="node_NORTH" pos="14.520 26.180 0.025" size="0.10" rgba="0.10 0.50 0.90 0.55" />
-    <site name="node_DOOR_1" pos="16.520 26.180 0.025" size="0.10" rgba="0.10 0.50 0.90 0.55" />
-    <site name="node_DOOR_2" pos="11.360 26.180 0.025" size="0.10" rgba="0.10 0.50 0.90 0.55" />
-    <site name="node_DOOR_3" pos="6.200 26.180 0.025" size="0.10" rgba="0.10 0.50 0.90 0.55" />
-    <site name="node_DOOR_4" pos="1.040 26.180 0.025" size="0.10" rgba="0.10 0.50 0.90 0.55" />
-    <site name="node_DOOR_5" pos="0.860 26.000 0.025" size="0.10" rgba="0.10 0.50 0.90 0.55" />
     <body name="blocker_human_0" mocap="true" pos="0 0 -10">
       <geom name="bh_0_leg_l" type="capsule" fromto="0 0.09 0.06 0 0.09 0.82" size="0.065" rgba="0.16 0.17 0.20 1" contype="0" conaffinity="0" group="1" />
       <geom name="bh_0_leg_r" type="capsule" fromto="0 -0.09 0.06 0 -0.09 0.82" size="0.065" rgba="0.16 0.17 0.20 1" contype="0" conaffinity="0" group="1" />

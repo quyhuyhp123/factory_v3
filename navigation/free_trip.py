@@ -9,15 +9,30 @@ part of the allowed area, but the path is whatever the planner finds shortest
   3. static map only (perceived obstacles ignored)             -> the robot walks
      up to the blocker and the behaviour layer asks for help
 A tight start spot first gets a short ESCAPE leg (see free_space.RelaxedMap).
+The planner's polyline is then reshaped (navigation.corridor_lanes): keep-right
+straight lanes in the corridors, and corners rounded into arcs walked without
+stopping. Every reshaped segment is re-checked with the exact footprint.
 """
+import json
 import math
 from itertools import pairwise
+from pathlib import Path
 
+from navigation.corridor_lanes import lanes_for,round_corners
 from navigation.free_space import LiveLeg,planner_for,RelaxedMap
 from navigation.global_planner import NoValidPath
 from navigation.lane_map import LaneMap
 
 FREE='FREE'
+_TURNING=None
+
+
+def turning_config():
+    global _TURNING
+    if _TURNING is None:
+        cfg=Path(__file__).resolve().parents[1]/'configs/navigation.json'
+        _TURNING=json.loads(cfg.read_text(encoding='utf-8-sig')).get('turning',{}) if cfg.exists() else {}
+    return _TURNING
 
 
 def inflate(lane_map,extra):
@@ -34,7 +49,7 @@ def inflate(lane_map,extra):
 def path_length(path): return sum(math.dist(a,b) for a,b in pairwise(path))
 
 
-def plan_free_trip(grid,position,goal,goal_yaw=None,label='GOAL',extra=None,fixed=None,live=None,allow_fixed=True):
+def plan_free_trip(grid,position,goal,goal_yaw=None,label='GOAL',extra=None,fixed=None,live=None,allow_fixed=True,speed=None):
     """grid/fixed: OccupancyGrid-like (.map) with / without perceived obstacles.
     live: callable returning the controller's current grid, so edge safety
     checks always use the newest obstacle map. Returns the plan dict used by
@@ -72,10 +87,20 @@ def plan_free_trip(grid,position,goal,goal_yaw=None,label='GOAL',extra=None,fixe
         if math.dist(p,clean[-1])>=.05: clean.append(p)
     if math.dist(path[-1],clean[-1])<.05 and len(clean)>1: clean[-1]=path[-1]
     else: clean.append(path[-1])
+    meta=[{} for _ in clean[1:]]
+    check=planner_for(maps[used]).exact_segment
+    lanes=lanes_for(lane)
+    if lanes is not None: clean,meta=lanes.for_speed(speed).apply(clean,check)
+    turning=turning_config()
+    if turning: clean,meta=round_corners(clean,meta,check,turning)
+    groups=[]                                   # consecutive arc segments -> one curved edge
     for i,(a,b) in enumerate(pairwise(clean)):
-        last=i==len(clean)-2
-        edges.append({'id':f'FREE_{i+1}','start_node':names[-1],'end_node':label if last else f'W{i+1}','path':[a,b],
-                      'grid':LiveLeg(live),'goal':tuple(b)})
+        if groups and meta[i].get('arc') and groups[-1][1].get('arc')==meta[i].get('arc') and groups[-1][2]: groups[-1][0].append(b)
+        else: groups.append([[a,b],dict(meta[i]),bool(meta[i].get('arc'))])
+    for i,(path_i,meta_i,_) in enumerate(groups):
+        last=i==len(groups)-1; a,b=path_i[0],path_i[-1]
+        edges.append({'id':f'FREE_{i+1}','start_node':names[-1],'end_node':label if last else f'W{i+1}','path':[tuple(q) for q in path_i],
+                      'grid':LiveLeg(live),'goal':tuple(b),**{k:v for k,v in meta_i.items() if v is not None}})
         refs.append((FREE,(a,b))); points.append(b); names.append(label if last else f'W{i+1}')
     full=[position]+[p for e in edges for p in e['path'][1:]]
     return dict(free=True,edges=edges,waypoints=names,points=points,refs=refs,path=full,length_m=path_length(full),

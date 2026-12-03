@@ -60,16 +60,16 @@ def office_nav(position, state='IDLE', plan=None):
 
 class GuidancePathTests(unittest.TestCase):
     def test_idle_at_elevator_uses_selected_patrol(self):
-        nav = office_nav((17.4, 8.2))
+        nav = office_nav((16.9, 7.2))   # ENTRY (elevator)
         path, label = bh.guidance_path(nav)
         nodes = nav.route_manager.data['nodes']
         self.assertEqual(path, [tuple(nodes[n]) for n in ['ENTRY', 'LOBBY', 'RIGHT_LANE', 'NORTH', 'DOOR_3']])
         self.assertIn('room_3', label)
 
     def test_idle_at_door_uses_way_back(self):
-        nav = office_nav((6.2, 26.18), state='ARRIVED', plan={'path': [(17.4, 8.2), (6.2, 26.18)]})
+        nav = office_nav((6.2, 26.18), state='ARRIVED', plan={'path': [(16.9, 7.2), (6.2, 26.18)]})
         path, label = bh.guidance_path(nav)
-        self.assertEqual(path[-1], (17.4, 8.2))
+        self.assertEqual(path[-1], tuple(nav.route_manager.data['nodes']['ENTRY']))
         self.assertIn('elevator', label)
 
     def test_moving_uses_current_plan(self):
@@ -116,7 +116,7 @@ class BodyTests(unittest.TestCase):
 
 class SpawnTests(unittest.TestCase):
     def test_spawn_alternates_styles_limits_and_clears(self):
-        nav = office_nav((17.4, 8.2))
+        nav = office_nav((16.9, 7.2))
         stage = MagicMock()
         people = bh.BlockerHumans(stage, nav, rng=random.Random(3))
         with patch.object(bh, 'build_person') as build:
@@ -127,7 +127,7 @@ class SpawnTests(unittest.TestCase):
         self.assertTrue(all(i['robot_idle'] for i in infos))
         spots = [i['position'] for i in infos]
         for a in range(3):
-            self.assertGreaterEqual(math.dist(spots[a], (17.4, 8.2)), 2.)
+            self.assertGreaterEqual(math.dist(spots[a], (16.9, 7.2)), 2.)
             for b in range(a):
                 self.assertGreaterEqual(math.dist(spots[a], spots[b]), 1.5)
         self.assertEqual(build.call_args_list[0].args[1], bh.ROOT_PRIM+'/Human_01')

@@ -86,7 +86,7 @@ class SemanticNavigationTests(unittest.TestCase):
         self.assertTrue(any(12<x<14 and 2.5<y<3.6 for x,y in path))           # goes through the doorway
         self.assertTrue(all(lm.safe(p) for p in path[1:]))
         self.assertGreater(planner_for(lm).cost_to(planner_for(lm).flood((16.,1.5)),plan['points'][1]),8.)
-        tight=self.graph.plan_path_to_target((16.,.6),'ENTRY',grid)           # body clear, footprint not
+        tight=self.graph.plan_path_to_target((16.,.38),'ENTRY',grid)          # body clear, footprint not
         self.assertEqual(tight['waypoints'][:3],['CURRENT','CLEAR','JOIN']); self.assertTrue(tight['edges'][0]['relaxed'])
         with self.assertRaises(ValueError): self.graph.plan_path_to_target((16.,.3),'ENTRY',grid)  # touching the wall
 
@@ -199,7 +199,7 @@ class SemanticNavigationTests(unittest.TestCase):
             c.return_to_elevator()
             self.assertEqual(c.destination,'Thang_May')
             self.assertEqual(c.route_plan['waypoints'],[f'DOOR_{n}','NORTH','RIGHT_LANE','LOBBY','ENTRY'])
-            self.walk(c,3.14159)
+            self.walk(c,1.5708)   # elevator arrival faces +Y (toward the restrooms opposite)
             self.assertEqual(c.scheduler.state,'ARRIVED')
             self.assertLess(math.dist(c.state['base_position_m'][:2],self.graph.nodes['ENTRY']),.01)
 
@@ -215,7 +215,7 @@ class SemanticNavigationTests(unittest.TestCase):
         c.state['base_position_m'][:2]=self.graph.nodes['DOOR_4']
         c.runtime.last_state=c.state
         c.return_to_elevator()
-        self.walk(c,3.14159)
+        self.walk(c,1.5708)
         self.assertEqual(c.scheduler.state,'ARRIVED')
         c.route_mode=c.alternate_first='room_1'
         c.select_route('room_2')

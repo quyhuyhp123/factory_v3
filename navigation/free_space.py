@@ -129,10 +129,11 @@ def _polygon_masks(xs,ys,polygon):
 def safe_mask(lane_map,xs,ys,extra=0.):
     """Vectorised LaneMap.safe for many points (same rules, same margins)."""
     r=lane_map.radius+extra
-    ok=np.zeros(xs.shape,dtype=bool)
-    for poly in lane_map.lanes:
-        inside,edge=_polygon_masks(xs,ys,poly); ok|=inside&(edge>=r)
-    if lane_map.free_space is not None: ok|=lane_map.free_space.clear_mask(xs,ys,r)
+    if lane_map.free_space is not None: ok=lane_map.free_space.clear_mask(xs,ys,r)  # scan is authoritative
+    else:
+        ok=np.zeros(xs.shape,dtype=bool)
+        for poly in lane_map.lanes:
+            inside,edge=_polygon_masks(xs,ys,poly); ok|=inside&(edge>=r)
     if lane_map.floor:
         lo,hi=lane_map.floor
         ok&=(xs-r>=lo[0])&(xs+r<=hi[0])&(ys-r>=lo[1])&(ys+r<=hi[1])

@@ -50,6 +50,10 @@ class MultiRouteController(PatrolController):
         # Free planning: any pose -> any goal over the scanned map (no fixed
         # route). 'routes' keeps the old mandatory corridor legs.
         self.free_planning=self.config.get('planning_mode','free')=='free' and self.free_space is not None
+        from navigation.semantic_zones import SemanticZoneMap
+        self.zone_map=SemanticZoneMap(self.free_space,self.grid.map.radius) if self.free_space is not None else None
+        self.destination_placement=None
+        self.destination_display_name=None
         pcfg=ROOT/'configs/perception.json'
         perception=json.loads(pcfg.read_text(encoding='utf8')) if pcfg.exists() else {}
         self.behavior_cfg=perception.get('behavior',{})
@@ -64,21 +68,44 @@ class MultiRouteController(PatrolController):
             from navigation.blocker_humans import BlockerHumans
             self.blockers=BlockerHumans(runtime.stage,self)  # test people on the path (panel / bridge buttons)
 
-    def navigate_to_location(self, location_id: str) -> None:
+    def resolve_semantic_goal(self, location_id: str, placement=None, position=None):
+        """Resolve a location_id + optional placement ('outside_door'|'inside'|'corridor') via SemanticZoneMap."""
+        if self.zone_map is not None and location_id in self.zone_map.zones:
+            pos = tuple(position) if position is not None else pose(self.runtime.last_state)[:2]
+            res = self.zone_map.resolve_goal(location_id, placement, pos)
+            return res["position"], res["arrival_heading_rad"], res["display_name"], res["placement"]
+        locations = getattr(self, "location_registry", None) or Locations(ROOT / "configs/semantic_locations.json", self.route_manager.data["nodes"])
+        row = locations.resolve(location_id)
+        goal, yaw = self.goal_for_node(row["target_node"])
+        return goal, yaw, row.get("display_name", row["location_id"]), placement or "outside_door"
+
+    def navigate_to_location(self, location_id: str, placement=None) -> None:
         """Start a verified one-way trip by name, using patrol motion control."""
         locations=getattr(self,'location_registry',None) or Locations(ROOT/'configs/semantic_locations.json', self.route_manager.data['nodes'])
         row=locations.resolve(location_id)
         provider=getattr(self,'availability_provider',locations.availability)
         if not provider(row): raise ValueError('Location unavailable')
-        logging.info('[SEMANTIC_NAV] Requested %s resolved to %s',location_id,row['location_id'])
+        logging.info('[SEMANTIC_NAV] Requested %s (placement=%s) resolved to %s',location_id,placement,row['location_id'])
         if self.runtime.fault: raise ValueError('Runtime fault latched')
+        greeting=getattr(self.runtime,'greeting',None)
+        moving=math.hypot(*self.runtime.last_state['base_linear_velocity_world_m_s'][:2])>.12
+        if self.scheduler.state in ('IDLE','STOPPED','ARRIVED') and ((getattr(greeting,'active',False) is True) or moving):
+            # Arrival greeting (side-step / bow) still running, or the robot is
+            # still stepping: end it, let the robot settle, then start the trip.
+            if greeting is not None: greeting.cancel()
+            self.deferred_request=(row['location_id'],placement)
+            self.reason=f'Settling before trip to {row["location_id"]}'; return
         if self.active_route and not self.destination and self.scheduler.state in ('MOVING_SEGMENT','MOVING_TO_EXIT','APPROACHING_TURN','TURNING'):
-            self.pending_destination=row['location_id']
+            self.pending_destination=row['location_id']; self.pending_placement=placement
             self.selector.stop()
             self.scheduler.transition('SEMANTIC_HANDOVER',self.now,'Settling before semantic request')
             return
         if self.scheduler.state=='SEMANTIC_HANDOVER': raise ValueError('Handover already pending')
-        self._activate_target(row['target_node'],row['location_id'])
+        if self.free_planning and self.zone_map is not None and row['location_id'] in self.zone_map.zones:
+            goal,goal_yaw,disp,mode=self.resolve_semantic_goal(row['location_id'],placement)
+            self._activate_target(row['target_node'],row['location_id'],goal=goal,goal_yaw=goal_yaw,placement=mode,display_name=disp)
+        else:
+            self._activate_target(row['target_node'],row['location_id'])
 
     def set_speed(self,speed):
         """Operator speed (panel / agent): 0.12 .. operator ceiling (1.0 m/s)."""
@@ -104,9 +131,10 @@ class MultiRouteController(PatrolController):
         return {'human':c.get('human_pass_clearance_m',.75),'object':c.get('object_pass_clearance_m',.2)}
 
     def plan_goal(self,position,goal,goal_yaw,label,allow_fixed=True,grid=None):
-        return plan_free_trip(grid or self.grid,position,goal,goal_yaw,label,self.pass_extra(),self.fixed_grid(),lambda: self.grid,allow_fixed)
+        return plan_free_trip(grid or self.grid,position,goal,goal_yaw,label,self.pass_extra(),self.fixed_grid(),lambda: self.grid,allow_fixed,
+                              speed=self.config['local']['max_speed_m_s'])
 
-    def _activate_target(self,target,label,restoring=False,prepared=None,goal=None,goal_yaw=None):
+    def _activate_target(self,target,label,restoring=False,prepared=None,goal=None,goal_yaw=None,placement=None,display_name=None):
         if self.scheduler.state in ('FAULT','PAUSED','WAITING_FOR_CLEAR_PATH','REPLANNING') or self.runtime.fault:
             raise ValueError('Navigation inhibited: '+self.scheduler.state)
         if self.runtime.keys.stop_generation!=self.last_stop_generation or not self.runtime.timeline.is_playing():
@@ -143,8 +171,11 @@ class MultiRouteController(PatrolController):
         self.selector.stop()
         self.selector.select('AUTO PATROL')
         self.destination=label
+        self.destination_placement=placement
+        self.destination_display_name=display_name
         self.yielding_to=None; self.behavior={'state':None}; self.greeted={}; self.detour_tried={}
         self.avoid_mode='NOMINAL'; self.evade_cooldown=-1.; self.stuck_replans=0; self.human_near_since=None; self.said={}
+        self.detour_target=None; self.last_arrival_route=None
         self.restoring=restoring
         self.active_route=None
         self.return_only=False
@@ -218,7 +249,7 @@ class MultiRouteController(PatrolController):
             self.route_plan=plan
         self.destination=None; self.saved_patrol=None; self.restoring=False; self.selector.select('AUTO PATROL'); self.scheduler.start(self.now)
         self.active_route=None; self.edge=None; self.return_only=False; self.blocked_since=None; self.yielding_to=None
-        self.route_complete_history=[]; self.cycle_durations=[]
+        self.route_complete_history=[]; self.cycle_durations=[]; self.last_arrival_route=None
         self.last_stop_generation=self.runtime.keys.stop_generation
     def begin_cycle(self,state):
         if math.dist(pose(state)[:2],self.route_manager.data['nodes']['ENTRY'])>.2:
@@ -236,8 +267,21 @@ class MultiRouteController(PatrolController):
         if not holding: self.position_recovery=False
         self.edge=edge
         self.scheduler.goal=self.edge['end_node']
-        dense=[self.edge['path'][0]]
-        for a,b in zip(self.edge['path'],self.edge['path'][1:]):
+        route_path=list(self.edge['path'])
+        edges=self.route_plan['edges'] if self.route_plan.get('free') else []
+        nxt=edges[self.segment_index+1] if self.segment_index+1<len(edges) else None
+        if (nxt is not None and self.edge.get('hold_heading') is None and nxt.get('hold_heading') is None and len(route_path)>=2
+                and abs(wrap(heading(route_path[-2],route_path[-1])-heading(nxt['path'][0],nxt['path'][1])))<.35):
+            # Smooth joint (straight -> arc -> straight): let the follower see
+            # past the end of this leg; the leg still ends at its goal.
+            tail=[]; left=1.
+            for a,b in zip(nxt['path'],nxt['path'][1:]):
+                seg=math.dist(a,b)
+                if seg>=left: tail.append((a[0]+(b[0]-a[0])*left/seg,a[1]+(b[1]-a[1])*left/seg)); break
+                tail.append(tuple(b)); left-=seg
+            route_path+=tail
+        dense=[route_path[0]]
+        for a,b in zip(route_path,route_path[1:]):
             count=max(1,math.ceil(math.dist(a,b)/.2))
             dense.extend([(a[0]+(b[0]-a[0])*j/count,a[1]+(b[1]-a[1])*j/count) for j in range(1,count+1)])
         self.local.reset(dense); self.path=self.route_plan['path']; self.movement_started=self.now
@@ -279,6 +323,7 @@ class MultiRouteController(PatrolController):
         else:
             self.route_complete_history.append({'route_id':self.active_route,'completed_at':self.now,'ordered_segments':[e['id'] for e in self.route_plan['edges']]})
             self.cycle_durations.append(self.now-self.cycle_start); self.scheduler.transition('STOPPED',self.now,'Arrived at meeting room')
+            self.last_arrival_route=self.active_route
         self.reason='Destination reached'; self.edge=None; self.active_route=None; self.route_plan=None; self.path=[]; return True
     def command(self,dt):
         if self.scheduler.state=='SEMANTIC_HANDOVER' and self.runtime.keys.stop_generation!=self.last_stop_generation:
@@ -301,7 +346,8 @@ class MultiRouteController(PatrolController):
         if math.hypot(*velocity)<.03: velocity=[0.,0.]
         self.refresh_obstacles(); self.scheduler.update(self.now)
         self.recover_edge_contact(state,p[:2])
-        early,reason=self.safety.check(state,[0,0,0],self.monitor_grid(p[:2]),self.detector.obstacles,self.sim_time-self.detector.timestamp,velocity)
+        early,reason=self.safety.check(state,[0,0,0],self.monitor_grid(p[:2]),self.detector.obstacles,self.sim_time-self.detector.timestamp,velocity,
+                                       path=self.followed_path(p))
         if early=='FAULT': self.fail(reason)
         status=self.scheduler.state
         evade=self.evade_step(p,status) if early!='FAULT' else None
@@ -321,9 +367,17 @@ class MultiRouteController(PatrolController):
             if early:
                 self.stop(reason)
             elif math.hypot(*state['base_linear_velocity_world_m_s'][:2])<=.12:
-                label=self.pending_destination
+                label=self.pending_destination; placement=getattr(self,'pending_placement',None)
                 self.stop('Settled for semantic request')
-                try: self.navigate_to_location(label)
+                try: self.navigate_to_location(label,placement=placement)
+                except ValueError as exc: self.stop(str(exc))
+            return self.record(state,self.selector.stop())
+        deferred=getattr(self,'deferred_request',None)
+        if deferred and status in ('IDLE','STOPPED','ARRIVED'):
+            greeting=getattr(self.runtime,'greeting',None)
+            if not (getattr(greeting,'active',False) is True) and math.hypot(*state['base_linear_velocity_world_m_s'][:2])<=.12:
+                self.deferred_request=None
+                try: self.navigate_to_location(*deferred)
                 except ValueError as exc: self.stop(str(exc))
             return self.record(state,self.selector.stop())
         if status in ('IDLE','WAITING_START','CYCLE_COMPLETE','PAUSED','STOPPED','FAULT','ARRIVED'): return self.record(state,self.selector.stop())
@@ -336,7 +390,10 @@ class MultiRouteController(PatrolController):
                 if self.route_plan and self.route_plan.get('free'):
                     # Re-plan the whole trip from here with what the sensors see now:
                     # a way around may have opened, or the blocker may be gone.
-                    self.replan_free(state)
+                    # A failed re-plan (e.g. body pressed against a wall) keeps
+                    # waiting; it must never escape as an exception (sim thread).
+                    try: self.replan_free(state)
+                    except ValueError as exc: self.wait(str(exc)); return self.record(state,self.selector.stop())
                 # Preserve the original per-leg deadline during obstacle retries.
                 elif self.edge is None: self.begin_cycle(state)
                 else:
@@ -345,27 +402,68 @@ class MultiRouteController(PatrolController):
             self.wait(str(exc)); return self.record(state,self.selector.stop())
         if self.behavior_step(state,p[:2],velocity):
             return self.record(state,self.selector.stop())
+        if self.rejoin_lane_after_detour(state,p): return self.record(state,self.selector.stop())
         rid=self.route_plan['refs'][self.segment_index][0] if self.destination else self.active_route
         route=self.route_manager.route(rid)
         nodes=self.route_plan['waypoints']; i=self.segment_index; goal=self.edge['goal']
         # Semantic plans carry coordinates (REJOIN start/join are not graph nodes).
         points=self.route_plan.get('points') or [self.route_manager.data['nodes'][n] for n in nodes]
         final=i==len(nodes)-2; corner=not final and is_corner(points[i],goal,points[i+2])
+        edges=self.route_plan['edges']; nxt=edges[i+1] if i+1<len(edges) else None
+        if self.route_plan.get('free') and nxt is not None and not final:
+            # Curved legs: compare the tangent at the end of this leg with the
+            # start of the next one (an arc's chord is not its direction).
+            ep=self.edge['path']; npth=nxt['path']
+            corner=abs(wrap(heading(npth[0],npth[1])-heading(ep[-2],ep[-1])))>.5
+        hold=self.edge.get('hold_heading')
+        # A side-step keeps the lane heading: no turn at either end of it.
+        if corner and (hold is not None or (nxt is not None and nxt.get('hold_heading') is not None)): corner=False
         distance=math.dist(p[:2],goal)
+        turning=self.config.get('turning',{}) if rid=='FREE' else {}
         requested=min(self.config['local']['max_speed_m_s'],route['speed_limit_m_s'])
+        if self.edge.get('speed_cap'): requested=min(requested,self.edge['speed_cap'])          # arc: yaw-rate x radius
+        if hold is not None: requested=min(requested,turning.get('sidestep_speed_m_s',.25))
         self.local.config=dict(self.config['local'])
         self.local.config['max_speed_m_s']=requested
-        # Look further ahead when walking faster (the follower's speed is ~0.7 x lookahead).
-        self.local.config['lookahead_m']=max(getattr(self,'base_lookahead',self.local.config.get('lookahead_m',.3)),1.5*requested)
-        if requested>.22 and (corner or final) and distance<1.2:
-            self.local.config['max_speed_m_s']=min(requested,.22)
-        self.local.config['max_yaw_rate']=route['turn_speed_limit_rad_s']; self.local.config['position_tolerance_m']=route['waypoint_tolerance_m']
-        if not final and not corner and distance<route['waypoint_tolerance_m']:
+        corner_speed=turning.get('corner_speed_m_s',.22)
+        if rid=='FREE':
+            # Brake in time for what comes next: v^2 = v_next^2 + 2 a d (a = 0.35
+            # m/s^2, gentle for the biped), reaching v_next 0.3 m before the joint.
+            nxt_cap=None
+            if corner or final: nxt_cap=corner_speed
+            if nxt is not None:
+                c=nxt.get('speed_cap') or (turning.get('sidestep_speed_m_s',.25) if nxt.get('hold_heading') is not None else None)
+                if c: nxt_cap=c if nxt_cap is None else min(nxt_cap,c)
+            if nxt_cap is not None:
+                self.local.config['max_speed_m_s']=min(requested,math.sqrt(nxt_cap**2+2*.35*max(0.,distance-.3)))
+        elif requested>corner_speed and (corner or final) and distance<1.2:
+            self.local.config['max_speed_m_s']=min(requested,corner_speed)
+        # Look further ahead when walking faster (the follower's speed is ~0.7 x
+        # lookahead) - using the speed actually allowed here, so a fast robot
+        # does not cut the corner it is braking for.
+        self.local.config['lookahead_m']=max(getattr(self,'base_lookahead',self.local.config.get('lookahead_m',.3)),1.5*self.local.config['max_speed_m_s'])
+        self.local.config['max_yaw_rate']=turning.get('yaw_rate_rad_s',route['turn_speed_limit_rad_s']); self.local.config['position_tolerance_m']=route['waypoint_tolerance_m']
+        self.local.config['hold_heading']=hold
+        if self.edge.get('arc'):
+            # Look ahead along the arc only so far that the target stays within
+            # ~20 degrees of the heading (no stop-and-turn on the curve).
+            self.local.config['lookahead_m']=max(.4,.75*self.edge['arc'])
+        passed=False
+        if not final and not corner and self.route_plan.get('free') and distance<.6:
+            # Smooth joint: the leg is done once the robot is level with its end
+            # (it may legitimately start into the next curve a little inside it).
+            ep=self.edge['path']; a,b=ep[-2],ep[-1]; L=math.dist(a,b)
+            if L>1e-6: passed=((p[0]-b[0])*(b[0]-a[0])+(p[1]-b[1])*(b[1]-a[1]))/L>=-.05
+        if not final and not corner and (distance<route['waypoint_tolerance_m'] or passed):
             self.finish_edge(state); return self.command(dt)
         final_yaw=self.route_plan.get('goal_yaw') if self.route_plan.get('free') else (self.arrival_yaw(route,nodes[-1]) if final else None)
         target_yaw=heading(goal,points[i+2]) if corner else (final_yaw if final else None)
+        if corner and self.route_plan.get('free') and nxt is not None: target_yaw=heading(nxt['path'][0],nxt['path'][1])
         if corner: target_yaw=route.get('heading_at_turns_rad',{}).get(nodes[i+1],target_yaw)
         desired,arrived,self.last_distance=self.local.command(state,[*goal,target_yaw],dt)
+        if (corner and rid=='FREE' and not arrived and self.local.position_reached and target_yaw is not None
+                and abs(wrap(target_yaw-p[2]))<self.local.config['heading_tolerance_rad']):
+            arrived=True   # sharp corner: turned and in place -> carry on without the settle pause
         if self.local.position_reached:
             if distance>route['waypoint_tolerance_m']: self.position_recovery=True
             if distance<route['waypoint_tolerance_m']*.65: self.position_recovery=False
@@ -411,7 +509,8 @@ class MultiRouteController(PatrolController):
             return self.record(state,self.selector.stop())
         desired=self.apply_avoidance(p,velocity,desired,goal)
         command=self.selector.auto(desired,dt,preserve_linear_direction=True)
-        safety,reason=self.safety.check(state,command,self.edge['grid'],self.detector.obstacles,self.sim_time-self.detector.timestamp,velocity)
+        safety,reason=self.safety.check(state,command,self.edge['grid'],self.detector.obstacles,self.sim_time-self.detector.timestamp,velocity,
+                                        path=self.followed_path(p))
         if safety:
             if safety=='FAULT': self.fail(reason)
             else: self.wait(reason)
@@ -514,6 +613,26 @@ class MultiRouteController(PatrolController):
         self.route_plan=plan; self.segment_index=0; self.edge=None; self.path=plan['path']
         if plan['edges']: self.begin_edge(state,plan['edges'][0])
         self.movement_started=started
+    def followed_path(self,p):
+        """Remaining planned path from the robot, when the robot is really on
+        it (free trip, no side-stepping/evading, within 10 cm of the leg);
+        None = predict along a straight line."""
+        if not (self.edge and self.route_plan and self.route_plan.get('free')) or getattr(self,'avoid_mode','NOMINAL')!='NOMINAL': return None
+        if self.edge.get('relaxed') or self.scheduler.state not in ('MOVING_SEGMENT','MOVING_TO_EXIT','APPROACHING_TURN','TURNING'): return None
+        rest=self.remaining_path(p[:2])
+        # Nearest point on the current leg; the robot is predicted to keep its
+        # present sideways offset from the path (the whole path is shifted by it).
+        best=None
+        for k,(a,b) in enumerate(zip(rest,rest[1:])):
+            dx,dy=b[0]-a[0],b[1]-a[1]; l2=dx*dx+dy*dy
+            t=max(0.,min(1.,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2)) if l2 else 0.
+            foot=(a[0]+t*dx,a[1]+t*dy); d=math.dist(p[:2],foot)
+            if best is None or d<best[0]-1e-9: best=(d,k,foot)
+            if k>=len(self.edge['path'])-2: break
+        d,k,foot=best
+        if d>.25: return None
+        ox,oy=p[0]-foot[0],p[1]-foot[1]
+        return [(p[0],p[1])]+[(q[0]+ox,q[1]+oy) for q in rest[k+1:]]
     def remaining_path(self,position):
         path=list(self.edge['path']) if self.edge else []
         for edge in self.route_plan['edges'][self.segment_index+1:]: path+=edge['path'][1:]
@@ -524,7 +643,8 @@ class MultiRouteController(PatrolController):
         meta={k:(round(v,2) if isinstance(v,float) else v) for k,v in meta.items()}
         if getattr(self,'notices',None) is None: self.notices=deque(maxlen=50)
         # Do not repeat the same sentence every second while a situation flickers.
-        cooldown={'HUMAN_BLOCKING':15.,'OBJECT_BLOCKING':15.,'THANKS_HUMAN':10.,'THANKS_OBJECT':10.,'PATH_BLOCKED':30.,'BYPASS_STARTED':10.}.get(kind,0.)
+        # HUMAN_PASSING: the tracker may give a person a new id after an occlusion.
+        cooldown={'HUMAN_BLOCKING':15.,'OBJECT_BLOCKING':15.,'THANKS_HUMAN':10.,'THANKS_OBJECT':10.,'PATH_BLOCKED':30.,'BYPASS_STARTED':10.,'HUMAN_PASSING':12.}.get(kind,0.)
         said=getattr(self,'said',None)
         if said is None: said=self.said={}
         if cooldown and self.sim_time-said.get(kind,-1e9)<cooldown: return
@@ -605,7 +725,25 @@ class MultiRouteController(PatrolController):
         if obstacle_in_path(position,new['path'],self.detector.obstacles,self.grid.map.radius+.05,cfg.get('lookahead_m',4.5)): return False
         remaining=path_length([tuple(position)]+[tuple(q) for q in path[1:]])
         if new['length_m']>min(remaining*cfg.get('max_detour_ratio',1.8),remaining+cfg.get('max_detour_extra_m',8.)): return False
+        blocker=obstacle_in_path(position,path,self.detector.obstacles,self.grid.map.radius+.05,cfg.get('lookahead_m',4.5))
+        if blocker: self.detour_target=blocker[0].get('id')
         self.adopt_plan(state,new); return True
+    def rejoin_lane_after_detour(self,state,p):
+        """After walking round a person/object (the detour plan avoids the
+        keep-right lane near it), plan again once it is behind the robot so the
+        rest of the trip is back on the right-hand lane."""
+        target=getattr(self,'detour_target',None)
+        if target is None or not (self.route_plan and self.route_plan.get('free')): return False
+        o=next((o for o in self.detector.obstacles if o.get('id')==target),None)
+        if o is not None:
+            c=[(o['bounds'][0][k]+o['bounds'][1][k])/2 for k in (0,1)]
+            ahead=(c[0]-p[0])*math.cos(p[2])+(c[1]-p[1])*math.sin(p[2])
+            if ahead>-.5 or box_distance(p[:2],o['bounds'])<1.5: return False
+        self.detour_target=None
+        try: self.replan_free(state)
+        except (NoValidPath,ValueError): return False
+        self.reason='Passed the blocker: back to the right-hand lane'
+        return False
     def perception_summary(self):
         x,y,yaw=pose(self.runtime.last_state); rows=[]
         for o in self.detector.obstacles:
@@ -685,7 +823,46 @@ class MultiRouteController(PatrolController):
         self.scheduler=RouteScheduler(settings['schedule']); self.event_index=0
         self.route_mode=settings['route_mode']; self.alternate_first=settings['alternate_first']
         self.reason='Route defaults restored; validate before START'
+    def stop(self,reason='STOP PATROL'):
+        self.deferred_request=None
+        super().stop(reason)
+    def manual_guard(self,cmd):
+        """MANUAL driving keeps the operator's speed but brakes automatically:
+        the translation is scaled so the robot can stop before a wall, an
+        object, or a person (+social margin) in its direction of travel.
+        Turning on the spot is never limited. Returns (command, blocked)."""
+        v=math.hypot(cmd[0],cmd[1])
+        if v<1e-3 or getattr(getattr(self,'grid',None),'map',None) is None: return cmd,False
+        x,y,yaw=pose(self.runtime.last_state)
+        dx=(math.cos(yaw)*cmd[0]-math.sin(yaw)*cmd[1])/v; dy=(math.sin(yaw)*cmd[0]+math.cos(yaw)*cmd[1])/v
+        base=self.grid.map; extra=self.config['safety'].get('human_extra_m',.3)
+        humans=[o for o in base.obstacles if o.get('kind')=='human']
+        def clear(q,margin=0.):
+            if not base.safe(q,margin): return False
+            return all(box_distance(q,o['bounds'])>base.radius+extra for o in humans)
+        def room(q):
+            fs=base.free_space; c=fs.clearance(q) if fs is not None else 9.
+            for o in base.obstacles: c=min(c,box_distance(q,o['bounds'])-(extra if o.get('kind')=='human' else 0.))
+            return c
+        if not clear((x,y)):
+            # Already close (e.g. parked next to a wall): only moves that open up room.
+            ok=room((x+dx*.1,y+dy*.1))>room((x,y))+.01
+            return ([cmd[0]*min(1.,.2/v),cmd[1]*min(1.,.2/v),cmd[2]] if ok else [0.,0.,cmd[2]]),not ok
+        reach=self.safety.stop_distance(v)+.15
+        s=.05; free=None
+        while s<=reach+1e-9:
+            if not clear((x+dx*s,y+dy*s)): free=s; break
+            s+=.05
+        if free is None: return cmd,False
+        lo,hi=0.,v
+        for _ in range(12):
+            mid=(lo+hi)/2
+            if self.safety.stop_distance(mid)+.15<=free: lo=mid
+            else: hi=mid
+        if lo<.1: return [0.,0.,cmd[2]],True
+        return [cmd[0]*lo/v,cmd[1]*lo/v,cmd[2]],True
     def on_robot_reset(self):
+        self.deferred_request=None; self.detour_target=None
         self.pending_destination=None; self.destination=None; self.saved_patrol=None; self.restoring=False
         self.edge=None; self.active_route=None; self.route_plan=None; self.path=[]; self.segment_index=0
         self.return_only=False; self.blocked_since=None; self.position_recovery=False; self.local.reset([]); self.velocity_history.clear(); self.yielding_to=None

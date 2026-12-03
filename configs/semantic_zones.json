@@ -1,0 +1,242 @@
+{
+  "version": 1,
+  "description": "Semantic zone map matching the Blender V10 office floorplan. Doorways are auto-detected from FreeSpace along each room's boundary with Hanh_Lang (no manual door waypoints needed).",
+  "corridor_id": "Hanh_Lang",
+  "outside_door_offset_m": 0.85,
+  "inside_target_depth_m": 1.8,
+  "zones": [
+    {
+      "zone_id": "Hanh_Lang",
+      "display_name": "Hành lang",
+      "kind": "corridor",
+      "rects": [
+        [
+          9.8,
+          0.0,
+          18.04,
+          7.24
+        ],
+        [
+          9.8,
+          7.24,
+          19.04,
+          9.72
+        ],
+        [
+          9.8,
+          9.72,
+          15.4,
+          24.76
+        ],
+        [
+          0.0,
+          24.76,
+          20.6,
+          27.04
+        ]
+      ]
+    },
+    {
+      "zone_id": "Phong_Hop_1",
+      "display_name": "Phòng họp 1",
+      "kind": "room",
+      "default_placement": "outside_door",
+      "greet_on_arrival": true,
+      "rects": [
+        [
+          15.48,
+          27.04,
+          20.6,
+          30.44
+        ]
+      ]
+    },
+    {
+      "zone_id": "Phong_Hop_2",
+      "display_name": "Phòng họp 2",
+      "kind": "room",
+      "default_placement": "outside_door",
+      "greet_on_arrival": true,
+      "rects": [
+        [
+          10.32,
+          27.04,
+          15.48,
+          30.44
+        ]
+      ]
+    },
+    {
+      "zone_id": "Phong_Hop_3",
+      "display_name": "Phòng họp 3",
+      "kind": "room",
+      "default_placement": "outside_door",
+      "greet_on_arrival": true,
+      "rects": [
+        [
+          5.16,
+          27.04,
+          10.32,
+          30.44
+        ]
+      ]
+    },
+    {
+      "zone_id": "Phong_Hop_4",
+      "display_name": "Phòng họp 4",
+      "kind": "room",
+      "default_placement": "outside_door",
+      "greet_on_arrival": true,
+      "rects": [
+        [
+          0.0,
+          27.04,
+          5.16,
+          30.44
+        ]
+      ]
+    },
+    {
+      "zone_id": "Phong_Hop_5",
+      "display_name": "Phòng họp 5",
+      "kind": "room",
+      "default_placement": "outside_door",
+      "greet_on_arrival": true,
+      "rects": [
+        [
+          -11.32,
+          18.64,
+          0.0,
+          30.44
+        ]
+      ]
+    },
+    {
+      "zone_id": "Phong_Debug",
+      "display_name": "Phòng Debug",
+      "kind": "room",
+      "default_placement": "outside_door",
+      "greet_on_arrival": false,
+      "rects": [
+        [
+          -1.08,
+          0.0,
+          9.8,
+          6.28
+        ]
+      ]
+    },
+    {
+      "zone_id": "Khu_Lam_Viec",
+      "display_name": "Khu Làm việc",
+      "kind": "room",
+      "default_placement": "outside_door",
+      "greet_on_arrival": false,
+      "rects": [
+        [
+          -11.32,
+          6.28,
+          9.8,
+          18.64
+        ]
+      ]
+    },
+    {
+      "zone_id": "Khu_Vuc_Cafe",
+      "display_name": "Khu vực Cafe",
+      "kind": "room",
+      "default_placement": "inside",
+      "greet_on_arrival": false,
+      "rects": [
+        [
+          15.4,
+          14.92,
+          20.6,
+          21.28
+        ]
+      ]
+    },
+    {
+      "zone_id": "Phong_Phu",
+      "display_name": "Phòng trống",
+      "kind": "room",
+      "default_placement": "outside_door",
+      "greet_on_arrival": false,
+      "rects": [
+        [
+          0.0,
+          18.64,
+          9.8,
+          24.76
+        ]
+      ]
+    },
+    {
+      "zone_id": "Thang_May",
+      "display_name": "Thang máy",
+      "kind": "point",
+      "default_placement": "outside_door",
+      "greet_on_arrival": false,
+      "point": [
+        16.9,
+        7.2
+      ],
+      "arrival_heading_rad": 1.5708
+    },
+    {
+      "zone_id": "Sanh_Chinh",
+      "display_name": "Sảnh chính",
+      "kind": "point",
+      "default_placement": "outside_door",
+      "greet_on_arrival": false,
+      "point": [
+        17.4,
+        8.83
+      ],
+      "arrival_heading_rad": 3.14159
+    }
+  ],
+  "corridor_lanes": {
+    "enabled": true,
+    "wall_gap_m": 0.1,
+    "min_run_m": 1.5,
+    "max_extra_ratio": 2.0,
+    "max_extra_m": 4.0,
+    "segments": [
+      {
+        "name": "Hanh lang chinh (Bac-Nam)",
+        "rect": [
+          9.8,
+          9.72,
+          15.4,
+          24.76
+        ],
+        "axis": "y"
+      },
+      {
+        "name": "Hanh lang Bac (Dong-Tay)",
+        "rect": [
+          0.0,
+          24.76,
+          20.6,
+          27.04
+        ],
+        "axis": "x"
+      },
+      {
+        "name": "Sanh thang may (Dong-Tay)",
+        "rect": [
+          9.8,
+          7.24,
+          19.04,
+          9.72
+        ],
+        "axis": "x"
+      }
+    ],
+    "note": "Inside these corridor segments the robot walks straight along the RIGHT-hand lane for its travel direction (like traffic): lane centre = body_radius + step_sway + pose_error + wall_gap_m from the right wall, i.e. the body keeps >= wall_gap_m from the wall even while swaying. It joins/leaves the lane perpendicularly (short moves are side-steps), and diagonal moves anywhere in the Hanh_Lang zone become L-shaped. If the right lane is blocked (person/object) or would more than double a short trip, the normal shortest path is used for that stretch. Above gap_speed_m_s the gap grows by gap_per_speed_s x (speed - gap_speed_m_s), at most gap_extra_max_m (about 0.25 m at 1.0 m/s), because a faster gait sways more and needs room to brake.",
+    "gap_speed_m_s": 0.35,
+    "gap_per_speed_s": 0.25,
+    "gap_extra_max_m": 0.15
+  }
+}

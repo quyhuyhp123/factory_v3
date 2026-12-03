@@ -21,7 +21,7 @@ MESSAGES = {
     "THANKS_OBJECT": "Cảm ơn đã dời vật cản giúp tôi, tôi đi tiếp đây ạ!",
     "BYPASS_STARTED": "Tôi sẽ đổi hướng để tránh vật cản.",
     "BYPASS_DONE": "Tôi đã đi qua vật cản và sẽ tiếp tục di chuyển.",
-    "ARRIVED": "Tôi đã đến {target} rồi ạ!",
+    "ARRIVED": "Chúng ta đã đến {target}.",
     "PATH_BLOCKED": "Đường phía trước đang bị chặn, tôi chưa thể tiếp tục di chuyển.",
     "SAFETY_FAULT": "Tôi đã dừng vì vấn đề an toàn: {reason}.",
 }

@@ -403,13 +403,7 @@ def build_office_scene(output_path: Path = SCENE_XML) -> Path:
     # Build the 1-to-1 Blender V10 office architecture & furniture
     _OfficeV10Builder(worldbody).build()
 
-    # Subtle route waypoint dots
-    for nname, nxy in routes["nodes"].items():
-        ET.SubElement(
-            worldbody, "site", name=f"node_{nname}",
-            pos=f"{nxy[0]:.3f} {nxy[1]:.3f} 0.025",
-            size="0.10", rgba="0.10 0.50 0.90 0.55",
-        )
+    # Waypoint blue dots hidden (doorways are auto-discovered from SemanticZoneMap + FreeSpace)
 
     for i in range(int(blocker_cfg.get("max_people", 3))):
         _add_blocker_human(worldbody, i, blocker_cfg.get("uniform", {}))

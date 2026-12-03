@@ -31,15 +31,17 @@ class LocalPlanner:
         # small overshoot cannot repeatedly request a 180-degree turn.
         if self.travel_heading is None or final>max(.3,tolerance+.10):
             self.travel_heading=heading
-        desired_heading=(goal[2] if goal[2] is not None else yaw) if self.position_reached else self.travel_heading
+        hold=c.get('hold_heading')
+        desired_heading=(goal[2] if goal[2] is not None else yaw) if self.position_reached else (self.travel_heading if hold is None else hold)
         blend=c.get('turn_blend_m',0.)
         if not self.position_reached and goal[2] is not None and blend>0 and final<blend:
             # Rotate toward the next heading while still walking into the corner
             # (holonomic: the translation below stays aimed at the waypoint), so
             # the robot arrives already facing the next leg instead of stopping
             # for a full turn in place, where the gait drifts most.
-            delta=wrap(goal[2]-self.travel_heading)
-            if abs(delta)<=1.75: desired_heading=wrap(self.travel_heading+delta*(1-final/blend))
+            base=self.travel_heading if hold is None else hold
+            delta=wrap(goal[2]-base)
+            if abs(delta)<=1.75: desired_heading=wrap(base+delta*(1-final/blend))
         err=wrap(desired_heading-yaw)
         yaw_rate=max(-c['max_yaw_rate'],min(c['max_yaw_rate'],1.2*err))
         # The policy barely turns below ~0.1 rad/s, so a pure P-term crawls
@@ -63,8 +65,11 @@ class LocalPlanner:
             vx=math.cos(yaw)*dx+math.sin(yaw)*dy; vy=-math.sin(yaw)*dx+math.cos(yaw)*dy
             length=math.hypot(vx,vy)
             speed=min(c['max_speed_m_s'],max(.12,.7*length))
-            if final<.5: speed=min(speed,.10)
-            vx,vy=max(0.,vx/length*speed),vy/length*speed
+            # Final approach is slow for a precise stop; a side-step below
+            # ~0.15 m/s barely moves the gait sideways.
+            if final<.5: speed=min(speed,.10 if hold is None else .15)
+            # Side-step (hold_heading): sideways toward the target, facing the lane.
+            vx,vy=(max(0.,vx/length*speed) if hold is None else vx/length*speed),vy/length*speed
             if self.turning or vx==0:
                 # Turning in place steps the gait and drifts several cm/s; hold
                 # the spot where the turn began instead of drifting into a wall.

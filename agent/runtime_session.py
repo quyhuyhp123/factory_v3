@@ -97,6 +97,8 @@ class AgentSession:
             self.result(item,'CANCELLED','Superseded by stop'); return
         self.result(item,'EXECUTING')
         if kind=='stop':
+            if getattr(self,'deferred',None) is not None:
+                self.result(self.deferred,'CANCELLED','Stop'); self.deferred=None
             n.runtime.keys.clear('Agent stop')
             n.stop('Agent stop')
             self.cancel('Stop')
@@ -104,10 +106,20 @@ class AgentSession:
             self.allowed(item)
             draining=getattr(self,'draining',None)
             if self.active or self.pending or (draining and not draining.done()): raise ValueError('Motion busy')
+            greeting=getattr(n.runtime,'greeting',None)
+            moving=math.hypot(*n.runtime.last_state['base_linear_velocity_world_m_s'][:2])>.12
+            if (getattr(greeting,'active',False) is True) or moving:
+                if getattr(self,'deferred',None) is not None and self.deferred is not item: raise ValueError('Motion busy')
+                if greeting is not None: greeting.cancel()
+                self.deferred=item   # run as soon as the robot stands still
+                return
             target=(self.registry.resolve(p['location_id'])['target_node'] if kind=='navigate_to'
                     else p['route_id'] if kind=='start_patrol' else None)
             plan_kind,label=kind,p.get('location_id')
             goal=goal_yaw=None
+            placement_mode=p.get('placement')
+            display_override=None
+            pos=tuple(n.runtime.last_state['base_position_m'][:2])
             if getattr(n,'free_planning',False) and not (kind=='start_patrol' and n.route_mode=='alternate'):
                 # Free planning: from wherever the robot is, straight to the goal pose.
                 if kind=='navigate_to_point':
@@ -116,7 +128,10 @@ class AgentSession:
                     if kind=='start_patrol':
                         if p['route_id'] not in n.route_manager.data['routes']: raise ValueError('Unknown route')
                         target=n.route_manager.data['routes'][p['route_id']]['exit_node']; label=n.location_for_node(target)
-                    goal,goal_yaw=n.goal_for_node(target)
+                    if hasattr(n,'resolve_semantic_goal') and label:
+                        goal,goal_yaw,display_override,placement_mode=n.resolve_semantic_goal(label,placement_mode,pos)
+                    else:
+                        goal,goal_yaw=n.goal_for_node(target)
                 plan_kind='free'
             elif kind=='navigate_to_point': raise ValueError('Point goals need free planning (scanned map)')
             if plan_kind!='free' and kind=='start_patrol' and math.dist(n.runtime.last_state['base_position_m'][:2],n.route_manager.data['nodes']['ENTRY'])>.2:
@@ -132,12 +147,12 @@ class AgentSession:
                 n.stop('Preparing agent route')
                 n.selector.select('AUTO PATROL')
             grid=n.grid
-            pos=tuple(n.runtime.last_state['base_position_m'][:2])
             if plan_kind=='free':
-                future=self.pool.submit(plan_free_trip,grid,pos,goal,goal_yaw,label,n.pass_extra(),n.fixed_grid(),lambda: n.grid)
+                future=self.pool.submit(plan_free_trip,grid,pos,goal,goal_yaw,label,n.pass_extra(),n.fixed_grid(),lambda: n.grid,
+                                        speed=n.config['local']['max_speed_m_s'])
             else:
                 future=self.pool.submit(prepare,n.route_manager,grid,pos,plan_kind,target,n.fixed_grid() if hasattr(n,'fixed_grid') else None)
-            self.pending=(item,future,grid,target,n.runtime.keys.stop_generation,n.scheduler.state,n.route_manager,plan_kind,label,goal,goal_yaw)
+            self.pending=(item,future,grid,target,n.runtime.keys.stop_generation,n.scheduler.state,n.route_manager,plan_kind,label,goal,goal_yaw,placement_mode,display_override)
             return
         elif kind=='update_room_status':
             row=self.registry.resolve(p['location_id'])
@@ -151,6 +166,15 @@ class AgentSession:
             else: n.config['local']['max_speed_m_s']=p['speed']
         elif kind=='toggle_avoidance':
             raise ValueError('Runtime has mandatory collision checks and no optional avoidance switch')
+        elif kind=='bow_greet':
+            greeting=getattr(n.runtime,'greeting',None)
+            if greeting is None: raise ValueError('Hành động cúi chào hiện chỉ hỗ trợ trong mô phỏng MuJoCo')
+            if n.runtime.fault or n.scheduler.state=='FAULT': raise ValueError('Robot đang có lỗi an toàn')
+            if n.scheduler.state not in ('IDLE','STOPPED','ARRIVED') or math.hypot(*n.runtime.last_state['base_linear_velocity_world_m_s'][:2])>.15:
+                raise ValueError('Hãy dừng robot đứng yên trước khi cúi chào')
+            greeting.bow_greet()
+            self.result(item,'COMPLETED','Robot đang cúi chào khách.')
+            return
         elif kind in ('spawn_box','clear_boxes'):
             boxes=getattr(n,'boxes',None)
             if boxes is None: raise ValueError('Thùng hàng chỉ có trong mô phỏng MuJoCo')
@@ -175,6 +199,16 @@ class AgentSession:
 
     def before(self):
         """Bounded non-waiting dispatch before the next control cycle."""
+        deferred=getattr(self,'deferred',None)
+        if deferred is not None and not self.pending:
+            n=self.nav; greeting=getattr(n.runtime,'greeting',None)
+            if deferred[3]!=self.bridge.epoch:
+                self.deferred=None; self.result(deferred,'CANCELLED','Superseded by stop')
+            elif not (getattr(greeting,'active',False) is True) and math.hypot(*n.runtime.last_state['base_linear_velocity_world_m_s'][:2])<=.12:
+                self.deferred=None
+                try: self.dispatch(deferred)
+                except ValueError as exc: self.result(deferred,'REJECTED',str(exc))
+                except Exception as exc: self.result(deferred,'FAILED',str(exc))
         for _ in range(self.budget):
             item=self.bridge.next_command()
             if not item: break
@@ -183,7 +217,7 @@ class AgentSession:
             except Exception as exc: self.result(item,'FAILED',str(exc))
             if item[1]=='stop': return
         if not self.pending: return
-        item,future,grid,target,stop_generation,start_state,manager,plan_kind,label,goal,goal_yaw=self.pending
+        item,future,grid,target,stop_generation,start_state,manager,plan_kind,label,goal,goal_yaw,placement_mode,display_override=self.pending
         n=self.nav
         if n.mode!='AUTO PATROL' or n.runtime.keys.stop_generation!=stop_generation or n.scheduler.state!=start_state or manager is not n.route_manager or item[3]!=self.bridge.epoch:
             self.cancel('Control state changed'); return
@@ -194,7 +228,7 @@ class AgentSession:
             plan=future.result()
             if grid is not n.grid: raise ValueError('Map changed')
             if plan_kind=='free':
-                n._activate_target(target,label,prepared=(grid,plan),goal=goal,goal_yaw=goal_yaw)
+                n._activate_target(target,label,prepared=(grid,plan),goal=goal,goal_yaw=goal_yaw,placement=placement_mode,display_name=display_override)
             elif plan_kind=='navigate_to':
                 n._activate_target(target,label,prepared=(grid,plan))
             else:
@@ -220,7 +254,9 @@ class AgentSession:
         snap=dict(position=vector(state['base_position_m']),orientation=vector(state['base_orientation_wxyz']),
                   linear_velocity=vector(state['base_linear_velocity_world_m_s']),angular_velocity=vector(state['base_angular_velocity_world_rad_s']),
                   navigation_state=phase,navigation_mode='SEMANTIC' if location and n.mode!='MANUAL' else n.mode,
-                  current_route=n.active_route,current_waypoint=n.scheduler.goal,location_id=location,display_name=room.get('display_name'),
+                  current_route=n.active_route,current_waypoint=n.scheduler.goal,location_id=location,
+                  display_name=getattr(n,'destination_display_name',None) or room.get('display_name'),
+                  current_zone=n.zone_map.locate(state['base_position_m'][:2]) if getattr(n,'zone_map',None) else None,
                   avoidance_state='UNAVAILABLE',safety_state='FAULT' if fault else phase if phase=='WAITING_FOR_CLEAR_PATH' else 'MONITORING',
                   emergency_stop=fault,reason=reason,sim_timestamp=n.sim_time,snapshot_timestamp=time.time(),snapshot_monotonic=time.monotonic(),
                   human_in_path=(phase=='WAITING_FOR_CLEAR_PATH' and (bool(getattr(n,'yielding_to',None)) or (('Human near' in reason or 'Predicted crossing' in reason) and human_blocks_leg(n,state['base_position_m'])))),patrol_arrived=arrived,

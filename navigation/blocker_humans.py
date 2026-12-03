@@ -101,9 +101,17 @@ def guidance_path(nav):
     if math.dist(here, nodes['ENTRY']) < .5:
         rid = nav.selected_route()
         return [tuple(nodes[n]) for n in manager.route(rid)['ordered_nodes']], 'route '+rid
-    graph = DirectedRouteGraph(manager)
-    names = graph.find_shortest_path(graph.find_nearest_node(here), 'ENTRY')
-    return [here]+[tuple(nodes[n]) for n in names], 'way back to the elevator'
+    from navigation.global_planner import NoValidPath
+    try:
+        graph = DirectedRouteGraph(manager)
+        names = graph.find_shortest_path(graph.find_nearest_node(here), 'ENTRY')
+        return [here]+[tuple(nodes[n]) for n in names], 'way back to the elevator'
+    except NoValidPath:
+        if not hasattr(nav, 'plan_goal'): raise
+        # Off the route graph (e.g. at a room / zone node): the free trip back.
+        goal, yaw = nav.goal_for_node('ENTRY')
+        plan = nav.plan_goal(here, goal, yaw, 'Thang_May')
+        return [tuple(p) for p in plan['path']], 'way back to the elevator'
 
 
 # --------------------------------------------------------------- body layout

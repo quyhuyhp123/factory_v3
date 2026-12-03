@@ -5,13 +5,13 @@
   "robot_spawn": {
     "marker_prefix": "Robot_Entry_Spawn",
     "position_override_m": null,
-    "heading_deg": 180,
+    "heading_deg": 0,
     "position_from_marker_m": [
-      17.4,
-      8.2,
+      10.6,
+      1.4,
       0
     ],
-    "clearance_radius_m": 0.67,
+    "clearance_radius_m": 0.32,
     "units": "meters; heading degrees about +Z; robot forward +X"
   },
   "physics_dt": 0.005,
