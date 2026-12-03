@@ -1,0 +1,75 @@
+{
+  "note": "Navigation obstacle source. 'perception' = simulated MID-360 lidar + D435i RGB-D camera with a detector, fused by perception/obstacle_tracker.py; people and boxes are only known once the sensors observe them. 'ground_truth' = read test people straight from the simulator (old behaviour, evaluation only).",
+  "navigation_source": "perception",
+  "update_hz": 5,
+  "lidar": {
+    "note": "Livox MID-360 stand-in on the head: 360 deg azimuth, gravity-levelled rings (the real unit is mounted upside down on the G1 head, so it mostly looks down). Robot links (geom groups 2-3) are invisible.",
+    "mount_offset_m": [0.0, 0.0, 0.55],
+    "azimuth_step_deg": 1.0,
+    "elevations_deg": [-45, -38, -31, -25, -20, -16, -12, -9, -6, -3, 0, 4],
+    "range_m": [0.1, 40.0],
+    "noise_m": 0.01,
+    "visible_groups": [0, 1]
+  },
+  "camera": {
+    "note": "D435i stand-in on head_camera. detector 'segmentation' = ideal YOLO from MuJoCo's segmentation image (same view/occlusion, perfect labels); 'yolo' = the trained ONNX model (does not recognise the primitive sim people).",
+    "width": 424,
+    "height": 240,
+    "detector": "segmentation",
+    "labels": {"bh_": "person", "ob_": "box"},
+    "min_pixels": 40,
+    "max_range_m": 8.0,
+    "depth_range_m": [0.1, 10.0],
+    "visible_groups": [0, 1],
+    "yolo_provider": "cpu"
+  },
+  "costmap": {
+    "note": "Overrides of configs/local_costmap.json for navigation. The 360-degree lidar re-marks a present obstacle every update, so memory only has to bridge short occlusions; a removed box or a person who stepped away is forgotten within seconds.",
+    "occupied_memory_s": 3.0,
+    "human_memory_s": 2.0
+  },
+  "tracker": {
+    "height_band_m": [0.08, 1.9],
+    "static_margin_m": 0.15,
+    "cluster_cell_m": 0.1,
+    "merge_cells": 2,
+    "min_points": 1,
+    "surface_pad_m": 0.12,
+    "label_radius_m": 0.8,
+    "camera_only_half_m": {"person": 0.25, "box": 0.3},
+    "min_size_m": {"person": 0.55, "box": 0.6, "unknown": 0.3},
+    "associate_m": 0.8,
+    "memory_s": 1.0,
+    "quantize_m": 0.05,
+    "moving_speed_m_s": 0.25,
+    "velocity_window_s": 1.0,
+    "min_walk_m": 0.25
+  },
+  "local_avoidance": {
+    "note": "Reactive sampling avoidance (docs/perception/dynamic_avoidance.md) under the global planner: nominal path command checked over horizon_s + braking sweep against static map, costmap occupancy and moving people at their predicted positions; else slower / sideways candidates; else yield in place. Safety Supervisor keeps the final say.",
+    "enabled": true,
+    "activation_range_m": 4.0,
+    "horizon_s": 2.0,
+    "horizon_m": 1.5,
+    "step_s": 0.2,
+    "speed_scales": [0.6, 0.3],
+    "creep_m_s": 0.15,
+    "lateral_m_s": [0.12, 0.22],
+    "lateral_speed_scales": [0.8, 0.4, 0.0],
+    "min_clearance_m": 0.0,
+    "min_progress_m": 0.05,
+    "clearance_weight": 0.15,
+    "human_extra_m": 0.3
+  },
+  "behavior": {
+    "note": "Decisions on a person/object in the planned path. Detour if one exists within max_detour_* (passing a person with human_pass_clearance_m extra room and greeting them); otherwise stop (person: safety.human_yield_distance_m, object: object_stop_distance_m) and ask. Waiting re-checks every retry_seconds; after give_up_seconds the trip stops (not FAULT) with PATH_BLOCKED.",
+    "lookahead_m": 4.5,
+    "human_pass_clearance_m": 0.75,
+    "object_pass_clearance_m": 0.2,
+    "object_stop_distance_m": 1.2,
+    "max_detour_extra_m": 8.0,
+    "max_detour_ratio": 1.8,
+    "retry_seconds": 1.0,
+    "give_up_seconds": 180.0
+  }
+}

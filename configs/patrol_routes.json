@@ -7,8 +7,8 @@
   "reference_image": "output/floorplan_v10.png",
   "nodes": {
     "ENTRY": [
-      17.4,
-      8.2
+      16.9,
+      7.2
     ],
     "LOBBY": [
       17.4,
@@ -41,6 +41,26 @@
     "DOOR_5": [
       0.86,
       26.0
+    ],
+    "DEBUG": [
+      6.7,
+      4.6
+    ],
+    "CAFE": [
+      16.2,
+      18.8
+    ],
+    "WORK": [
+      8.32,
+      10.12
+    ],
+    "ROOM_MID": [
+      8.04,
+      21.68
+    ],
+    "CORRIDOR": [
+      14.52,
+      8.83
     ]
   },
   "routes": {
@@ -68,7 +88,7 @@
         "DOOR_1"
       ],
       "speed_limit_m_s": 0.22,
-      "turn_speed_limit_rad_s": 0.3,
+      "turn_speed_limit_rad_s": 0.5,
       "waypoint_tolerance_m": 0.13,
       "exit_node": "DOOR_1",
       "validation_status": "UNVALIDATED",
@@ -100,7 +120,7 @@
         "DOOR_2"
       ],
       "speed_limit_m_s": 0.22,
-      "turn_speed_limit_rad_s": 0.3,
+      "turn_speed_limit_rad_s": 0.5,
       "waypoint_tolerance_m": 0.13,
       "exit_node": "DOOR_2",
       "validation_status": "UNVALIDATED",
@@ -132,7 +152,7 @@
         "DOOR_3"
       ],
       "speed_limit_m_s": 0.22,
-      "turn_speed_limit_rad_s": 0.3,
+      "turn_speed_limit_rad_s": 0.5,
       "waypoint_tolerance_m": 0.13,
       "exit_node": "DOOR_3",
       "validation_status": "UNVALIDATED",
@@ -164,7 +184,7 @@
         "DOOR_4"
       ],
       "speed_limit_m_s": 0.22,
-      "turn_speed_limit_rad_s": 0.3,
+      "turn_speed_limit_rad_s": 0.5,
       "waypoint_tolerance_m": 0.13,
       "exit_node": "DOOR_4",
       "validation_status": "UNVALIDATED",
@@ -196,7 +216,7 @@
         "DOOR_5"
       ],
       "speed_limit_m_s": 0.22,
-      "turn_speed_limit_rad_s": 0.3,
+      "turn_speed_limit_rad_s": 0.5,
       "waypoint_tolerance_m": 0.13,
       "exit_node": "DOOR_5",
       "validation_status": "UNVALIDATED",
@@ -241,14 +261,14 @@
         "ENTRY"
       ],
       "speed_limit_m_s": 0.22,
-      "turn_speed_limit_rad_s": 0.3,
+      "turn_speed_limit_rad_s": 0.5,
       "waypoint_tolerance_m": 0.13,
       "exit_node": "ENTRY",
       "reverse_of": "room_1",
       "validation_status": "UNVALIDATED",
       "branch_color": "green",
       "heading_at_turns_rad": {},
-      "arrival_heading_rad": 3.14159
+      "arrival_heading_rad": 1.5708
     },
     "return_2": {
       "route_id": "return_2",
@@ -274,14 +294,14 @@
         "ENTRY"
       ],
       "speed_limit_m_s": 0.22,
-      "turn_speed_limit_rad_s": 0.3,
+      "turn_speed_limit_rad_s": 0.5,
       "waypoint_tolerance_m": 0.13,
       "exit_node": "ENTRY",
       "reverse_of": "room_2",
       "validation_status": "UNVALIDATED",
       "branch_color": "green",
       "heading_at_turns_rad": {},
-      "arrival_heading_rad": 3.14159
+      "arrival_heading_rad": 1.5708
     },
     "return_3": {
       "route_id": "return_3",
@@ -307,14 +327,14 @@
         "ENTRY"
       ],
       "speed_limit_m_s": 0.22,
-      "turn_speed_limit_rad_s": 0.3,
+      "turn_speed_limit_rad_s": 0.5,
       "waypoint_tolerance_m": 0.13,
       "exit_node": "ENTRY",
       "reverse_of": "room_3",
       "validation_status": "UNVALIDATED",
       "branch_color": "green",
       "heading_at_turns_rad": {},
-      "arrival_heading_rad": 3.14159
+      "arrival_heading_rad": 1.5708
     },
     "return_4": {
       "route_id": "return_4",
@@ -340,14 +360,14 @@
         "ENTRY"
       ],
       "speed_limit_m_s": 0.22,
-      "turn_speed_limit_rad_s": 0.3,
+      "turn_speed_limit_rad_s": 0.5,
       "waypoint_tolerance_m": 0.13,
       "exit_node": "ENTRY",
       "reverse_of": "room_4",
       "validation_status": "UNVALIDATED",
       "branch_color": "green",
       "heading_at_turns_rad": {},
-      "arrival_heading_rad": 3.14159
+      "arrival_heading_rad": 1.5708
     },
     "return_5": {
       "route_id": "return_5",
@@ -373,14 +393,66 @@
         "ENTRY"
       ],
       "speed_limit_m_s": 0.22,
-      "turn_speed_limit_rad_s": 0.3,
+      "turn_speed_limit_rad_s": 0.5,
       "waypoint_tolerance_m": 0.13,
       "exit_node": "ENTRY",
       "reverse_of": "room_5",
       "validation_status": "UNVALIDATED",
       "branch_color": "green",
       "heading_at_turns_rad": {},
-      "arrival_heading_rad": 3.14159
+      "arrival_heading_rad": 1.5708
     }
+  },
+  "connector_routes": {
+    "north_west": {
+      "route_id": "north_west",
+      "name": "Hanh lang bac: NORTH -> cua 2..5 (di thang giua cac phong)",
+      "ordered_nodes": [
+        "NORTH",
+        "DOOR_2",
+        "DOOR_3",
+        "DOOR_4",
+        "DOOR_5"
+      ],
+      "mandatory_segments": [
+        "NORTH__DOOR_2",
+        "DOOR_2__DOOR_3",
+        "DOOR_3__DOOR_4",
+        "DOOR_4__DOOR_5"
+      ],
+      "speed_limit_m_s": 0.22,
+      "turn_speed_limit_rad_s": 0.5,
+      "waypoint_tolerance_m": 0.13,
+      "heading_at_turns_rad": {}
+    },
+    "north_east": {
+      "route_id": "north_east",
+      "name": "Hanh lang bac: cua 5..2 -> NORTH (di thang giua cac phong)",
+      "ordered_nodes": [
+        "DOOR_5",
+        "DOOR_4",
+        "DOOR_3",
+        "DOOR_2",
+        "NORTH"
+      ],
+      "mandatory_segments": [
+        "DOOR_5__DOOR_4",
+        "DOOR_4__DOOR_3",
+        "DOOR_3__DOOR_2",
+        "DOOR_2__NORTH"
+      ],
+      "speed_limit_m_s": 0.22,
+      "turn_speed_limit_rad_s": 0.5,
+      "waypoint_tolerance_m": 0.13,
+      "heading_at_turns_rad": {}
+    }
+  },
+  "rejoin": {
+    "max_distance_m": 100.0,
+    "corridor_m": 0.8,
+    "speed_limit_m_s": 0.22,
+    "turn_speed_limit_rad_s": 0.5,
+    "waypoint_tolerance_m": 0.13,
+    "note": "Robot off the route corridors (e.g. after manual driving): shortest walk over the scanned free floor (MuJoCo static geometry; lidar/SLAM map on the real robot) to the best corridor join point, walking at most max_distance_m, then the verified legs. Without a scanned map: straight corridor of corridor_m, max_distance_m straight-line. A tight start spot (full footprint touches a wall) first takes a short ESCAPE leg at 0.12 m/s with the body+pose-error footprint."
   }
 }

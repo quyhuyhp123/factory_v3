@@ -39,10 +39,17 @@ class MultiRouteTests(unittest.TestCase):
         d['routes']['room_5']['speed_limit_m_s']=load_speed_profile()['maximum_verified_m_s']+.01
         with self.assertRaisesRegex(ValueError,'velocity/tolerance'): RouteManager(self.cfg,d)
     def test_safe_actual_pose_can_connect_from_conservative_cell(self):
+        # Needs a footprint whose conservative-cell band lies inside the
+        # corridor allowance: the original 0.67 m one (logged case).
+        from navigation.lane_map import LaneMap
+        from navigation.occupancy_grid import OccupancyGrid
+        nav=json.loads((ROOT/'configs/navigation_map_v2.json').read_text(encoding='utf-8-sig'))
+        nav['footprint']=dict(body_radius_m=.45,step_sway_m=.08,pose_error_m=.04,margin_m=.1)
+        grid=OccupancyGrid(LaneMap(nav))
         start=(14.66,16.)
-        self.assertTrue(self.grid.map.safe(start)); self.assertFalse(self.grid.point_free(start))
+        self.assertTrue(grid.map.safe(start)); self.assertFalse(grid.point_free(start))
         m=RouteManager(self.cfg); index=m.data['routes']['room_1']['ordered_nodes'].index('RIGHT_LANE')
-        edge=m.edge(self.grid,'room_1',index,start)
+        edge=m.edge(grid,'room_1',index,start)
         self.assertEqual(tuple(edge['path'][0]),start)
         self.assertTrue(all(edge['grid'].segment_free(a,b) for a,b in zip(edge['path'],edge['path'][1:])))
     def test_alternate_cycles_through_all_routes(self):

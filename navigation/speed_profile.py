@@ -20,4 +20,7 @@ def load_speed_profile():
         result=json.loads(evidence.read_text())
         if result.get('status')!='passed' or abs(result.get('candidate_speed_m_s',0)-maximum)>1e-6:
             raise ValueError('Speed ceiling needs a passing factory route audit')
+    operator=profile.setdefault('operator_max_m_s',maximum)
+    if not math.isfinite(operator) or not maximum<=operator<=1.:
+        raise ValueError('Operator speed ceiling must be between the verified ceiling and the policy limit 1.0 m/s')
     return profile

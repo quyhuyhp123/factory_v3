@@ -103,10 +103,98 @@
       "Cửa thang máy",
       "Về thang máy"
     ],
-    "description": "Điểm đón/tiễn khách cạnh thang máy (vị trí xuất phát của robot)",
+    "description": "Điểm đón/tiễn khách trước thang máy (hướng mặt về phía nhà WC đối diện)",
     "position": [
-      17.4,
-      8.2
+      16.9,
+      7.2
+    ],
+    "available": true
+  },
+  {
+    "location_id": "Phong_Debug",
+    "display_name": "Phòng Debug",
+    "target_node": "DEBUG",
+    "aliases": [
+      "Debug",
+      "Khu Debug",
+      "Debug Room",
+      "Phòng kỹ thuật"
+    ],
+    "description": "Bên trong phòng Debug (khu phía Tây Nam)",
+    "position": [
+      6.7,
+      4.6
+    ],
+    "available": true
+  },
+  {
+    "location_id": "Khu_Vuc_Cafe",
+    "display_name": "Khu vực Cafe",
+    "target_node": "CAFE",
+    "aliases": [
+      "Cafe",
+      "Cà phê",
+      "Khu cafe",
+      "Quầy cafe",
+      "Phòng cafe",
+      "Pantry",
+      "Lounge"
+    ],
+    "description": "Khu vực Cafe / Pantry (quầy bar cà phê & bàn lounge phía Đông)",
+    "position": [
+      16.2,
+      18.8
+    ],
+    "available": true
+  },
+  {
+    "location_id": "Khu_Lam_Viec",
+    "display_name": "Khu Làm việc",
+    "target_node": "WORK",
+    "aliases": [
+      "Làm việc",
+      "Phòng làm việc",
+      "Khu văn phòng",
+      "Work",
+      "Office"
+    ],
+    "description": "Khu vực làm việc vách kính phía Tây",
+    "position": [
+      8.32,
+      10.12
+    ],
+    "available": true
+  },
+  {
+    "location_id": "Phong_Phu",
+    "display_name": "Phòng trống",
+    "target_node": "ROOM_MID",
+    "aliases": [
+      "Phòng phụ",
+      "Phòng giữa",
+      "Phòng kho"
+    ],
+    "description": "Phòng phụ / phòng trống nằm giữa khu làm việc và hành lang Bắc",
+    "position": [
+      8.04,
+      21.68
+    ],
+    "available": true
+  },
+  {
+    "location_id": "Hanh_Lang",
+    "display_name": "Hành lang",
+    "target_node": "CORRIDOR",
+    "aliases": [
+      "Corridor",
+      "Bên ngoài",
+      "Ngoài hành lang",
+      "Ra ngoài"
+    ],
+    "description": "Khu vực hành lang lưu thông bên ngoài các phòng",
+    "position": [
+      14.52,
+      8.83
     ],
     "available": true
   }

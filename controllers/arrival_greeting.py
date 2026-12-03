@@ -1,0 +1,334 @@
+"""Arrival greeting behavior for Unitree G1 at a meeting-room door:
+1. Step sideways to 50 cm beyond the RIGHT edge of the door (as seen when facing
+   into the room). The spot is computed from the doorway the SemanticZoneMap
+   detected, checked against walls / people / other doors, and reached with
+   closed-loop position control (no blind timed walking). If the right side is
+   not usable (wall, another room's door, a person), the LEFT edge is used and
+   everything below is mirrored. With no usable spot the robot bows in place.
+2. Turn ~90 deg to stand sideways along the door frame, facing across the doorway.
+3. Bow politely and extend the arm on the room side toward the interior.
+4. Push the invitation message directly to Chat UI.
+"""
+import math
+
+from navigation.local_planner import pose, wrap
+
+# Coordinate-shifted RL waist equilibrium: instead of overriding waist_pitch_joint with a separate
+# 50 Hz P-loop (which excites a 5 Hz torso resonance against the soft 28.5 N*m/rad waist actuator),
+# we shift the policy's waist_pitch observation by -BOW_OBS_SHIFT_RAD*weight while keeping its velocity
+# unmasked. The RL policy itself then actively holds and damps the ~14 deg polite bow with <3 cm drift.
+BOW_OBS_SHIFT_RAD = 0.22
+BOW_FF_SCALE = 0.40
+
+# Smooth upper-body targets (radians) applied during BOW_AND_INVITE, for the robot standing at the
+# RIGHT door edge (room interior on its right): the right arm invites, the left arm counterbalances.
+GREETING_UPPER_TARGETS = {
+    "waist_yaw_joint": -0.08,            # slight torso turn toward doorway
+    "right_shoulder_pitch_joint": -0.32, # lift right arm forward
+    "right_shoulder_roll_joint": -0.68,  # open right arm outward toward the room doorway (compensates arm gravity)
+    "right_shoulder_yaw_joint": -0.35,   # turn forearm open toward doorway
+    "right_elbow_joint": 0.42,           # graceful extended forearm
+    "right_wrist_roll_joint": 0.50,      # open palm upward ("mời vào")
+    "left_shoulder_pitch_joint": 0.55,   # tuck left arm slightly back to counterbalance CoM torque
+    "left_shoulder_roll_joint": 0.16,
+    "left_elbow_joint": 0.92,
+}
+
+
+def mirrored_targets(targets):
+    """Same gesture for the LEFT door edge: swap arms, negate roll/yaw joints."""
+    out = {}
+    for name, value in targets.items():
+        if name.startswith("right_"): name = "left_" + name[6:]
+        elif name.startswith("left_"): name = "right_" + name[5:]
+        out[name] = -value if ("roll" in name or "yaw" in name) else value
+    return out
+
+
+ROOM_LABELS = {
+    "Phong_Hop_1": "Phòng họp 1",
+    "Phong_Hop_2": "Phòng họp 2",
+    "Phong_Hop_3": "Phòng họp 3",
+    "Phong_Hop_4": "Phòng họp 4",
+    "Phong_Hop_5": "Phòng họp 5",
+    "room_1": "Phòng họp 1",
+    "room_2": "Phòng họp 2",
+    "room_3": "Phòng họp 3",
+    "room_4": "Phòng họp 4",
+    "room_5": "Phòng họp 5",
+}
+ROOM_ZONES = {f"room_{i}": f"Phong_Hop_{i}" for i in range(1, 6)}
+
+
+def _smoothstep(t: float) -> float:
+    t = max(0.0, min(1.0, t))
+    return 0.5 * (1.0 - math.cos(math.pi * t))
+
+
+class ArrivalGreeting:
+    """State machine: STEP_SIDE -> TURN_SIDEWAYS -> SETTLE -> BOW_AND_INVITE -> IDLE."""
+    SIDE_GAPS_M = (0.5, 0.4, 0.3, 0.2)   # beyond the door edge; 0.5 m preferred, less only if 0.5 is blocked
+    BACK_M = 0.10                         # small step back from the door line
+    STEP_SPEED = 0.42                     # m/s sideways (policy lateral limit 0.5)
+    TURN_RATE = 0.7                       # rad/s
+    STEP_TIMEOUT_S = 7.0
+    TURN_TIMEOUT_S = 6.0
+    BLOCKED_GIVE_UP_S = 4.0
+    SETTLE_S = 0.6
+    BLEND_IN_S = 0.9
+    HOLD_S = 2.2
+    BLEND_OUT_S = 1.0
+
+    def __init__(self, runtime):
+        self.runtime = runtime
+        self.phase = "IDLE"
+        self.elapsed = 0.0
+        self.room_name = ""
+        self.custom_message = None
+        self.message_sent = False
+        self._was_arrived = False
+        self._last_room_key = None
+        self.side = "right"
+        self.targets = GREETING_UPPER_TARGETS
+        self.spot = None
+        self.turn_yaw = None
+        self.hold_yaw = None
+        self.blocked = 0.0
+
+    @property
+    def active(self) -> bool:
+        return self.phase != "IDLE"
+
+    def cancel(self):
+        self.phase = "IDLE"
+        self.elapsed = 0.0
+        self.message_sent = False
+        if hasattr(self.runtime, "articulation"):
+            self.runtime.articulation.set_gesture_mask(None)
+
+    # ------------------------------------------------------------ planning
+    def _door_for(self, zone_id, xy):
+        zm = getattr(self.runtime.patrol, "zone_map", None)
+        if zm is None: return None, None
+        if zone_id is None:
+            loc = zm.locate(xy)
+            zone_id = loc.get("near_room")
+        doors = zm.doorways.get(zone_id) or [] if zone_id else []
+        doors = [d for d in doors if math.dist(xy, d["center"]) <= 2.5]
+        if not doors: return zone_id, None
+        return zone_id, min(doors, key=lambda d: math.dist(xy, d["center"]))
+
+    def _spot_ok(self, target, start, zone_id):
+        nav = self.runtime.patrol; zm = nav.zone_map; m = nav.grid.map
+        n = max(1, math.ceil(math.dist(start, target) / .05))
+        for i in range(n + 1):
+            q = (start[0] + (target[0] - start[0]) * i / n, start[1] + (target[1] - start[1]) * i / n)
+            if i and not m.safe(q): return False
+        for zid, doors in zm.doorways.items():      # never stand in front of another room's door
+            if zid == zone_id: continue
+            for d in doors:
+                if math.dist(target, d["center"]) < d["width_m"] / 2 + zm.radius + .45: return False
+        return True
+
+    def plan_spot(self, zone_id=None):
+        """(side, target_xy, turn_yaw) or None to bow where the robot stands."""
+        x, y, yaw = pose(self.runtime.last_state)
+        zone_id, door = self._door_for(zone_id, (x, y))
+        if door is None: return None
+        zm = self.runtime.patrol.zone_map
+        f = (-door["outward"][0], -door["outward"][1])          # facing into the room
+        r = (f[1], -f[0])                                        # robot's right when facing in
+        half = door["width_m"] / 2 + zm.radius                   # half the door opening
+        cx, cy = door["center"]
+        standoff = (x - cx) * -f[0] + (y - cy) * -f[1] + self.BACK_M
+        heading_in = math.atan2(f[1], f[0])
+        for side, sgn in (("right", 1), ("left", -1)):
+            for gap in self.SIDE_GAPS_M:
+                lat = sgn * (half + gap)
+                t = (cx + r[0] * lat - f[0] * standoff, cy + r[1] * lat - f[1] * standoff)
+                if self._spot_ok(t, (x, y), zone_id):
+                    # Right edge: turn LEFT to face across the doorway; left edge: turn right.
+                    return side, t, wrap(heading_in + sgn * math.pi / 2)
+        return None
+
+    # ------------------------------------------------------------- control
+    def start(self, room_name: str, zone_id=None):
+        self.room_name = room_name
+        self.custom_message = None
+        self.elapsed = 0.0
+        self.blocked = 0.0
+        self.message_sent = False
+        plan = self.plan_spot(zone_id)
+        x, y, yaw = pose(self.runtime.last_state)
+        self.hold_yaw = yaw
+        if plan is None:
+            # No safe spot beside the door (or not at a door): bow where we stand.
+            self.side, self.spot, self.turn_yaw = "right", None, None
+            self.phase = "SETTLE"
+            self.runtime.status_message = f"Đã tới {room_name}: không có chỗ trống cạnh cửa, chào tại chỗ..."
+        else:
+            self.side, self.spot, self.turn_yaw = plan
+            self.phase = "STEP_SIDE"
+            self.runtime.status_message = (f"Đã tới {room_name}: đang bước sang mép cửa "
+                                           f"{'phải' if self.side == 'right' else 'trái'}...")
+        self.targets = GREETING_UPPER_TARGETS if self.side == "right" else mirrored_targets(GREETING_UPPER_TARGETS)
+
+    def bow_greet(self, message: str | None = None):
+        """Standalone in-place polite bow & arm greeting callable anytime from LLM/UI."""
+        self.room_name = ""
+        self.custom_message = message or "Xin chào các bạn!"
+        self.side = "right"; self.targets = GREETING_UPPER_TARGETS
+        self.phase = "BOW_AND_INVITE"
+        self.elapsed = 0.0
+        self.message_sent = False
+        self._emit_chat_greeting()
+
+    def observe_navigation(self):
+        """Auto-trigger ONLY when robot arrives at the door of a meeting room (Phong_Hop_1..5 / room_1..5)."""
+        patrol = self.runtime.patrol
+        state = patrol.scheduler.state
+        dest = patrol.destination
+        route = getattr(patrol, "last_arrival_route", None)
+        placement = getattr(patrol, "destination_placement", "outside_door")
+        arrived_semantic = (state == "ARRIVED" and dest in ROOM_LABELS and placement != "inside")
+        arrived_patrol = (state == "STOPPED" and patrol.reason == "Destination reached" and route in ROOM_LABELS)
+        arrived_now = arrived_semantic or arrived_patrol
+        room_key = dest if arrived_semantic else (route if arrived_patrol else None)
+
+        if arrived_now and not self._was_arrived and room_key:
+            self._last_room_key = room_key
+            self.start(ROOM_LABELS[room_key], ROOM_ZONES.get(room_key, room_key))
+        elif not arrived_now:
+            if self.active and state not in ("IDLE", "STOPPED", "ARRIVED"):
+                self.cancel()
+            self._last_room_key = None
+        self._was_arrived = arrived_now
+
+    def _path_clear(self, here, target):
+        m = self.runtime.patrol.grid.map
+        d = math.dist(here, target)
+        if d < 1e-6: return True
+        look = min(d, .6); n = max(1, math.ceil(look / .05))
+        ux, uy = (target[0] - here[0]) / d, (target[1] - here[1]) / d
+        return all(m.safe((here[0] + ux * look * i / n, here[1] + uy * look * i / n)) for i in range(1, n + 1))
+
+    def step(self, dt: float):
+        """Advance state machine; returns (velocity_cmd_or_None, blend_weight)."""
+        if not self.active:
+            return None, 0.0
+        if self.runtime.fault:
+            self.cancel()
+            return None, 0.0
+
+        self.elapsed += dt
+        x, y, yaw = pose(self.runtime.last_state)
+        if self.phase == "STEP_SIDE":
+            dx, dy = self.spot[0] - x, self.spot[1] - y
+            dist = math.hypot(dx, dy)
+            if dist < 0.05 or self.elapsed >= self.STEP_TIMEOUT_S or self.blocked >= self.BLOCKED_GIVE_UP_S:
+                self.phase = "TURN_SIDEWAYS"; self.elapsed = 0.0
+                self.runtime.status_message = f"Đã tới {self.room_name}: đang xoay ngang dọc mép cửa..."
+                return [0.0, 0.0, 0.0], 0.0
+            if not self._path_clear((x, y), self.spot):
+                # Someone / something stepped into the way: wait, give up after a few seconds.
+                self.blocked += dt
+                return [0.0, 0.0, 0.0], 0.0
+            self.blocked = 0.0
+            speed = min(self.STEP_SPEED, max(0.15, 1.2 * dist))
+            ex = math.cos(yaw) * dx + math.sin(yaw) * dy
+            ey = -math.sin(yaw) * dx + math.cos(yaw) * dy
+            vx = max(-0.2, min(0.2, ex / dist * speed))
+            vy = max(-0.45, min(0.45, ey / dist * speed))
+            vyaw = max(-0.4, min(0.4, 1.5 * wrap(self.hold_yaw - yaw)))
+            return [vx, vy, vyaw], 0.0
+
+        if self.phase == "TURN_SIDEWAYS":
+            err = wrap(self.turn_yaw - yaw) if self.turn_yaw is not None else 0.0
+            if abs(err) < 0.06 or self.elapsed >= self.TURN_TIMEOUT_S:
+                self.phase = "SETTLE"; self.elapsed = 0.0
+                return [0.0, 0.0, 0.0], 0.0
+            rate = max(-self.TURN_RATE, min(self.TURN_RATE, 1.5 * err))
+            rate = math.copysign(max(abs(rate), 0.25), err)
+            return [0.0, 0.0, rate], 0.0
+
+        if self.phase == "SETTLE":
+            if self.elapsed >= self.SETTLE_S:
+                self.phase = "BOW_AND_INVITE"
+                self.elapsed = 0.0
+                self._emit_chat_greeting()
+            return [0.0, 0.0, 0.0], 0.0
+
+        if self.phase == "BOW_AND_INVITE":
+            total = self.BLEND_IN_S + self.HOLD_S + self.BLEND_OUT_S
+            if self.elapsed < self.BLEND_IN_S:
+                weight = _smoothstep(self.elapsed / self.BLEND_IN_S)
+            elif self.elapsed < self.BLEND_IN_S + self.HOLD_S:
+                weight = 1.0
+            elif self.elapsed < total:
+                weight = 1.0 - _smoothstep((self.elapsed - self.BLEND_IN_S - self.HOLD_S) / self.BLEND_OUT_S)
+            else:
+                room = self.room_name
+                self.cancel()
+                self.runtime.status_message = (
+                    f"Đã mời khách vào {room} · Sẵn sàng nhận lệnh tiếp."
+                    if room else "Đã cúi chào xong · Sẵn sàng nhận lệnh tiếp."
+                )
+                return [0.0, 0.0, 0.0], 0.0
+            return [0.0, 0.0, 0.0], weight
+
+        return None, 0.0
+
+    def update_policy_mask(self, articulation, default_pos, weight: float):
+        """Mask overridden arm joints and shift waist_pitch equilibrium so the RL policy actively damps the bow."""
+        if weight <= 1e-4:
+            articulation.set_gesture_mask(None)
+            return
+        mask = {}
+        name_to_idx = {n: i for i, n in enumerate(articulation.dof_names)}
+        for jname in self.targets.keys():
+            idx = name_to_idx.get(jname)
+            if idx is not None:
+                mask[idx] = ("blend", float(default_pos[idx]), float(weight))
+        w_idx = name_to_idx.get("waist_pitch_joint")
+        if w_idx is not None:
+            # Shift waist position reference while leaving waist angular velocity unmasked (vel_weight=0.0)
+            mask[w_idx] = ("shift", -BOW_OBS_SHIFT_RAD * float(weight), 0.0)
+        articulation.set_gesture_mask(mask)
+
+    def apply_upper_body_targets(self, articulation, data, weight: float):
+        """Smoothly apply feedforward bow trim (stabilized by RL policy) and inviting arm gesture."""
+        if weight <= 1e-4:
+            return
+        name_to_idx = {n: i for i, n in enumerate(articulation.dof_names)}
+        w_idx = name_to_idx.get("waist_pitch_joint")
+        if w_idx is not None:
+            aid = articulation.act_ids[w_idx]
+            lo, hi = float(articulation._lower[w_idx]), float(articulation._upper[w_idx])
+            shifted = float(data.ctrl[aid]) + BOW_FF_SCALE * BOW_OBS_SHIFT_RAD * float(weight)
+            data.ctrl[aid] = max(lo, min(hi, shifted))
+
+        for jname, target in self.targets.items():
+            idx = name_to_idx.get(jname)
+            if idx is None:
+                continue
+            aid = articulation.act_ids[idx]
+            lo, hi = float(articulation._lower[idx]), float(articulation._upper[idx])
+            base_target = float(data.ctrl[aid])
+            blended = base_target * (1.0 - weight) + float(target) * weight
+            data.ctrl[aid] = max(lo, min(hi, blended))
+
+    def _emit_chat_greeting(self):
+        if self.message_sent:
+            return
+        self.message_sent = True
+        msg = self.custom_message or f"Đã đến {self.room_name}, mời bạn vào!"
+        self.runtime.status_message = msg
+        session = getattr(self.runtime, "agent_session", None)
+        if session is not None:
+            session.watcher.emit_event(
+                "ARRIVAL_GREETING",
+                session.bridge.snapshot,
+                {"room_name": self.room_name, "location_id": self._last_room_key, "side": self.side},
+                msg,
+                source="ArrivalGreeting",
+            )

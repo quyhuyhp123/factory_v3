@@ -3,10 +3,10 @@
   "source_factory_sha256": "29624f8b99de05b70c04a6a693ad8d09c4ee4f50a3bb7ddfbe49e6513c96d9ff",
   "resolution_m": 0.08,
   "footprint": {
-    "body_radius_m": 0.45,
-    "step_sway_m": 0.08,
-    "pose_error_m": 0.04,
-    "margin_m": 0.1
+    "body_radius_m": 0.28,
+    "step_sway_m": 0.04,
+    "pose_error_m": 0.02,
+    "margin_m": 0.04
   },
   "allowed_lanes": [
     {
@@ -14,6 +14,14 @@
       "polygon": [
         [
           9.9,
+          0.2
+        ],
+        [
+          17.9,
+          0.2
+        ],
+        [
+          17.9,
           7
         ],
         [

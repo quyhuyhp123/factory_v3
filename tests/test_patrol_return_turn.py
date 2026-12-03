@@ -39,3 +39,20 @@ class ReturnTurnTests(unittest.TestCase):
         self.assertTrue(self.planner.position_reached)
         self.assertLess(command[1],0)
         self.assertLessEqual(math.hypot(*command[:2]),.12)
+    def test_turn_in_place_holds_its_spot(self):
+        # Facing away from the path: turns in place and anchors where it began.
+        self.planner.command(self.state(0,1.5,math.pi/2),[0,0,None],.02)
+        command,_,_=self.planner.command(self.state(.1,1.5,math.pi/2),[0,0,None],.02)
+        self.assertTrue(self.planner.turning)
+        world_x=math.cos(math.pi/2)*command[0]-math.sin(math.pi/2)*command[1]
+        self.assertLess(world_x,0)  # pushed back toward the anchor, not drifting on
+    def test_final_yaw_does_not_crawl_below_gait_threshold(self):
+        self.planner.command(self.state(0,.05,-math.pi/2),[0,0,math.pi/2],.02)
+        command,_,_=self.planner.command(self.state(0,.05,math.pi/2-.12),[0,0,math.pi/2],.02)
+        self.assertGreaterEqual(command[2],self.cfg['min_turn_yaw_rate'])
+    def test_corner_turn_starts_while_walking(self):
+        self.planner.reset([(0,0),(0,1.5)])
+        # 0.3 m before a left-to-east corner, already half way through the blend.
+        command,_,_=self.planner.command(self.state(0,1.2,math.pi/4+.1),[0,1.5,0.],.02)
+        self.assertFalse(self.planner.turning)
+        self.assertGreater(command[0],0); self.assertLess(command[2],0)

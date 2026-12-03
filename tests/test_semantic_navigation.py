@@ -59,6 +59,37 @@ class SemanticNavigationTests(unittest.TestCase):
         self.assertEqual(plan['waypoints'],['DOOR_1','NORTH','DOOR_3'])
         self.assertEqual([r[0] for r in plan['refs']],['return_1','room_3'])
 
+    def test_neighbouring_doors_use_north_corridor_connector(self):
+        for a,b,length in [('DOOR_3','DOOR_4',5.16),('DOOR_4','DOOR_3',5.16),('DOOR_4','DOOR_5',.25),('DOOR_5','DOOR_2',10.6)]:
+            plan=self.graph.plan_path_to_target(self.graph.nodes[a],b,self.grid)
+            self.assertNotIn('NORTH',plan['waypoints'])
+            self.assertAlmostEqual(plan['length_m'],length,delta=.1)
+
+    def test_rejoin_from_off_corridor_pose(self):
+        plan=self.graph.plan_path_to_target((12.,20.),'DOOR_1',self.grid)
+        self.assertEqual(plan['waypoints'][:2],['CURRENT','JOIN']); self.assertEqual(plan['waypoints'][-1],'DOOR_1')
+        self.assertEqual(plan['refs'][0][0],'REJOIN')
+        self.assertEqual(len(plan['points']),len(plan['waypoints']))
+        self.assertTrue(all(self.grid.map.safe(p) for p in plan['edges'][0]['path']))
+
+    def test_scanned_free_space_rejoin_and_escape(self):
+        # A room south of the lane (y<7) separated by a wall with a 2 m doorway:
+        # only reachable through the scanned free floor, never through walls.
+        from navigation.free_space import FreeSpace,planner_for
+        def wall(x0,y0,x1,y1): return [(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
+        walls=[wall(9.8,-.1,18.6,0),wall(9.8,-.1,9.9,7),wall(18.5,-.1,18.6,7),wall(9.8,3,12,3.1),wall(14,3,18.6,3.1)]
+        fs=FreeSpace.from_boxes(walls,[(9,-1),(19,8)])
+        lm=LaneMap(config('navigation_map_v2.json'),[],[[-2,-2],[24,32]],fs); grid=OccupancyGrid(lm)
+        plan=self.graph.plan_path_to_target((16.,1.5),'ENTRY',grid)
+        self.assertEqual(plan['waypoints'][:2],['CURRENT','JOIN'])
+        path=plan['edges'][0]['path']
+        self.assertTrue(any(12<x<14 and 2.5<y<3.6 for x,y in path))           # goes through the doorway
+        self.assertTrue(all(lm.safe(p) for p in path[1:]))
+        self.assertGreater(planner_for(lm).cost_to(planner_for(lm).flood((16.,1.5)),plan['points'][1]),8.)
+        tight=self.graph.plan_path_to_target((16.,.38),'ENTRY',grid)          # body clear, footprint not
+        self.assertEqual(tight['waypoints'][:3],['CURRENT','CLEAR','JOIN']); self.assertTrue(tight['edges'][0]['relaxed'])
+        with self.assertRaises(ValueError): self.graph.plan_path_to_target((16.,.3),'ENTRY',grid)  # touching the wall
+
     def test_elevator_names(self):
         for name in ['Thang_May','thang máy','THANG MAY','Elevator','lift','Về thang máy','cửa thang máy']:
             self.assertEqual(self.catalog.resolve(name)['target_node'],'ENTRY')
@@ -168,7 +199,7 @@ class SemanticNavigationTests(unittest.TestCase):
             c.return_to_elevator()
             self.assertEqual(c.destination,'Thang_May')
             self.assertEqual(c.route_plan['waypoints'],[f'DOOR_{n}','NORTH','RIGHT_LANE','LOBBY','ENTRY'])
-            self.walk(c,3.14159)
+            self.walk(c,1.5708)   # elevator arrival faces +Y (toward the restrooms opposite)
             self.assertEqual(c.scheduler.state,'ARRIVED')
             self.assertLess(math.dist(c.state['base_position_m'][:2],self.graph.nodes['ENTRY']),.01)
 
@@ -184,7 +215,7 @@ class SemanticNavigationTests(unittest.TestCase):
         c.state['base_position_m'][:2]=self.graph.nodes['DOOR_4']
         c.runtime.last_state=c.state
         c.return_to_elevator()
-        self.walk(c,3.14159)
+        self.walk(c,1.5708)
         self.assertEqual(c.scheduler.state,'ARRIVED')
         c.route_mode=c.alternate_first='room_1'
         c.select_route('room_2')

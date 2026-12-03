@@ -10,12 +10,15 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-MOTION = {'navigate_to','start_patrol'}
+MOTION = {'navigate_to','start_patrol','navigate_to_point'}
 SCHEMA = {'navigate_to':{'location_id':str}, 'start_patrol':{'route_id':str}, 'stop':{},
+          'navigate_to_point':{'x':(int,float),'y':(int,float)},
           'set_speed':{'speed':(int,float)}, 'toggle_avoidance':{'enabled':bool},
           'update_room_status':{'location_id':str,'available':bool},
+          'bow_greet':{},
           # Simulation test tools: put / remove uniformed people on the robot's path.
-          'spawn_blocker':{}, 'clear_blockers':{}}
+          'spawn_blocker':{}, 'clear_blockers':{}, 'spawn_box':{}, 'clear_boxes':{}}
+OPTIONAL_PARAMS = {'navigate_to': {'placement': ('outside_door', 'inside', 'corridor')}}
 
 
 def loopback_host(header):
@@ -97,13 +100,19 @@ class RobotBridge:
         params=body.get('params',{})
         if not isinstance(kind,str) or kind not in SCHEMA: raise ValueError('Unknown command')
         schema=SCHEMA[kind]
-        if not isinstance(params,dict) or params.keys()!=schema.keys(): raise ValueError('Invalid parameters')
+        opt=OPTIONAL_PARAMS.get(kind,{})
+        if not isinstance(params,dict) or not schema.keys()<=params.keys()<=schema.keys()|opt.keys(): raise ValueError('Invalid parameters')
         for name,typ in schema.items():
             if not isinstance(params[name],typ) or (typ!=bool and isinstance(params[name],bool)):
+                raise ValueError('Invalid '+name)
+        for name,allowed in opt.items():
+            if name in params and params[name] not in allowed:
                 raise ValueError('Invalid '+name)
         if 'speed' in params and not (math.isfinite(params['speed']) and 0.12<=params['speed']<=self.max_speed):
             raise ValueError('Outside verified speed limits')
         if 'route_id' in params and params['route_id'] not in self.routes: raise ValueError('Unknown route')
+        if kind=='navigate_to_point' and not all(math.isfinite(params[k]) and -50<=params[k]<=50 for k in ('x','y')):
+            raise ValueError('Point outside the map')
         if 'location_id' in params and params['location_id'] not in self.rooms: raise ValueError('Unknown location ID')
         if len(key)>128: raise ValueError('Retry key too long')
         with self.lock:

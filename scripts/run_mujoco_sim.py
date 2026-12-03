@@ -1,0 +1,45 @@
+"""Run Unitree G1 Office V2 simulation in MuJoCo with Control Panel, Perception & Agent Bridge."""
+import argparse
+import logging
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from controllers.mujoco_runtime import MujocoRuntime
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Unitree G1 MuJoCo Office V2 Simulator")
+    parser.add_argument("--headless", action="store_true", help="Run without opening 3D viewer or Control Panel")
+    parser.add_argument("--no-panel", action="store_true", help="Disable companion Tkinter Control Panel")
+    parser.add_argument("--no-perception", action="store_true", help="Disable Head Camera + YOLO perception")
+    parser.add_argument("--port", type=int, default=8765, help="Agent Bridge HTTP port (default: 8765)")
+    parser.add_argument("--host", default="127.0.0.1", help="Agent Bridge bind host (default: 127.0.0.1)")
+    parser.add_argument("--no-bridge", action="store_true", help="Disable HTTP Agent Bridge")
+    parser.add_argument("--rebuild-scene", action="store_true", help="Force regenerate office_g1.xml")
+    parser.add_argument("--duration", type=float, default=0.0, help="Stop after N seconds (0 = run until closed)")
+    args = parser.parse_args()
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+    print("=" * 68)
+    print("  Unitree G1 — MuJoCo Office V2 Simulator")
+    if not args.no_bridge:
+        print(f"  Agent Bridge HTTP : http://{args.host}:{args.port}")
+    print("  Controls          : W/A/S/D or Arrow keys | Space=Lock/Unlock Cam | P=Pause | X=Stop | R=Reset")
+    print("=" * 68)
+
+    runtime = MujocoRuntime(
+        agent_bridge=not args.no_bridge,
+        bridge_host=args.host,
+        bridge_port=args.port,
+        rebuild_scene=args.rebuild_scene,
+        enable_perception=(not args.no_perception) and (not args.headless),
+    )
+    runtime.run(headless=args.headless, duration_s=args.duration, with_panel=not args.no_panel)
+
+
+if __name__ == "__main__":
+    main()

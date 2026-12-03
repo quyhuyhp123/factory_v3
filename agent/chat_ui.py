@@ -114,6 +114,8 @@ class ChatUI:
         tk.Label(sim,text='Mô phỏng:',bg=BG,fg=INK).pack(side='left',padx=(0,4))
         ttk.Button(sim,text='👤 Thêm người cản đường',command=lambda:self.simulate('spawn_blocker')).pack(side='left',padx=2)
         ttk.Button(sim,text='✕ Bỏ người cản đường',command=lambda:self.simulate('clear_blockers')).pack(side='left',padx=2)
+        ttk.Button(sim,text='📦 Thêm thùng hàng',command=lambda:self.simulate('spawn_box')).pack(side='left',padx=2)
+        ttk.Button(sim,text='✕ Bỏ thùng hàng',command=lambda:self.simulate('clear_boxes')).pack(side='left',padx=2)
         tk.Label(sim,text='Người đứng ngẫu nhiên trên đường robot sắp đi, cách robot ≥ 2,5 m',bg=BG,fg=MUTED).pack(side='left',padx=10)
         entry=tk.Frame(root,bg='white',padx=15,pady=8)
         entry.pack(fill='x',padx=18)
@@ -239,12 +241,23 @@ class ChatUI:
         if kind=='notice':return self.say('Hệ thống',data)
         if kind=='event':
             meta=data.get('metadata',{})
-            if data['event_type']=='COMMAND_STATUS':
-                text=f"{meta.get('command_id')} · {meta.get('command')} · {meta.get('status')}  {meta.get('reason','')}"
-                if meta.get('command')=='stop' and meta.get('status')=='COMPLETED':
+            etype=data['event_type']
+            if etype in ('ARRIVAL_GREETING','ARRIVED'):
+                return self.say('Unitree G1',data['message'],data['timestamp'])
+            if etype=='COMMAND_STATUS':
+                cmd=meta.get('command','')
+                status=meta.get('status','')
+                reason=(meta.get('reason') or '').strip()
+                if cmd=='stop' and status=='COMPLETED':
                     self.stop_completed=meta.get('command_id')
-                    text+=' · Controller đã thực hiện lệnh dừng.'
-            else:text=data['event_type']+'\n'+data['message']
+                    return self.say('Hệ thống','Robot đã dừng lại.',data['timestamp'])
+                if status in ('REJECTED','FAILED'):
+                    return self.say('⚠ Cảnh báo',reason or f'Lệnh {cmd} không thực hiện được.',data['timestamp'])
+                if cmd in ('spawn_blocker','clear_blockers','spawn_box','clear_boxes') and status=='COMPLETED' and reason:
+                    return self.say('Hệ thống',reason,data['timestamp'])
+                # Hide internal EXECUTING / COMPLETED technical lines (arrival is shown by ARRIVED / ARRIVAL_GREETING)
+                return
+            text=data['message'] or etype
             return self.say('⚠ Cảnh báo' if data['severity'] in ('WARNING','CRITICAL') else 'G1 · Sự kiện',text,data['timestamp'])
         ok,value=data
         if kind=='model':

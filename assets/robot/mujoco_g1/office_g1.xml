@@ -1,0 +1,832 @@
+<mujoco model="g1_office_v10_mujoco">
+  <option timestep="0.005" integrator="implicitfast" iterations="10" ls_iterations="20" />
+  <compiler angle="radian" meshdir="assets" autolimits="true" />
+  <default>
+    <default class="g1">
+      <default class="visual">
+        <geom type="mesh" density="0" material="silver" contype="0" conaffinity="0" group="2" />
+      </default>
+      <default class="collision">
+        <geom type="capsule" priority="1" condim="6" group="3" />
+        <default class="foot_capsule">
+          <geom size="0.01" />
+        </default>
+      </default>
+      <site rgba="1 0 0 1" group="5" />
+    </default>
+  </default>
+  <asset>
+    <material name="silver" rgba="0.7 0.7 0.7 1" />
+    <material name="black" rgba="0.2 0.2 0.2 1" />
+    <mesh name="pelvis" file="pelvis.STL" />
+    <mesh name="pelvis_contour_link" file="pelvis_contour_link.STL" />
+    <mesh name="left_hip_pitch_link" file="left_hip_pitch_link.STL" />
+    <mesh name="left_hip_roll_link" file="left_hip_roll_link.STL" />
+    <mesh name="left_hip_yaw_link" file="left_hip_yaw_link.STL" />
+    <mesh name="left_knee_link" file="left_knee_link.STL" />
+    <mesh name="left_ankle_pitch_link" file="left_ankle_pitch_link.STL" />
+    <mesh name="left_ankle_roll_link" file="left_ankle_roll_link.STL" />
+    <mesh name="right_hip_pitch_link" file="right_hip_pitch_link.STL" />
+    <mesh name="right_hip_roll_link" file="right_hip_roll_link.STL" />
+    <mesh name="right_hip_yaw_link" file="right_hip_yaw_link.STL" />
+    <mesh name="right_knee_link" file="right_knee_link.STL" />
+    <mesh name="right_ankle_pitch_link" file="right_ankle_pitch_link.STL" />
+    <mesh name="right_ankle_roll_link" file="right_ankle_roll_link.STL" />
+    <mesh name="waist_yaw_link" file="waist_yaw_link_rev_1_0.STL" />
+    <mesh name="waist_roll_link" file="waist_roll_link_rev_1_0.STL" />
+    <mesh name="torso_link" file="torso_link_rev_1_0.STL" />
+    <mesh name="logo_link" file="logo_link.STL" />
+    <mesh name="head_link" file="head_link.STL" />
+    <mesh name="left_shoulder_pitch_link" file="left_shoulder_pitch_link.STL" />
+    <mesh name="left_shoulder_roll_link" file="left_shoulder_roll_link.STL" />
+    <mesh name="left_shoulder_yaw_link" file="left_shoulder_yaw_link.STL" />
+    <mesh name="left_elbow_link" file="left_elbow_link.STL" />
+    <mesh name="left_wrist_roll_link" file="left_wrist_roll_link.STL" />
+    <mesh name="left_wrist_pitch_link" file="left_wrist_pitch_link.STL" />
+    <mesh name="left_wrist_yaw_link" file="left_wrist_yaw_link.STL" />
+    <mesh name="left_rubber_hand" file="left_rubber_hand.STL" />
+    <mesh name="right_shoulder_pitch_link" file="right_shoulder_pitch_link.STL" />
+    <mesh name="right_shoulder_roll_link" file="right_shoulder_roll_link.STL" />
+    <mesh name="right_shoulder_yaw_link" file="right_shoulder_yaw_link.STL" />
+    <mesh name="right_elbow_link" file="right_elbow_link.STL" />
+    <mesh name="right_wrist_roll_link" file="right_wrist_roll_link.STL" />
+    <mesh name="right_wrist_pitch_link" file="right_wrist_pitch_link.STL" />
+    <mesh name="right_wrist_yaw_link" file="right_wrist_yaw_link.STL" />
+    <mesh name="right_rubber_hand" file="right_rubber_hand.STL" />
+    <texture name="skybox" type="skybox" builtin="gradient" rgb1="0.78 0.86 0.94" rgb2="0.93 0.95 0.98" width="256" height="256" />
+  </asset>
+  <worldbody>
+    <body name="pelvis" pos="10.600 1.400 0.800" childclass="g1" quat="1.000000 0 0 0.000000">
+      <light pos="0 0 2" mode="trackcom" />
+      <camera name="tracking" pos="1.734 -1.135 .35" xyaxes="0.552 0.834 -0.000 -0.170 0.112 0.979" mode="trackcom" />
+      <inertial pos="0 0 -0.07605" quat="1 0 -0.000399148 0" mass="3.813" diaginertia="0.010549 0.0093089 0.0079184" />
+      <freejoint name="floating_base_joint" />
+      <geom class="visual" material="black" mesh="pelvis" />
+      <geom class="visual" mesh="pelvis_contour_link" />
+      <geom name="pelvis_collision" class="collision" type="sphere" size="0.07" pos="0 0 -0.08" contype="0" conaffinity="1" condim="1" />
+      <site name="imu_in_pelvis" size="0.01" pos="0.04525 0 -0.08339" />
+      <body name="left_hip_pitch_link" pos="0 0.064452 -0.1027">
+        <inertial pos="0.002741 0.047791 -0.02606" quat="0.954862 0.293964 0.0302556 0.030122" mass="1.35" diaginertia="0.00181517 0.00153422 0.00116212" />
+        <joint name="left_hip_pitch_joint" axis="0 1 0" range="-2.5307 2.8798" armature="0.000787" />
+        <geom class="visual" material="black" mesh="left_hip_pitch_link" />
+        <body name="left_hip_roll_link" pos="0 0.052 -0.030465" quat="0.996179 0 -0.0873386 0">
+          <inertial pos="0.029812 -0.001045 -0.087934" quat="0.977808 -1.97119e-05 0.205576 -0.0403793" mass="1.52" diaginertia="0.00254986 0.00241169 0.00148755" />
+          <joint name="left_hip_roll_joint" axis="1 0 0" range="-0.5236 2.9671" armature="0.002115" />
+          <geom class="visual" mesh="left_hip_roll_link" />
+          <geom name="left_hip_collision" class="collision" size="0.06" fromto="0.02 0 0 0.02 0 -0.08" contype="0" conaffinity="1" condim="1" />
+          <body name="left_hip_yaw_link" pos="0.025001 0 -0.12412">
+            <inertial pos="-0.057709 -0.010981 -0.15078" quat="0.600598 0.15832 0.223482 0.751181" mass="1.702" diaginertia="0.00776166 0.00717575 0.00160139" />
+            <joint name="left_hip_yaw_joint" axis="0 0 1" range="-2.7576 2.7576" armature="0.000787" />
+            <geom class="visual" mesh="left_hip_yaw_link" />
+            <geom name="left_thigh_collision" class="collision" size="0.055" fromto="-0.0 0 -0.03 -0.06 0 -0.17" contype="0" conaffinity="1" condim="1" />
+            <body name="left_knee_link" pos="-0.078273 0.0021489 -0.17734" quat="0.996179 0 0.0873386 0">
+              <inertial pos="0.005457 0.003964 -0.12074" quat="0.923418 -0.0327699 0.0158246 0.382067" mass="1.932" diaginertia="0.0113804 0.0112778 0.00146458" />
+              <joint name="left_knee_joint" axis="0 1 0" range="-0.087267 2.8798" armature="0.002115" />
+              <geom class="visual" mesh="left_knee_link" />
+              <geom name="left_shin_collision" class="collision" size="0.045" fromto="0.01 0 0 0.01 0 -0.15" contype="0" conaffinity="1" condim="1" />
+              <geom name="left_linkage_brace_collision" class="collision" size="0.03" fromto="0.01 0 -0.2 0.01 0 -0.28" contype="0" conaffinity="1" condim="1" />
+              <body name="left_ankle_pitch_link" pos="0 -9.4445e-05 -0.30001">
+                <inertial pos="-0.007269 0 0.011137" quat="0.603053 0.369225 0.369225 0.603053" mass="0.074" diaginertia="1.89e-05 1.40805e-05 6.9195e-06" />
+                <joint name="left_ankle_pitch_joint" axis="0 1 0" range="-0.87267 0.5236" armature="0.000755" />
+                <geom class="visual" mesh="left_ankle_pitch_link" />
+                <body name="left_ankle_roll_link" pos="0 0 -0.017558">
+                  <inertial pos="0.026505 0 -0.016425" quat="-0.000481092 0.728482 -0.000618967 0.685065" mass="0.608" diaginertia="0.00167218 0.0016161 0.000217621" />
+                  <joint name="left_ankle_roll_joint" axis="1 0 0" range="-0.2618 0.2618" armature="0.000755" />
+                  <geom class="visual" material="black" mesh="left_ankle_roll_link" />
+                  <geom name="left_foot1_collision" class="foot_capsule" fromto="0.1 -0.026 -0.025 0.05 -0.027 -0.025" contype="0" conaffinity="1" condim="3" priority="1" friction="0.6 0.005 0.0001" />
+                  <geom name="left_foot2_collision" class="foot_capsule" fromto="-0.044 -0.018 -0.025 0.123 -0.018 -0.025" contype="0" conaffinity="1" condim="3" priority="1" friction="0.6 0.005 0.0001" />
+                  <geom name="left_foot3_collision" class="foot_capsule" fromto="-0.052 -0.01 -0.025 0.13 -0.01 -0.025" contype="0" conaffinity="1" condim="3" priority="1" friction="0.6 0.005 0.0001" />
+                  <geom name="left_foot4_collision" class="foot_capsule" fromto="-0.054 0 -0.025 0.132 0 -0.025" contype="0" conaffinity="1" condim="3" priority="1" friction="0.6 0.005 0.0001" />
+                  <geom name="left_foot5_collision" class="foot_capsule" fromto="-0.052 0.01 -0.025 0.13 0.01 -0.025" contype="0" conaffinity="1" condim="3" priority="1" friction="0.6 0.005 0.0001" />
+                  <geom name="left_foot6_collision" class="foot_capsule" fromto="-0.044 0.018 -0.025 0.123 0.018 -0.025" contype="0" conaffinity="1" condim="3" priority="1" friction="0.6 0.005 0.0001" />
+                  <geom name="left_foot7_collision" class="foot_capsule" fromto="0.1 0.026 -0.025 0.05 0.026 -0.025" contype="0" conaffinity="1" condim="3" priority="1" friction="0.6 0.005 0.0001" />
+                  <site name="left_foot" rgba="1 0 0 1" pos="0.04 0 -0.035" />
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="right_hip_pitch_link" pos="0 -0.064452 -0.1027">
+        <inertial pos="0.002741 -0.047791 -0.02606" quat="0.954862 -0.293964 0.0302556 -0.030122" mass="1.35" diaginertia="0.00181517 0.00153422 0.00116212" />
+        <joint name="right_hip_pitch_joint" axis="0 1 0" range="-2.5307 2.8798" armature="0.000787" />
+        <geom class="visual" material="black" mesh="right_hip_pitch_link" />
+        <body name="right_hip_roll_link" pos="0 -0.052 -0.030465" quat="0.996179 0 -0.0873386 0">
+          <inertial pos="0.029812 0.001045 -0.087934" quat="0.977808 1.97119e-05 0.205576 0.0403793" mass="1.52" diaginertia="0.00254986 0.00241169 0.00148755" />
+          <joint name="right_hip_roll_joint" axis="1 0 0" range="-2.9671 0.5236" armature="0.002115" />
+          <geom class="visual" mesh="right_hip_roll_link" />
+          <geom name="right_hip_collision" class="collision" size="0.06" fromto="0.02 0 0 0.02 0 -0.08" contype="0" conaffinity="1" condim="1" />
+          <body name="right_hip_yaw_link" pos="0.025001 0 -0.12412">
+            <inertial pos="-0.057709 0.010981 -0.15078" quat="0.751181 0.223482 0.15832 0.600598" mass="1.702" diaginertia="0.00776166 0.00717575 0.00160139" />
+            <joint name="right_hip_yaw_joint" axis="0 0 1" range="-2.7576 2.7576" armature="0.000787" />
+            <geom class="visual" mesh="right_hip_yaw_link" />
+            <geom name="right_thigh_collision" class="collision" size="0.055" fromto="-0.0 0 -0.03 -0.06 0 -0.17" contype="0" conaffinity="1" condim="1" />
+            <body name="right_knee_link" pos="-0.078273 -0.0021489 -0.17734" quat="0.996179 0 0.0873386 0">
+              <inertial pos="0.005457 -0.003964 -0.12074" quat="0.923439 0.0345276 0.0116333 -0.382012" mass="1.932" diaginertia="0.011374 0.0112843 0.00146452" />
+              <joint name="right_knee_joint" axis="0 1 0" range="-0.087267 2.8798" armature="0.002115" />
+              <geom class="visual" mesh="right_knee_link" />
+              <geom name="right_shin_collision" class="collision" size="0.045" fromto="0.01 0 0 0.01 0 -0.15" contype="0" conaffinity="1" condim="1" />
+              <geom name="right_linkage_brace_collision" class="collision" size="0.03" fromto="0.01 0 -0.2 0.01 0 -0.28" contype="0" conaffinity="1" condim="1" />
+              <body name="right_ankle_pitch_link" pos="0 9.4445e-05 -0.30001">
+                <inertial pos="-0.007269 0 0.011137" quat="0.603053 0.369225 0.369225 0.603053" mass="0.074" diaginertia="1.89e-05 1.40805e-05 6.9195e-06" />
+                <joint name="right_ankle_pitch_joint" axis="0 1 0" range="-0.87267 0.5236" armature="0.000755" />
+                <geom class="visual" mesh="right_ankle_pitch_link" />
+                <body name="right_ankle_roll_link" pos="0 0 -0.017558">
+                  <inertial pos="0.026505 0 -0.016425" quat="0.000481092 0.728482 0.000618967 0.685065" mass="0.608" diaginertia="0.00167218 0.0016161 0.000217621" />
+                  <joint name="right_ankle_roll_joint" axis="1 0 0" range="-0.2618 0.2618" armature="0.000755" />
+                  <geom class="visual" material="black" mesh="right_ankle_roll_link" />
+                  <geom name="right_foot1_collision" class="foot_capsule" fromto="0.1 -0.026 -0.025 0.05 -0.026 -0.025" contype="0" conaffinity="1" condim="3" priority="1" friction="0.6 0.005 0.0001" />
+                  <geom name="right_foot2_collision" class="foot_capsule" fromto="-0.044 -0.018 -0.025 0.123 -0.018 -0.025" contype="0" conaffinity="1" condim="3" priority="1" friction="0.6 0.005 0.0001" />
+                  <geom name="right_foot3_collision" class="foot_capsule" fromto="-0.052 -0.01 -0.025 0.13 -0.01 -0.025" contype="0" conaffinity="1" condim="3" priority="1" friction="0.6 0.005 0.0001" />
+                  <geom name="right_foot4_collision" class="foot_capsule" fromto="-0.054 0 -0.025 0.132 0 -0.025" contype="0" conaffinity="1" condim="3" priority="1" friction="0.6 0.005 0.0001" />
+                  <geom name="right_foot5_collision" class="foot_capsule" fromto="-0.052 0.01 -0.025 0.13 0.01 -0.025" contype="0" conaffinity="1" condim="3" priority="1" friction="0.6 0.005 0.0001" />
+                  <geom name="right_foot6_collision" class="foot_capsule" fromto="-0.044 0.018 -0.025 0.123 0.018 -0.025" contype="0" conaffinity="1" condim="3" priority="1" friction="0.6 0.005 0.0001" />
+                  <geom name="right_foot7_collision" class="foot_capsule" fromto="0.1 0.026 -0.025 0.05 0.026 -0.025" contype="0" conaffinity="1" condim="3" priority="1" friction="0.6 0.005 0.0001" />
+                  <site name="right_foot" rgba="1 0 0 1" pos="0.04 0 -0.035" />
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="waist_yaw_link">
+        <inertial pos="0.003494 0.000233 0.018034" quat="0.289697 0.591001 -0.337795 0.672821" mass="0.214" diaginertia="0.000163531 0.000107714 0.000102205" />
+        <joint name="waist_yaw_joint" axis="0 0 1" range="-2.618 2.618" armature="0.000787" />
+        <geom class="visual" mesh="waist_yaw_link" />
+        <body name="waist_roll_link" pos="-0.0039635 0 0.044">
+          <inertial pos="0 2.3e-05 0" quat="0.5 0.5 -0.5 0.5" mass="0.086" diaginertia="8.245e-06 7.079e-06 6.339e-06" />
+          <joint name="waist_roll_joint" axis="1 0 0" range="-0.52 0.52" armature="0.000755" />
+          <geom class="visual" mesh="waist_roll_link" />
+          <body name="torso_link">
+            <inertial pos="0.00203158 0.000339683 0.184568" quat="0.999803 -6.03319e-05 0.0198256 0.00131986" mass="7.818" diaginertia="0.121847 0.109825 0.0273735" />
+            <joint name="waist_pitch_joint" axis="0 1 0" range="-0.52 0.52" armature="0.000755" />
+            <geom class="visual" mesh="torso_link" />
+            <geom class="visual" pos="0.0039635 0 -0.044" quat="1 0 0 0" material="black" mesh="logo_link" />
+            <geom class="visual" pos="0.0039635 0 -0.044" material="black" mesh="head_link" />
+            <geom name="torso_collision" class="collision" size="0.09" fromto="0.01 0 0.08 0.01 0 0.2" contype="0" conaffinity="1" condim="1" />
+            <geom name="head_collision" class="collision" type="sphere" size="0.06" pos="0 0 .43" contype="0" conaffinity="1" condim="1" />
+            <site name="imu_in_torso" size="0.01" pos="-0.03959 -0.00224 0.14792" />
+            <body name="left_shoulder_pitch_link" pos="0.0039563 0.10022 0.24778" quat="0.990264 0.139201 1.38722e-05 -9.86868e-05">
+              <inertial pos="0 0.035892 -0.011628" quat="0.654152 0.0130458 -0.326267 0.68225" mass="0.718" diaginertia="0.000465864 0.000432842 0.000406394" />
+              <joint name="left_shoulder_pitch_joint" axis="0 1 0" range="-3.0892 2.6704" armature="0.000378" />
+              <geom class="visual" mesh="left_shoulder_pitch_link" />
+              <body name="left_shoulder_roll_link" pos="0 0.038 -0.013831" quat="0.990268 -0.139172 0 0">
+                <inertial pos="-0.000227 0.00727 -0.063243" quat="0.701256 -0.0196223 -0.00710317 0.712604" mass="0.643" diaginertia="0.000691311 0.000618011 0.000388977" />
+                <joint name="left_shoulder_roll_joint" axis="1 0 0" range="-1.5882 2.2515" armature="0.000378" />
+                <geom class="visual" mesh="left_shoulder_roll_link" />
+                <body name="left_shoulder_yaw_link" pos="0 0.00624 -0.1032">
+                  <inertial pos="0.010773 -0.002949 -0.072009" quat="0.716879 -0.0964829 -0.0679942 0.687134" mass="0.734" diaginertia="0.00106187 0.00103217 0.000400661" />
+                  <joint name="left_shoulder_yaw_joint" axis="0 0 1" range="-2.618 2.618" armature="0.000378" />
+                  <geom class="visual" mesh="left_shoulder_yaw_link" />
+                  <geom name="left_shoulder_yaw_collision" class="collision" size="0.035" fromto="0 0 -0.08 0 0 0.05" contype="0" conaffinity="1" condim="1" />
+                  <body name="left_elbow_link" pos="0.015783 0 -0.080518">
+                    <inertial pos="0.064956 0.004454 -0.010062" quat="0.541765 0.636132 0.388821 0.388129" mass="0.6" diaginertia="0.000443035 0.000421612 0.000259353" />
+                    <joint name="left_elbow_joint" axis="0 1 0" range="-1.0472 2.0944" armature="0.000378" />
+                    <geom class="visual" mesh="left_elbow_link" />
+                    <geom name="left_elbow_yaw_collision" class="collision" size="0.035" fromto="-0.01 0 -0.01 0.08 0 -0.01" contype="0" conaffinity="1" condim="1" />
+                    <body name="left_wrist_roll_link" pos="0.1 0.00188791 -0.01">
+                      <inertial pos="0.0171394 0.000537591 4.8864e-07" quat="0.575338 0.411667 -0.574906 0.411094" mass="0.085445" diaginertia="5.48211e-05 4.96646e-05 3.57798e-05" />
+                      <joint name="left_wrist_roll_joint" axis="1 0 0" range="-1.97222 1.97222" armature="0.000378" />
+                      <geom class="visual" mesh="left_wrist_roll_link" />
+                      <body name="left_wrist_pitch_link" pos="0.038 0 0">
+                        <inertial pos="0.0229999 -0.00111685 -0.00111658" quat="0.249998 0.661363 0.293036 0.643608" mass="0.48405" diaginertia="0.000430353 0.000429873 0.000164648" />
+                        <joint name="left_wrist_pitch_joint" axis="0 1 0" range="-1.61443 1.61443" armature="0.000007" />
+                        <geom class="visual" mesh="left_wrist_pitch_link" />
+                        <geom name="left_wrist_collision" class="collision" size="0.035" fromto="-0.01 0 0 0.06 0 0" contype="0" conaffinity="1" condim="1" />
+                        <body name="left_wrist_yaw_link" pos="0.046 0 0">
+                          <inertial pos="0.0708244 0.000191745 0.00161742" quat="0.510571 0.526295 0.468078 0.493188" mass="0.254576" diaginertia="0.000646113 0.000559993 0.000147566" />
+                          <joint name="left_wrist_yaw_joint" axis="0 0 1" range="-1.61443 1.61443" armature="0.000007" />
+                          <geom class="visual" mesh="left_wrist_yaw_link" />
+                          <geom pos="0.0415 0.003 0" quat="1 0 0 0" class="visual" mesh="left_rubber_hand" material="black" />
+                          <site name="left_palm" pos="0.08 0 0" size="0.01" />
+                          <geom name="left_hand_collision" class="collision" size="0.035" rgba=".2 .6 .2 .2" fromto="0.07 0 0 0.15 -0.02 0" contype="0" conaffinity="1" condim="1" />
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+            <body name="right_shoulder_pitch_link" pos="0.0039563 -0.10021 0.24778" quat="0.990264 -0.139201 1.38722e-05 9.86868e-05">
+              <inertial pos="0 -0.035892 -0.011628" quat="0.68225 -0.326267 0.0130458 0.654152" mass="0.718" diaginertia="0.000465864 0.000432842 0.000406394" />
+              <joint name="right_shoulder_pitch_joint" axis="0 1 0" range="-3.0892 2.6704" armature="0.000378" />
+              <geom class="visual" mesh="right_shoulder_pitch_link" />
+              <body name="right_shoulder_roll_link" pos="0 -0.038 -0.013831" quat="0.990268 0.139172 0 0">
+                <inertial pos="-0.000227 -0.00727 -0.063243" quat="0.712604 -0.00710317 -0.0196223 0.701256" mass="0.643" diaginertia="0.000691311 0.000618011 0.000388977" />
+                <joint name="right_shoulder_roll_joint" axis="1 0 0" range="-2.2515 1.5882" armature="0.000378" />
+                <geom class="visual" mesh="right_shoulder_roll_link" />
+                <body name="right_shoulder_yaw_link" pos="0 -0.00624 -0.1032">
+                  <inertial pos="0.010773 0.002949 -0.072009" quat="0.687134 -0.0679942 -0.0964829 0.716879" mass="0.734" diaginertia="0.00106187 0.00103217 0.000400661" />
+                  <joint name="right_shoulder_yaw_joint" axis="0 0 1" range="-2.618 2.618" armature="0.000378" />
+                  <geom class="visual" mesh="right_shoulder_yaw_link" />
+                  <geom name="right_shoulder_yaw_collision" class="collision" size="0.035" fromto="0 0 -0.08 0 0 0.05" contype="0" conaffinity="1" condim="1" />
+                  <body name="right_elbow_link" pos="0.015783 0 -0.080518">
+                    <inertial pos="0.064956 -0.004454 -0.010062" quat="0.388129 0.388821 0.636132 0.541765" mass="0.6" diaginertia="0.000443035 0.000421612 0.000259353" />
+                    <joint name="right_elbow_joint" axis="0 1 0" range="-1.0472 2.0944" armature="0.000378" />
+                    <geom class="visual" mesh="right_elbow_link" />
+                    <geom name="right_elbow_yaw_collision" class="collision" size="0.035" fromto="-0.01 0 -0.01 0.08 0 -0.01" contype="0" conaffinity="1" condim="1" />
+                    <body name="right_wrist_roll_link" pos="0.1 -0.00188791 -0.01">
+                      <inertial pos="0.0171394 -0.000537591 4.8864e-07" quat="0.411667 0.575338 -0.411094 0.574906" mass="0.085445" diaginertia="5.48211e-05 4.96646e-05 3.57798e-05" />
+                      <joint name="right_wrist_roll_joint" axis="1 0 0" range="-1.97222 1.97222" armature="0.000378" />
+                      <geom class="visual" mesh="right_wrist_roll_link" />
+                      <body name="right_wrist_pitch_link" pos="0.038 0 0">
+                        <inertial pos="0.0229999 0.00111685 -0.00111658" quat="0.643608 0.293036 0.661363 0.249998" mass="0.48405" diaginertia="0.000430353 0.000429873 0.000164648" />
+                        <joint name="right_wrist_pitch_joint" axis="0 1 0" range="-1.61443 1.61443" armature="0.000007" />
+                        <geom class="visual" mesh="right_wrist_pitch_link" />
+                        <geom name="right_wrist_collision" class="collision" size="0.035" fromto="-0.01 0 0 0.06 0 0" contype="0" conaffinity="1" condim="1" />
+                        <body name="right_wrist_yaw_link" pos="0.046 0 0">
+                          <inertial pos="0.0708244 -0.000191745 0.00161742" quat="0.493188 0.468078 0.526295 0.510571" mass="0.254576" diaginertia="0.000646113 0.000559993 0.000147566" />
+                          <joint name="right_wrist_yaw_joint" axis="0 0 1" range="-1.61443 1.61443" armature="0.000007" />
+                          <geom class="visual" mesh="right_wrist_yaw_link" />
+                          <geom pos="0.0415 -0.003 0" quat="1 0 0 0" class="visual" mesh="right_rubber_hand" material="black" />
+                          <site name="right_palm" pos="0.08 0 0" size="0.01" />
+                          <geom name="right_hand_collision" class="collision" size="0.035" rgba=".2 .6 .2 .2" fromto="0.07 0 0 0.15 0.02 0" contype="0" conaffinity="1" condim="1" />
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+            <camera name="head_camera" pos="0.10 0.0 0.52" xyaxes="0 -1 0 0.1736 0 0.9848" fovy="50" />
+          </body>
+        </body>
+      </body>
+    </body>
+    <geom name="office_floor" type="plane" pos="5 15 0" size="35 35 0.1" rgba="0.72 0.74 0.72 1" friction="1.0 0.005 0.0001" condim="6" />
+    <light pos="6 16 14" dir="0 0 -1" diffuse="0.7 0.7 0.7" castshadow="false" />
+    <light pos="17 12 10" dir="0 0 -1" diffuse="0.5 0.5 0.5" castshadow="false" />
+    <geom name="circ_west_1" type="box" pos="-5.6600 12.3800 0.0010" size="5.6600 12.3800 0.0010" rgba="0.560 0.580 0.540 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="circ_east_2" type="box" pos="10.3000 15.2200 0.0010" size="10.3000 15.2200 0.0010" rgba="0.560 0.580 0.540 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="meeting5_flr_3" type="box" pos="-5.6600 27.6000 0.0020" size="5.6600 2.8400 0.0020" rgba="0.220 0.240 0.250 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="work_flr_4" type="box" pos="-0.7600 15.5200 0.0030" size="10.5600 9.2400 0.0020" rgba="0.220 0.240 0.250 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="cafe_flr_5" type="box" pos="18.0000 18.1000 0.0030" size="2.6000 3.1800 0.0020" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="debug_flr_6" type="box" pos="-0.7600 3.1400 0.0030" size="10.5600 3.1400 0.0020" rgba="0.220 0.240 0.250 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_7" type="box" pos="10.3000 30.4400 1.4500" size="10.3000 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_8" type="box" pos="4.6400 0.0000 1.4500" size="15.9600 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_9" type="box" pos="0.0000 28.5000 1.4500" size="0.0700 1.9400 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_10" type="box" pos="0.0000 25.1000 1.4500" size="0.0700 0.3400 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_11" type="box" pos="-11.3200 12.3800 1.4500" size="0.0700 12.3800 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_12" type="box" pos="20.6000 15.2200 1.4500" size="0.0700 15.2200 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_13" type="box" pos="-7.5000 6.2800 1.4500" size="3.8200 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_14" type="box" pos="3.6200 6.2800 1.4500" size="6.1800 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_15" type="box" pos="18.0000 25.3600 1.4500" size="2.6000 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_16" type="box" pos="18.0000 21.2800 1.4500" size="2.6000 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_17" type="box" pos="18.0000 14.9200 1.4500" size="2.6000 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_18" type="box" pos="15.5600 9.7200 1.4500" size="0.1600 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_19" type="box" pos="18.7000 9.7200 1.4500" size="1.9000 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_20" type="box" pos="19.3200 7.2400 1.4500" size="1.2800 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_21" type="box" pos="18.0400 3.6200 1.4500" size="0.0700 3.6200 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_22" type="box" pos="-5.6600 30.4400 1.4500" size="5.6600 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_23" type="box" pos="-11.3200 27.6000 1.4500" size="0.0700 2.8400 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_24" type="box" pos="0.0000 21.7000 1.4500" size="0.0700 3.0600 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_25" type="box" pos="-0.7600 18.6400 1.4500" size="10.5600 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_26" type="box" pos="4.9000 24.7600 1.4500" size="4.9000 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_27" type="box" pos="-1.0800 3.1400 1.4500" size="0.0700 3.1400 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_28" type="box" pos="19.0400 9.3800 1.4500" size="0.0700 0.3400 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_29" type="box" pos="19.0400 7.3200 1.4500" size="0.0700 0.0800 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_30" type="box" pos="15.4000 24.8800 1.4500" size="0.0700 0.4800 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_31" type="box" pos="15.4000 22.2800 1.4500" size="0.0700 1.0000 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_32" type="box" pos="15.4000 12.3200 1.4500" size="0.0700 2.6000 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_33" type="box" pos="9.8000 5.2000 1.4500" size="0.0700 1.0800 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_34" type="box" pos="9.8000 1.4600 1.4500" size="0.0700 1.4600 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="upper_wc_door_35" type="box" pos="15.9300 23.2800 1.0500" size="0.5100 0.0225 1.0500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="lower_wc_door_36" type="box" pos="15.7600 10.2400 1.0500" size="0.0225 0.5100 1.0500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="mullion_37" type="box" pos="9.8000 22.3200 1.4500" size="0.0350 0.0300 1.4500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="mullion_38" type="box" pos="9.8000 23.8200 1.4500" size="0.0350 0.0300 1.4500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="glass_39" type="box" pos="9.8000 23.5400 1.4500" size="0.0125 1.2200 1.4100" rgba="0.420 0.660 0.740 0.380" contype="0" conaffinity="0" group="1" />
+    <geom name="rail_40" type="box" pos="9.8000 23.5400 0.0500" size="0.0400 1.2200 0.0350" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="rail_41" type="box" pos="9.8000 23.5400 2.8500" size="0.0400 1.2200 0.0350" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="mullion_42" type="box" pos="9.8000 17.1600 1.4500" size="0.0350 0.0300 1.4500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="mullion_43" type="box" pos="9.8000 18.6600 1.4500" size="0.0350 0.0300 1.4500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="mullion_44" type="box" pos="9.8000 20.1600 1.4500" size="0.0350 0.0300 1.4500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="glass_45" type="box" pos="9.8000 19.1800 1.4500" size="0.0125 2.0200 1.4100" rgba="0.420 0.660 0.740 0.380" contype="0" conaffinity="0" group="1" />
+    <geom name="rail_46" type="box" pos="9.8000 19.1800 0.0500" size="0.0400 2.0200 0.0350" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="rail_47" type="box" pos="9.8000 19.1800 2.8500" size="0.0400 2.0200 0.0350" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="mullion_48" type="box" pos="9.8000 11.4000 1.4500" size="0.0350 0.0300 1.4500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="mullion_49" type="box" pos="9.8000 12.9000 1.4500" size="0.0350 0.0300 1.4500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="mullion_50" type="box" pos="9.8000 14.4000 1.4500" size="0.0350 0.0300 1.4500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="mullion_51" type="box" pos="9.8000 15.9000 1.4500" size="0.0350 0.0300 1.4500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="glass_52" type="box" pos="9.8000 13.6600 1.4500" size="0.0125 2.2600 1.4100" rgba="0.420 0.660 0.740 0.380" contype="0" conaffinity="0" group="1" />
+    <geom name="rail_53" type="box" pos="9.8000 13.6600 0.0500" size="0.0400 2.2600 0.0350" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="rail_54" type="box" pos="9.8000 13.6600 2.8500" size="0.0400 2.2600 0.0350" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="mullion_55" type="box" pos="9.8000 6.2800 1.4500" size="0.0350 0.0300 1.4500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="mullion_56" type="box" pos="9.8000 7.7800 1.4500" size="0.0350 0.0300 1.4500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="mullion_57" type="box" pos="9.8000 9.2800 1.4500" size="0.0350 0.0300 1.4500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="glass_58" type="box" pos="9.8000 8.2200 1.4500" size="0.0125 1.9400 1.4100" rgba="0.420 0.660 0.740 0.380" contype="0" conaffinity="0" group="1" />
+    <geom name="rail_59" type="box" pos="9.8000 8.2200 0.0500" size="0.0400 1.9400 0.0350" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="rail_60" type="box" pos="9.8000 8.2200 2.8500" size="0.0400 1.9400 0.0350" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_61" type="box" pos="2.2000 2.7000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_62" type="box" pos="1.3500 2.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_63" type="box" pos="3.0500 2.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_64" type="box" pos="2.2000 2.9500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_65" type="box" pos="2.2000 2.9500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_66" type="box" pos="2.2000 1.8500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_67" type="box" pos="2.2000 1.6200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_68" type="cylinder" pos="2.2000 1.8500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_69" type="box" pos="2.2000 8.2000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_70" type="box" pos="1.3500 8.2000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_71" type="box" pos="3.0500 8.2000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_72" type="box" pos="2.2000 8.4500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_73" type="box" pos="2.2000 8.4500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_74" type="box" pos="2.2000 7.3500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_75" type="box" pos="2.2000 7.1200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_76" type="cylinder" pos="2.2000 7.3500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_77" type="box" pos="2.2000 11.7000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_78" type="box" pos="1.3500 11.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_79" type="box" pos="3.0500 11.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_80" type="box" pos="2.2000 11.9500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_81" type="box" pos="2.2000 11.9500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_82" type="box" pos="2.2000 10.8500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_83" type="box" pos="2.2000 10.6200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_84" type="cylinder" pos="2.2000 10.8500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_85" type="box" pos="2.2000 15.1000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_86" type="box" pos="1.3500 15.1000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_87" type="box" pos="3.0500 15.1000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_88" type="box" pos="2.2000 15.3500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_89" type="box" pos="2.2000 15.3500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_90" type="box" pos="2.2000 14.2500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_91" type="box" pos="2.2000 14.0200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_92" type="cylinder" pos="2.2000 14.2500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_93" type="box" pos="2.2000 17.5000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_94" type="box" pos="1.3500 17.5000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_95" type="box" pos="3.0500 17.5000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_96" type="box" pos="2.2000 17.7500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_97" type="box" pos="2.2000 17.7500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_98" type="box" pos="2.2000 16.6500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_99" type="box" pos="2.2000 16.4200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_100" type="cylinder" pos="2.2000 16.6500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_101" type="box" pos="6.7000 2.7000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_102" type="box" pos="5.8500 2.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_103" type="box" pos="7.5500 2.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_104" type="box" pos="6.7000 2.9500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_105" type="box" pos="6.7000 2.9500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_106" type="box" pos="6.7000 1.8500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_107" type="box" pos="6.7000 1.6200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_108" type="cylinder" pos="6.7000 1.8500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_109" type="box" pos="6.7000 8.2000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_110" type="box" pos="5.8500 8.2000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_111" type="box" pos="7.5500 8.2000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_112" type="box" pos="6.7000 8.4500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_113" type="box" pos="6.7000 8.4500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_114" type="box" pos="6.7000 7.3500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_115" type="box" pos="6.7000 7.1200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_116" type="cylinder" pos="6.7000 7.3500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_117" type="box" pos="6.7000 11.7000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_118" type="box" pos="5.8500 11.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_119" type="box" pos="7.5500 11.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_120" type="box" pos="6.7000 11.9500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_121" type="box" pos="6.7000 11.9500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_122" type="box" pos="6.7000 10.8500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_123" type="box" pos="6.7000 10.6200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_124" type="cylinder" pos="6.7000 10.8500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_125" type="box" pos="6.7000 15.1000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_126" type="box" pos="5.8500 15.1000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_127" type="box" pos="7.5500 15.1000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_128" type="box" pos="6.7000 15.3500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_129" type="box" pos="6.7000 15.3500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_130" type="box" pos="6.7000 14.2500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_131" type="box" pos="6.7000 14.0200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_132" type="cylinder" pos="6.7000 14.2500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_133" type="box" pos="6.7000 17.5000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_134" type="box" pos="5.8500 17.5000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_135" type="box" pos="7.5500 17.5000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_136" type="box" pos="6.7000 17.7500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_137" type="box" pos="6.7000 17.7500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_138" type="box" pos="6.7000 16.6500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_139" type="box" pos="6.7000 16.4200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_140" type="cylinder" pos="6.7000 16.6500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_141" type="box" pos="-4.8500 8.2000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_142" type="box" pos="-5.7000 8.2000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_143" type="box" pos="-4.0000 8.2000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_144" type="box" pos="-4.8500 8.4500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_145" type="box" pos="-4.8500 8.4500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_146" type="box" pos="-4.8500 7.3500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_147" type="box" pos="-4.8500 7.1200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_148" type="cylinder" pos="-4.8500 7.3500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_149" type="box" pos="-4.8500 11.7000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_150" type="box" pos="-5.7000 11.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_151" type="box" pos="-4.0000 11.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_152" type="box" pos="-4.8500 11.9500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_153" type="box" pos="-4.8500 11.9500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_154" type="box" pos="-4.8500 10.8500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_155" type="box" pos="-4.8500 10.6200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_156" type="cylinder" pos="-4.8500 10.8500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_157" type="box" pos="-4.8500 15.1000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_158" type="box" pos="-5.7000 15.1000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_159" type="box" pos="-4.0000 15.1000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_160" type="box" pos="-4.8500 15.3500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_161" type="box" pos="-4.8500 15.3500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_162" type="box" pos="-4.8500 14.2500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_163" type="box" pos="-4.8500 14.0200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_164" type="cylinder" pos="-4.8500 14.2500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_165" type="box" pos="-4.8500 17.5000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_166" type="box" pos="-5.7000 17.5000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_167" type="box" pos="-4.0000 17.5000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_168" type="box" pos="-4.8500 17.7500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_169" type="box" pos="-4.8500 17.7500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_170" type="box" pos="-4.8500 16.6500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_171" type="box" pos="-4.8500 16.4200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_172" type="cylinder" pos="-4.8500 16.6500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_173" type="box" pos="-1.3000 8.2000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_174" type="box" pos="-2.1500 8.2000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_175" type="box" pos="-0.4500 8.2000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_176" type="box" pos="-1.3000 8.4500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_177" type="box" pos="-1.3000 8.4500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_178" type="box" pos="-1.3000 7.3500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_179" type="box" pos="-1.3000 7.1200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_180" type="cylinder" pos="-1.3000 7.3500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_181" type="box" pos="-1.3000 11.7000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_182" type="box" pos="-2.1500 11.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_183" type="box" pos="-0.4500 11.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_184" type="box" pos="-1.3000 11.9500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_185" type="box" pos="-1.3000 11.9500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_186" type="box" pos="-1.3000 10.8500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_187" type="box" pos="-1.3000 10.6200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_188" type="cylinder" pos="-1.3000 10.8500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_189" type="box" pos="-1.3000 15.1000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_190" type="box" pos="-2.1500 15.1000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_191" type="box" pos="-0.4500 15.1000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_192" type="box" pos="-1.3000 15.3500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_193" type="box" pos="-1.3000 15.3500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_194" type="box" pos="-1.3000 14.2500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_195" type="box" pos="-1.3000 14.0200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_196" type="cylinder" pos="-1.3000 14.2500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_197" type="box" pos="-1.3000 17.5000 0.7400" size="1.0000 0.5000 0.0350" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_198" type="box" pos="-2.1500 17.5000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_199" type="box" pos="-0.4500 17.5000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_200" type="box" pos="-1.3000 17.7500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_201" type="box" pos="-1.3000 17.7500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_202" type="box" pos="-1.3000 16.6500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_203" type="box" pos="-1.3000 16.4200 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="chair_204" type="cylinder" pos="-1.3000 16.6500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_205" type="box" pos="-9.4500 7.8500 0.7400" size="1.2400 0.5500 0.0350" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_206" type="box" pos="-9.4500 8.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_207" type="box" pos="-9.4500 7.0000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_208" type="box" pos="-9.2000 7.8500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_209" type="box" pos="-9.2000 7.8500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_210" type="box" pos="-10.3000 7.8500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_211" type="box" pos="-10.5300 7.8500 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="chair_212" type="cylinder" pos="-10.3000 7.8500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_213" type="box" pos="-9.4500 10.8500 0.7400" size="1.2400 0.5500 0.0350" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_214" type="box" pos="-9.4500 11.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_215" type="box" pos="-9.4500 10.0000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_216" type="box" pos="-9.2000 10.8500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_217" type="box" pos="-9.2000 10.8500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_218" type="box" pos="-10.3000 10.8500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_219" type="box" pos="-10.5300 10.8500 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="chair_220" type="cylinder" pos="-10.3000 10.8500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_221" type="box" pos="-9.4500 13.8500 0.7400" size="1.2400 0.5500 0.0350" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_222" type="box" pos="-9.4500 14.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_223" type="box" pos="-9.4500 13.0000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_224" type="box" pos="-9.2000 13.8500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_225" type="box" pos="-9.2000 13.8500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_226" type="box" pos="-10.3000 13.8500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_227" type="box" pos="-10.5300 13.8500 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="chair_228" type="cylinder" pos="-10.3000 13.8500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="desk_229" type="box" pos="-9.4500 16.8500 0.7400" size="1.2400 0.5500 0.0350" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_230" type="box" pos="-9.4500 17.7000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_231" type="box" pos="-9.4500 16.0000 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_232" type="box" pos="-9.2000 16.8500 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_233" type="box" pos="-9.2000 16.8500 0.8700" size="0.0300 0.0300 0.1100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_234" type="box" pos="-10.3000 16.8500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_235" type="box" pos="-10.5300 16.8500 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="chair_236" type="cylinder" pos="-10.3000 16.8500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="cafe_tbl_237" type="cylinder" pos="16.9000 16.7000 0.7400" size="0.5000 0.0300" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="cafe_ped_238" type="cylinder" pos="16.9000 16.7000 0.3700" size="0.0900 0.3700" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="lounge_239" type="box" pos="16.0400 16.7000 0.4500" size="0.3000 0.2850 0.0650" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_240" type="box" pos="15.7900 16.7000 0.7600" size="0.3000 0.0550 0.2850" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_241" type="box" pos="16.0400 16.9700 0.6600" size="0.0350 0.2750 0.0650" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_242" type="box" pos="15.8300 16.9700 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_243" type="box" pos="16.2500 16.9700 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_244" type="box" pos="16.0400 16.4300 0.6600" size="0.0350 0.2750 0.0650" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_245" type="box" pos="15.8300 16.4300 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_246" type="box" pos="16.2500 16.4300 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_247" type="box" pos="17.7600 16.7000 0.4500" size="0.3000 0.2850 0.0650" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="lounge_248" type="box" pos="18.0100 16.7000 0.7600" size="0.3000 0.0550 0.2850" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="lounge_249" type="box" pos="17.7600 16.4300 0.6600" size="0.0350 0.2750 0.0650" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="lounge_250" type="box" pos="17.9700 16.4300 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="lounge_251" type="box" pos="17.5500 16.4300 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="lounge_252" type="box" pos="17.7600 16.9700 0.6600" size="0.0350 0.2750 0.0650" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="lounge_253" type="box" pos="17.9700 16.9700 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="lounge_254" type="box" pos="17.5500 16.9700 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="cafe_tbl_255" type="cylinder" pos="19.0000 19.4000 0.7400" size="0.5000 0.0300" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="cafe_ped_256" type="cylinder" pos="19.0000 19.4000 0.3700" size="0.0900 0.3700" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="lounge_257" type="box" pos="18.1400 19.4000 0.4500" size="0.3000 0.2850 0.0650" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_258" type="box" pos="17.8900 19.4000 0.7600" size="0.3000 0.0550 0.2850" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_259" type="box" pos="18.1400 19.6700 0.6600" size="0.0350 0.2750 0.0650" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_260" type="box" pos="17.9300 19.6700 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_261" type="box" pos="18.3500 19.6700 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_262" type="box" pos="18.1400 19.1300 0.6600" size="0.0350 0.2750 0.0650" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_263" type="box" pos="17.9300 19.1300 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_264" type="box" pos="18.3500 19.1300 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="lounge_265" type="box" pos="19.8600 19.4000 0.4500" size="0.3000 0.2850 0.0650" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="lounge_266" type="box" pos="20.1100 19.4000 0.7600" size="0.3000 0.0550 0.2850" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="lounge_267" type="box" pos="19.8600 19.1300 0.6600" size="0.0350 0.2750 0.0650" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="lounge_268" type="box" pos="20.0700 19.1300 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="lounge_269" type="box" pos="19.6500 19.1300 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="lounge_270" type="box" pos="19.8600 19.6700 0.6600" size="0.0350 0.2750 0.0650" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="lounge_271" type="box" pos="20.0700 19.6700 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="lounge_272" type="box" pos="19.6500 19.6700 0.2200" size="0.0175 0.0175 0.2200" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="coffee_bar_273" type="box" pos="18.6500 20.8000 0.5200" size="1.5000 0.3400 0.5200" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="counter_top_274" type="box" pos="18.6500 20.8000 1.0700" size="1.5500 0.3600 0.0300" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="win_rail_275" type="box" pos="20.4900 18.1000 0.1000" size="0.0350 3.0750 0.0300" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="win_rail_276" type="box" pos="20.4900 18.1000 1.4000" size="0.0350 3.0750 0.0300" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="win_rail_277" type="box" pos="20.4900 18.1000 2.7000" size="0.0350 3.0750 0.0300" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="win_glass_278" type="box" pos="20.4800 18.1000 1.5000" size="0.0175 3.0750 1.3000" rgba="0.420 0.660 0.740 0.380" contype="0" conaffinity="0" group="1" />
+    <geom name="win_mull_279" type="box" pos="20.4300 15.1000 1.4500" size="0.0300 0.0250 1.4000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="win_mull_280" type="box" pos="20.4300 17.0000 1.4500" size="0.0300 0.0250 1.4000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="win_mull_281" type="box" pos="20.4300 19.0000 1.4500" size="0.0300 0.0250 1.4000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="win_mull_282" type="box" pos="20.4300 21.1000 1.4500" size="0.0300 0.0250 1.4000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="lift_door_283" type="box" pos="19.0400 7.8300 1.1000" size="0.0600 0.4000 1.1000" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="lift_door_284" type="box" pos="19.0400 8.6400 1.1000" size="0.0600 0.4000 1.1000" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_285" type="box" pos="0.2400 27.0400 1.4500" size="0.2400 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_286" type="box" pos="3.3800 27.0400 1.4500" size="1.7800 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_tbl_287" type="box" pos="2.1200 28.4000 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_leg_288" type="box" pos="1.6400 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_leg_289" type="box" pos="2.6000 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_tbl_290" type="box" pos="2.1200 29.1200 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_leg_291" type="box" pos="1.6400 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_leg_292" type="box" pos="2.6000 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_tbl_293" type="box" pos="3.3200 28.4000 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_leg_294" type="box" pos="2.8400 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_leg_295" type="box" pos="3.8000 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_tbl_296" type="box" pos="3.3200 29.1200 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_leg_297" type="box" pos="2.8400 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_leg_298" type="box" pos="3.8000 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_seat_299" type="box" pos="1.8800 27.7400 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_back_300" type="box" pos="1.8800 27.5400 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_base_301" type="cylinder" pos="1.8800 27.7400 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_seat_302" type="box" pos="1.8800 29.7800 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_back_303" type="box" pos="1.8800 29.9800 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_base_304" type="cylinder" pos="1.8800 29.7800 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_seat_305" type="box" pos="2.7200 27.7400 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_back_306" type="box" pos="2.7200 27.5400 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_base_307" type="cylinder" pos="2.7200 27.7400 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_seat_308" type="box" pos="2.7200 29.7800 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_back_309" type="box" pos="2.7200 29.9800 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_base_310" type="cylinder" pos="2.7200 29.7800 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_seat_311" type="box" pos="3.5600 27.7400 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_back_312" type="box" pos="3.5600 27.5400 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_base_313" type="cylinder" pos="3.5600 27.7400 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_seat_314" type="box" pos="3.5600 29.7800 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_back_315" type="box" pos="3.5600 29.9800 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_base_316" type="cylinder" pos="3.5600 29.7800 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p4_plaque_317" type="box" pos="2.0800 26.9500 1.6200" size="0.3350 0.0175 0.1700" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_318" type="box" pos="5.1600 28.7400 1.4500" size="0.0700 1.7000 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_319" type="box" pos="5.4000 27.0400 1.4500" size="0.2400 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_320" type="box" pos="8.5400 27.0400 1.4500" size="1.7800 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_tbl_321" type="box" pos="7.2800 28.4000 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_leg_322" type="box" pos="6.8000 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_leg_323" type="box" pos="7.7600 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_tbl_324" type="box" pos="7.2800 29.1200 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_leg_325" type="box" pos="6.8000 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_leg_326" type="box" pos="7.7600 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_tbl_327" type="box" pos="8.4800 28.4000 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_leg_328" type="box" pos="8.0000 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_leg_329" type="box" pos="8.9600 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_tbl_330" type="box" pos="8.4800 29.1200 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_leg_331" type="box" pos="8.0000 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_leg_332" type="box" pos="8.9600 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_seat_333" type="box" pos="7.0400 27.7400 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_back_334" type="box" pos="7.0400 27.5400 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_base_335" type="cylinder" pos="7.0400 27.7400 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_seat_336" type="box" pos="7.0400 29.7800 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_back_337" type="box" pos="7.0400 29.9800 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_base_338" type="cylinder" pos="7.0400 29.7800 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_seat_339" type="box" pos="7.8800 27.7400 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_back_340" type="box" pos="7.8800 27.5400 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_base_341" type="cylinder" pos="7.8800 27.7400 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_seat_342" type="box" pos="7.8800 29.7800 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_back_343" type="box" pos="7.8800 29.9800 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_base_344" type="cylinder" pos="7.8800 29.7800 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_seat_345" type="box" pos="8.7200 27.7400 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_back_346" type="box" pos="8.7200 27.5400 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_base_347" type="cylinder" pos="8.7200 27.7400 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_seat_348" type="box" pos="8.7200 29.7800 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_back_349" type="box" pos="8.7200 29.9800 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_base_350" type="cylinder" pos="8.7200 29.7800 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p3_plaque_351" type="box" pos="7.2400 26.9500 1.6200" size="0.3350 0.0175 0.1700" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_352" type="box" pos="10.3200 28.7400 1.4500" size="0.0700 1.7000 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_353" type="box" pos="10.5600 27.0400 1.4500" size="0.2400 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_354" type="box" pos="13.7000 27.0400 1.4500" size="1.7800 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_tbl_355" type="box" pos="12.4400 28.4000 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_leg_356" type="box" pos="11.9600 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_leg_357" type="box" pos="12.9200 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_tbl_358" type="box" pos="12.4400 29.1200 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_leg_359" type="box" pos="11.9600 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_leg_360" type="box" pos="12.9200 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_tbl_361" type="box" pos="13.6400 28.4000 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_leg_362" type="box" pos="13.1600 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_leg_363" type="box" pos="14.1200 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_tbl_364" type="box" pos="13.6400 29.1200 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_leg_365" type="box" pos="13.1600 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_leg_366" type="box" pos="14.1200 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_seat_367" type="box" pos="12.2000 27.7400 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_back_368" type="box" pos="12.2000 27.5400 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_base_369" type="cylinder" pos="12.2000 27.7400 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_seat_370" type="box" pos="12.2000 29.7800 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_back_371" type="box" pos="12.2000 29.9800 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_base_372" type="cylinder" pos="12.2000 29.7800 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_seat_373" type="box" pos="13.0400 27.7400 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_back_374" type="box" pos="13.0400 27.5400 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_base_375" type="cylinder" pos="13.0400 27.7400 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_seat_376" type="box" pos="13.0400 29.7800 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_back_377" type="box" pos="13.0400 29.9800 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_base_378" type="cylinder" pos="13.0400 29.7800 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_seat_379" type="box" pos="13.8800 27.7400 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_back_380" type="box" pos="13.8800 27.5400 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_base_381" type="cylinder" pos="13.8800 27.7400 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_seat_382" type="box" pos="13.8800 29.7800 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_back_383" type="box" pos="13.8800 29.9800 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_base_384" type="cylinder" pos="13.8800 29.7800 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p2_plaque_385" type="box" pos="12.4000 26.9500 1.6200" size="0.3350 0.0175 0.1700" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_386" type="box" pos="15.4800 28.7400 1.4500" size="0.0700 1.7000 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_387" type="box" pos="15.7200 27.0400 1.4500" size="0.2400 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="wall_388" type="box" pos="18.8400 27.0400 1.4500" size="1.7600 0.0700 1.4500" rgba="0.860 0.870 0.840 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_tbl_389" type="box" pos="17.6000 28.4000 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_leg_390" type="box" pos="17.1200 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_leg_391" type="box" pos="18.0800 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_tbl_392" type="box" pos="17.6000 29.1200 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_leg_393" type="box" pos="17.1200 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_leg_394" type="box" pos="18.0800 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_tbl_395" type="box" pos="18.8000 28.4000 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_leg_396" type="box" pos="18.3200 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_leg_397" type="box" pos="19.2800 28.4000 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_tbl_398" type="box" pos="18.8000 29.1200 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_leg_399" type="box" pos="18.3200 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_leg_400" type="box" pos="19.2800 29.1200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_seat_401" type="box" pos="17.3600 27.7400 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_back_402" type="box" pos="17.3600 27.5400 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_base_403" type="cylinder" pos="17.3600 27.7400 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_seat_404" type="box" pos="17.3600 29.7800 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_back_405" type="box" pos="17.3600 29.9800 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_base_406" type="cylinder" pos="17.3600 29.7800 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_seat_407" type="box" pos="18.2000 27.7400 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_back_408" type="box" pos="18.2000 27.5400 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_base_409" type="cylinder" pos="18.2000 27.7400 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_seat_410" type="box" pos="18.2000 29.7800 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_back_411" type="box" pos="18.2000 29.9800 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_base_412" type="cylinder" pos="18.2000 29.7800 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_seat_413" type="box" pos="19.0400 27.7400 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_back_414" type="box" pos="19.0400 27.5400 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_base_415" type="cylinder" pos="19.0400 27.7400 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_seat_416" type="box" pos="19.0400 29.7800 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_back_417" type="box" pos="19.0400 29.9800 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_base_418" type="cylinder" pos="19.0400 29.7800 0.2300" size="0.0750 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p1_plaque_419" type="box" pos="17.5600 26.9500 1.6200" size="0.3350 0.0175 0.1700" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p5_plaque_420" type="box" pos="0.0900 25.0400 1.6200" size="0.3350 0.0175 0.1700" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_tbl_421" type="box" pos="-3.8400 27.2200 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_leg_422" type="box" pos="-3.3600 27.2200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_leg_423" type="box" pos="-4.3200 27.2200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_seat_424" type="box" pos="-3.8400 27.9700 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_back_425" type="box" pos="-3.8400 28.1700 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_base_426" type="cylinder" pos="-3.8400 27.9700 0.2300" size="0.0800 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p5_tbl_427" type="box" pos="-5.0400 27.2200 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_leg_428" type="box" pos="-4.5600 27.2200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_leg_429" type="box" pos="-5.5200 27.2200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_seat_430" type="box" pos="-5.0400 27.9700 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_back_431" type="box" pos="-5.0400 28.1700 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_base_432" type="cylinder" pos="-5.0400 27.9700 0.2300" size="0.0800 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p5_tbl_433" type="box" pos="-6.2400 27.2200 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_leg_434" type="box" pos="-5.7600 27.2200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_leg_435" type="box" pos="-6.7200 27.2200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_seat_436" type="box" pos="-6.2400 27.9700 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_back_437" type="box" pos="-6.2400 28.1700 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_base_438" type="cylinder" pos="-6.2400 27.9700 0.2300" size="0.0800 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p5_tbl_439" type="box" pos="-7.4400 27.2200 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_leg_440" type="box" pos="-6.9600 27.2200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_leg_441" type="box" pos="-7.9200 27.2200 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_seat_442" type="box" pos="-7.4400 27.9700 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_back_443" type="box" pos="-7.4400 28.1700 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="p5_base_444" type="cylinder" pos="-7.4400 27.9700 0.2300" size="0.0800 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p5_tbl_445" type="box" pos="-3.6000 26.2600 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_leg_446" type="box" pos="-3.6000 25.7800 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_leg_447" type="box" pos="-3.6000 26.7400 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_seat_448" type="box" pos="-2.8500 26.2600 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_back_449" type="box" pos="-2.6500 26.2600 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_base_450" type="cylinder" pos="-2.8500 26.2600 0.2300" size="0.0800 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p5_tbl_451" type="box" pos="-3.6000 25.0600 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_leg_452" type="box" pos="-3.6000 24.5800 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_leg_453" type="box" pos="-3.6000 25.5400 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_seat_454" type="box" pos="-2.8500 25.0600 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_back_455" type="box" pos="-2.6500 25.0600 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_base_456" type="cylinder" pos="-2.8500 25.0600 0.2300" size="0.0800 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p5_tbl_457" type="box" pos="-3.6000 23.8600 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_leg_458" type="box" pos="-3.6000 23.3800 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_leg_459" type="box" pos="-3.6000 24.3400 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_seat_460" type="box" pos="-2.8500 23.8600 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_back_461" type="box" pos="-2.6500 23.8600 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 0.70711" />
+    <geom name="p5_base_462" type="cylinder" pos="-2.8500 23.8600 0.2300" size="0.0800 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p5_tbl_463" type="box" pos="-7.6800 26.2600 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_leg_464" type="box" pos="-7.6800 26.7400 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_leg_465" type="box" pos="-7.6800 25.7800 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_seat_466" type="box" pos="-8.4300 26.2600 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_back_467" type="box" pos="-8.6300 26.2600 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_base_468" type="cylinder" pos="-8.4300 26.2600 0.2300" size="0.0800 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p5_tbl_469" type="box" pos="-7.6800 25.0600 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_leg_470" type="box" pos="-7.6800 25.5400 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_leg_471" type="box" pos="-7.6800 24.5800 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_seat_472" type="box" pos="-8.4300 25.0600 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_back_473" type="box" pos="-8.6300 25.0600 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_base_474" type="cylinder" pos="-8.4300 25.0600 0.2300" size="0.0800 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="p5_tbl_475" type="box" pos="-7.6800 23.8600 0.7500" size="0.5990 0.3590 0.0325" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_leg_476" type="box" pos="-7.6800 24.3400 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_leg_477" type="box" pos="-7.6800 23.3800 0.3600" size="0.0275 0.2650 0.3600" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_seat_478" type="box" pos="-8.4300 23.8600 0.4500" size="0.2400 0.2250 0.0450" rgba="0.820 0.780 0.670 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_back_479" type="box" pos="-8.6300 23.8600 0.6900" size="0.2400 0.0325 0.2350" rgba="0.200 0.450 0.450 1.000" contype="0" conaffinity="0" group="1" quat="-0.70711 -0.00000 0.00000 0.70711" />
+    <geom name="p5_base_480" type="cylinder" pos="-8.4300 23.8600 0.2300" size="0.0800 0.2100" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" />
+    <geom name="lectern_base_481" type="box" pos="-5.6400 22.1200 0.0500" size="0.4400 0.3250 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="lectern_body_482" type="box" pos="-5.6400 22.1200 0.5500" size="0.3400 0.2150 0.5000" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
+    <geom name="lectern_top_483" type="box" pos="-5.6400 22.1200 1.0900" size="0.4700 0.3150 0.0350" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 -0.00000 -0.06495 0.99789" />
+    <body name="blocker_human_0" mocap="true" pos="0 0 -10">
+      <geom name="bh_0_leg_l" type="capsule" fromto="0 0.09 0.06 0 0.09 0.82" size="0.065" rgba="0.16 0.17 0.20 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_0_leg_r" type="capsule" fromto="0 -0.09 0.06 0 -0.09 0.82" size="0.065" rgba="0.16 0.17 0.20 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_0_torso" type="box" pos="0 0 1.12" size="0.11 0.18 0.26" rgba="0.60 0.74 0.88 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_0_badge" type="box" pos="0.115 0.08 1.22" size="0.008 0.04 0.025" rgba="0.84 0.19 0.15 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_0_arm_l" type="capsule" fromto="0 0.22 1.30 0 0.22 0.86" size="0.045" rgba="0.89 0.72 0.60 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_0_arm_r" type="capsule" fromto="0 -0.22 1.30 0 -0.22 0.86" size="0.045" rgba="0.89 0.72 0.60 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_0_head" type="sphere" pos="0 0 1.54" size="0.11" rgba="0.89 0.72 0.60 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_0_hair" type="sphere" pos="-0.01 0 1.58" size="0.105" rgba="0.06 0.05 0.05 1" contype="0" conaffinity="0" group="1" />
+    </body>
+    <body name="blocker_human_1" mocap="true" pos="0 0 -10">
+      <geom name="bh_1_leg_l" type="capsule" fromto="0 0.09 0.06 0 0.09 0.82" size="0.065" rgba="0.16 0.17 0.20 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_1_leg_r" type="capsule" fromto="0 -0.09 0.06 0 -0.09 0.82" size="0.065" rgba="0.16 0.17 0.20 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_1_torso" type="box" pos="0 0 1.12" size="0.11 0.18 0.26" rgba="0.60 0.74 0.88 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_1_badge" type="box" pos="0.115 0.08 1.22" size="0.008 0.04 0.025" rgba="0.84 0.19 0.15 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_1_arm_l" type="capsule" fromto="0 0.22 1.30 0 0.22 0.86" size="0.045" rgba="0.89 0.72 0.60 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_1_arm_r" type="capsule" fromto="0 -0.22 1.30 0 -0.22 0.86" size="0.045" rgba="0.89 0.72 0.60 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_1_head" type="sphere" pos="0 0 1.54" size="0.11" rgba="0.89 0.72 0.60 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_1_hair" type="sphere" pos="-0.01 0 1.58" size="0.105" rgba="0.06 0.05 0.05 1" contype="0" conaffinity="0" group="1" />
+    </body>
+    <body name="blocker_human_2" mocap="true" pos="0 0 -10">
+      <geom name="bh_2_leg_l" type="capsule" fromto="0 0.09 0.06 0 0.09 0.82" size="0.065" rgba="0.16 0.17 0.20 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_2_leg_r" type="capsule" fromto="0 -0.09 0.06 0 -0.09 0.82" size="0.065" rgba="0.16 0.17 0.20 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_2_torso" type="box" pos="0 0 1.12" size="0.11 0.18 0.26" rgba="0.60 0.74 0.88 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_2_badge" type="box" pos="0.115 0.08 1.22" size="0.008 0.04 0.025" rgba="0.84 0.19 0.15 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_2_arm_l" type="capsule" fromto="0 0.22 1.30 0 0.22 0.86" size="0.045" rgba="0.89 0.72 0.60 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_2_arm_r" type="capsule" fromto="0 -0.22 1.30 0 -0.22 0.86" size="0.045" rgba="0.89 0.72 0.60 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_2_head" type="sphere" pos="0 0 1.54" size="0.11" rgba="0.89 0.72 0.60 1" contype="0" conaffinity="0" group="1" />
+      <geom name="bh_2_hair" type="sphere" pos="-0.01 0 1.58" size="0.105" rgba="0.06 0.05 0.05 1" contype="0" conaffinity="0" group="1" />
+    </body>
+    <body name="blocker_box_0" mocap="true" pos="0 0 -10">
+      <geom name="ob_0_box" type="box" pos="0 0 0.25" size="0.30 0.24 0.25" rgba="0.74 0.55 0.32 1" contype="0" conaffinity="0" group="1" />
+      <geom name="ob_0_tape" type="box" pos="0 0 0.502" size="0.31 0.04 0.003" rgba="0.85 0.80 0.62 1" contype="0" conaffinity="0" group="1" />
+    </body>
+    <body name="blocker_box_1" mocap="true" pos="0 0 -10">
+      <geom name="ob_1_box" type="box" pos="0 0 0.25" size="0.30 0.24 0.25" rgba="0.74 0.55 0.32 1" contype="0" conaffinity="0" group="1" />
+      <geom name="ob_1_tape" type="box" pos="0 0 0.502" size="0.31 0.04 0.003" rgba="0.85 0.80 0.62 1" contype="0" conaffinity="0" group="1" />
+    </body>
+    <body name="blocker_box_2" mocap="true" pos="0 0 -10">
+      <geom name="ob_2_box" type="box" pos="0 0 0.25" size="0.30 0.24 0.25" rgba="0.74 0.55 0.32 1" contype="0" conaffinity="0" group="1" />
+      <geom name="ob_2_tape" type="box" pos="0 0 0.502" size="0.31 0.04 0.003" rgba="0.85 0.80 0.62 1" contype="0" conaffinity="0" group="1" />
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="left_elbow_link" body2="left_wrist_pitch_link" />
+    <exclude body1="right_elbow_link" body2="right_wrist_pitch_link" />
+    <exclude body1="pelvis" body2="right_hip_roll_link" />
+    <exclude body1="pelvis" body2="left_hip_roll_link" />
+  </contact>
+  <sensor>
+    <gyro name="imu_ang_vel" site="imu_in_pelvis" />
+    <velocimeter name="imu_lin_vel" site="imu_in_pelvis" />
+    <accelerometer name="imu_lin_acc" site="imu_in_pelvis" />
+    <subtreeangmom name="root_angmom" body="pelvis" />
+  </sensor>
+  <visual>
+    <headlight diffuse="0.72 0.72 0.72" ambient="0.48 0.48 0.48" specular="0.12 0.12 0.12" />
+    <global offwidth="960" offheight="640" />
+  </visual>
+  <actuator>
+    <position name="left_hip_pitch_joint" joint="left_hip_pitch_joint" kp="40.200" kv="2.600" forcerange="-88.00 88.00" />
+    <position name="left_hip_roll_joint" joint="left_hip_roll_joint" kp="99.100" kv="6.300" forcerange="-139.00 139.00" />
+    <position name="left_hip_yaw_joint" joint="left_hip_yaw_joint" kp="40.200" kv="2.600" forcerange="-88.00 88.00" />
+    <position name="left_knee_joint" joint="left_knee_joint" kp="99.100" kv="6.300" forcerange="-139.00 139.00" />
+    <position name="left_ankle_pitch_joint" joint="left_ankle_pitch_joint" kp="28.500" kv="1.800" forcerange="-50.00 50.00" />
+    <position name="left_ankle_roll_joint" joint="left_ankle_roll_joint" kp="28.500" kv="1.800" forcerange="-50.00 50.00" />
+    <position name="right_hip_pitch_joint" joint="right_hip_pitch_joint" kp="40.200" kv="2.600" forcerange="-88.00 88.00" />
+    <position name="right_hip_roll_joint" joint="right_hip_roll_joint" kp="99.100" kv="6.300" forcerange="-139.00 139.00" />
+    <position name="right_hip_yaw_joint" joint="right_hip_yaw_joint" kp="40.200" kv="2.600" forcerange="-88.00 88.00" />
+    <position name="right_knee_joint" joint="right_knee_joint" kp="99.100" kv="6.300" forcerange="-139.00 139.00" />
+    <position name="right_ankle_pitch_joint" joint="right_ankle_pitch_joint" kp="28.500" kv="1.800" forcerange="-50.00 50.00" />
+    <position name="right_ankle_roll_joint" joint="right_ankle_roll_joint" kp="28.500" kv="1.800" forcerange="-50.00 50.00" />
+    <position name="waist_yaw_joint" joint="waist_yaw_joint" kp="40.200" kv="2.600" forcerange="-88.00 88.00" />
+    <position name="waist_roll_joint" joint="waist_roll_joint" kp="28.500" kv="1.800" forcerange="-50.00 50.00" />
+    <position name="waist_pitch_joint" joint="waist_pitch_joint" kp="28.500" kv="1.800" forcerange="-50.00 50.00" />
+    <position name="left_shoulder_pitch_joint" joint="left_shoulder_pitch_joint" kp="14.300" kv="0.900" forcerange="-25.00 25.00" />
+    <position name="left_shoulder_roll_joint" joint="left_shoulder_roll_joint" kp="14.300" kv="0.900" forcerange="-25.00 25.00" />
+    <position name="left_shoulder_yaw_joint" joint="left_shoulder_yaw_joint" kp="14.300" kv="0.900" forcerange="-25.00 25.00" />
+    <position name="left_elbow_joint" joint="left_elbow_joint" kp="14.300" kv="0.900" forcerange="-25.00 25.00" />
+    <position name="left_wrist_roll_joint" joint="left_wrist_roll_joint" kp="14.300" kv="0.900" forcerange="-25.00 25.00" />
+    <position name="left_wrist_pitch_joint" joint="left_wrist_pitch_joint" kp="16.800" kv="1.100" forcerange="-5.00 5.00" />
+    <position name="left_wrist_yaw_joint" joint="left_wrist_yaw_joint" kp="16.800" kv="1.100" forcerange="-5.00 5.00" />
+    <position name="right_shoulder_pitch_joint" joint="right_shoulder_pitch_joint" kp="14.300" kv="0.900" forcerange="-25.00 25.00" />
+    <position name="right_shoulder_roll_joint" joint="right_shoulder_roll_joint" kp="14.300" kv="0.900" forcerange="-25.00 25.00" />
+    <position name="right_shoulder_yaw_joint" joint="right_shoulder_yaw_joint" kp="14.300" kv="0.900" forcerange="-25.00 25.00" />
+    <position name="right_elbow_joint" joint="right_elbow_joint" kp="14.300" kv="0.900" forcerange="-25.00 25.00" />
+    <position name="right_wrist_roll_joint" joint="right_wrist_roll_joint" kp="14.300" kv="0.900" forcerange="-25.00 25.00" />
+    <position name="right_wrist_pitch_joint" joint="right_wrist_pitch_joint" kp="16.800" kv="1.100" forcerange="-5.00 5.00" />
+    <position name="right_wrist_yaw_joint" joint="right_wrist_yaw_joint" kp="16.800" kv="1.100" forcerange="-5.00 5.00" />
+  </actuator>
+</mujoco>

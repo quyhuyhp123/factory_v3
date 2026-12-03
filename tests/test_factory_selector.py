@@ -10,7 +10,7 @@ class FactorySelectorTests(unittest.TestCase):
     def test_explicit_v1_v2(self):
         self.assertEqual(load_factory('v1')['factory_usd'],'assets/factory/factory_physics.usd')
         self.assertEqual(load_factory('v2')['factory_usd'],'assets/office/office_physics.usda')
-        self.assertEqual(load_factory('v2')['robot_spawn']['heading_deg'],180)
+        self.assertEqual(load_factory('v2')['robot_spawn']['heading_deg'],0)   # spawn (10.6, 1.4) facing +X
     def test_v2_space_preserves_motion_x_stops(self):
         from controllers.keyboard_controller import KeyboardController
         cfg=json.loads((ROOT/'configs/keyboard.yaml').read_text())

@@ -2,7 +2,9 @@
 import json
 import math
 from pathlib import Path
+import ssl
 import requests
+from requests.adapters import HTTPAdapter
 
 CONFIGS = Path(__file__).resolve().parents[1]/'configs'
 
@@ -24,46 +26,77 @@ ROUTES = route_ids()
 LOCATIONS = location_ids()
 ELEVATOR = 'Thang_May'  # semantic location at ENTRY, reached over the return routes
 ELEVATOR_XY = elevator_position()
-MOTION_TOOLS = ('navigate_to_location','start_patrol','return_to_elevator')
+MOTION_TOOLS = ('navigate_to_location','start_patrol','return_to_elevator','navigate_to_point')
 # Robot must be standing still in one of these before a new motion is accepted.
 IDLE_STATES = ('IDLE','STOPPED','ARRIVED')
-SIM_COMMANDS = ('spawn_blocker','clear_blockers')
+SIM_COMMANDS = ('spawn_blocker','clear_blockers','spawn_box','clear_boxes')
 FIELDS = {
     'check_meeting_rooms': ('Đọc trạng thái khả dụng đã cấu hình của các phòng.', {}),
     'robot_status': ('Đọc trạng thái robot.', {}),
-    'navigate_to_location': ('Đi tới ID địa điểm được yêu cầu (Phong_Hop_1 … Phong_Hop_5 là cửa phòng họp 1–5).',
-                             {'location_id': LOCATIONS}),
-    'start_patrol': ('Chạy tuyến tuần tra từ thang máy (ENTRY) tới cửa phòng họp: '
+    'navigate_to_location': (
+        'Đi tới địa điểm được yêu cầu (Phong_Hop_1…Phong_Hop_5, Phong_Debug, Khu_Lam_Viec, Khu_Vuc_Cafe, Phong_Phu, Hanh_Lang, Sanh_Chinh, Thang_May). '
+        'Truyền placement="outside_door" khi người dùng bảo đứng TRƯỚC CỬA / NGOÀI CỬA phòng; '
+        'truyền placement="inside" khi người dùng bảo ĐI VÀO TRONG phòng; '
+        'truyền placement="corridor" (hoặc location_id="Hanh_Lang") khi bảo đi ra hành lang/bên ngoài.',
+        {'location_id': LOCATIONS},
+    ),
+    'navigate_to_point': ('Đi tới một toạ độ bất kỳ trên bản đồ (mét, hệ toạ độ bản đồ). Robot tự lập đường từ vị trí hiện tại '
+                          'trên bản đồ đã quét, tự né người/vật cản nếu còn chỗ.', {'x': 'number', 'y': 'number'}),
+    'describe_surroundings': ('Robot đang ở đâu và đang thấy gì: vị trí, địa điểm gần nhất, người/vật cản do lidar + camera '
+                              'phát hiện (loại, khoảng cách, hướng so với mặt robot: + là bên trái), trạng thái hành vi.', {}),
+    'start_patrol': ('Chạy tuyến tuần tra tới cửa phòng họp: '
                      + ', '.join(f'{r} = phòng họp {i}' for i,r in enumerate(ROUTES,1))
-                     + '. Chỉ bắt đầu được khi robot đang đứng ở ENTRY.', {'route_id': ROUTES}),
+                     + '. Ở thang máy (ENTRY) robot chạy đúng tuyến; ở vị trí khác robot đi thẳng tới cửa phòng đó, không cần về thang máy.', {'route_id': ROUTES}),
     'return_to_elevator': ('Đưa robot (và khách đi cùng) về thang máy từ bất kỳ cửa phòng họp nào hoặc từ hành lang, '
                            'theo tuyến về đã kiểm tra. Dùng cho "về thang máy" và "dẫn khách về thang máy".', {}),
+    'bow_greet': ('Cho robot cúi chào và đưa tay chào khách tại chỗ. Gọi bất cứ khi nào người dùng yêu cầu robot cúi chào, chào khách hoặc chào mọi người.', {}),
     'stop': ('Dừng robot bằng phần mềm.', {}),
 }
-SCHEMAS = [dict(type='function',function=dict(name=name,description=desc,
-           parameters=dict(type='object',properties={k:{'type':'string','enum':v} for k,v in fields.items()},required=list(fields))))
-           for name,(desc,fields) in FIELDS.items()]
+OPTIONAL_TOOL_FIELDS = {
+    'navigate_to_location': {'placement': ('outside_door', 'inside', 'corridor')},
+}
+
+
+def _schema_for(name, desc, fields):
+    props = {k: ({'type': 'number'} if v == 'number' else {'type': 'string', 'enum': v}) for k, v in fields.items()}
+    for k, v in OPTIONAL_TOOL_FIELDS.get(name, {}).items():
+        props[k] = {'type': 'string', 'enum': list(v)}
+    return dict(type='function', function=dict(name=name, description=desc,
+                parameters=dict(type='object', properties=props, required=list(fields))))
+
+
+SCHEMAS = [_schema_for(name, desc, fields) for name, (desc, fields) in FIELDS.items()]
+
+
+class _SystemTLSAdapter(HTTPAdapter):
+    """Use the OS trust store (e.g. Windows Root CAs) for HTTPS verification."""
+    def init_poolmanager(self, *args, **kwargs):
+        kwargs['ssl_context'] = ssl.create_default_context()
+        return super().init_poolmanager(*args, **kwargs)
 
 
 def request(method,url,timeout,**kwargs):
     """One finite request; do not retry writes or expose headers in exceptions."""
     try:
-        with requests.request(method,url,timeout=timeout,allow_redirects=False,**kwargs) as r:
-            if not r.ok:
-                labels={400:'Yêu cầu không hợp lệ',401:'Sai API key',403:'Không có quyền hoặc API key không hợp lệ',
-                        404:'Không tìm thấy model hoặc tài nguyên',429:'Vượt giới hạn hoặc hàng đợi đầy'}
-                if r.status_code==400 and 'googleapis.com/' in url:
-                    if 'API_KEY_INVALID' in r.text or 'API key not valid' in r.text:
-                        raise ValueError('Gemini: API key không hợp lệ')
-                detail=''
-                if url.endswith('/command'):
-                    try: detail=': '+str(r.json().get('error',''))[:200]
-                    except ValueError: pass
-                raise ValueError(f'HTTP {r.status_code} · {labels.get(r.status_code,"Lỗi dịch vụ")}{detail}')
-            value=r.json()
-            if not isinstance(value,dict): raise ValueError('Phản hồi JSON không hợp lệ')
-            return value
+        with requests.Session() as session:
+            session.mount('https://', _SystemTLSAdapter())
+            with session.request(method,url,timeout=timeout,allow_redirects=False,**kwargs) as r:
+                if not r.ok:
+                    labels={400:'Yêu cầu không hợp lệ',401:'Sai API key',403:'Không có quyền hoặc API key không hợp lệ',
+                            404:'Không tìm thấy model hoặc tài nguyên',429:'Vượt giới hạn hoặc hàng đợi đầy'}
+                    if r.status_code==400 and 'googleapis.com/' in url:
+                        if 'API_KEY_INVALID' in r.text or 'API key not valid' in r.text:
+                            raise ValueError('Gemini: API key không hợp lệ')
+                    detail=''
+                    if url.endswith('/command'):
+                        try: detail=': '+str(r.json().get('error',''))[:200]
+                        except ValueError: pass
+                    raise ValueError(f'HTTP {r.status_code} · {labels.get(r.status_code,"Lỗi dịch vụ")}{detail}')
+                value=r.json()
+                if not isinstance(value,dict): raise ValueError('Phản hồi JSON không hợp lệ')
+                return value
     except requests.Timeout: raise ValueError('Hết thời gian chờ phản hồi') from None
+    except requests.exceptions.SSLError: raise ValueError('Lỗi xác thực chứng chỉ SSL/TLS') from None
     except requests.ConnectionError: raise ValueError('Không kết nối được dịch vụ') from None
 
 
@@ -82,10 +115,22 @@ class RobotTools:
                        json=dict(command=name,params={}))
 
     def call(self,name,args,token,key):
-        if name not in FIELDS or not isinstance(args,dict) or set(args)!=set(FIELDS[name][1]):
+        opt=OPTIONAL_TOOL_FIELDS.get(name,{})
+        if name not in FIELDS or not isinstance(args,dict) or not set(FIELDS[name][1])<=set(args)<=set(FIELDS[name][1])|set(opt):
             raise ValueError('Tên công cụ hoặc tham số không hợp lệ')
+        for k,allowed in opt.items():
+            if k in args and args[k] not in allowed:
+                raise ValueError(f'Tham số {k} không hợp lệ')
         if name=='check_meeting_rooms': return self.read('/rooms')
         if name=='robot_status': return self.read('/status')
+        if name=='describe_surroundings':
+            s=self.read('/status')
+            return {k:s.get(k) for k in ('position','current_zone','nearest_location','navigation_state','behavior_state','reason',
+                                         'perceived','perception_source','location_id')}
+        if name=='navigate_to_point':
+            if not all(isinstance(args[k],(int,float)) and not isinstance(args[k],bool) and math.isfinite(args[k]) for k in ('x','y')):
+                raise ValueError('Toạ độ không hợp lệ')
+            args={'x':float(args['x']),'y':float(args['y'])}
         if name=='return_to_elevator':
             # Advisory pre-check so the user gets a clear answer at once; the
             # bridge/controller still make the authoritative decision.
