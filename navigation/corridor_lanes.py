@@ -70,10 +70,11 @@ class CorridorLanes:
     @staticmethod
     def _pt(ax, along, cross): return (along, cross) if ax == 0 else (cross, along)
 
-    def for_speed(self, speed):
-        """Set the lane centre distance for this walking speed (m/s)."""
+    def for_speed(self, speed, gait_gap=0.):
+        """Set the lane centre distance for this walking speed (m/s). gait_gap: extra wall
+        gap for a locomotion controller that sways more than the footprint allows for."""
         extra = 0. if speed is None else min(self.gap_extra_max, max(0., self.gap_per_speed * (speed - self.gap_speed)))
-        self.centre = round(self.base_centre + extra, 3)
+        self.centre = round(self.base_centre + extra + max(0., float(gait_gap)), 3)
         return self
 
     def profile(self, s, direction, start, end):

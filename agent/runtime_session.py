@@ -1,5 +1,4 @@
 """Simulation-thread dispatch with a single pure graph-planning worker."""
-import copy
 import json
 import math
 import time
@@ -13,14 +12,10 @@ from navigation.free_trip import plan_free_trip
 from navigation.semantic_locations import Locations
 
 
-def prepare(manager, grid, position, kind, target, fixed=None):
+def prepare(manager, grid, position, target, fixed=None):
     # `fixed` is the map without people: a person on the corridor does not
     # refuse the trip; the robot stops near them and asks to make way.
-    if kind=='navigate_to':
-        return DirectedRouteGraph(manager).plan_path_to_target(position,target,grid,fixed)
-    manager=copy.copy(manager)
-    manager.status,manager.plans={},{}
-    return manager.validate(grid,target,fixed)
+    return DirectedRouteGraph(manager).plan_path_to_target(position,target,grid,fixed)
 
 
 def vector(values):
@@ -57,7 +52,7 @@ class AgentSession:
         settings=json.loads((Path(__file__).resolve().parents[1]/'configs/agent_bridge.json').read_text(encoding='utf8'))
         self.watcher=EventWatcher(capacity=settings['event_capacity'],cooldown=settings['cooldown_seconds'],
                                   threshold=settings['human_blocking_seconds'],cooldowns=settings['event_cooldown_seconds'])
-        self.bridge=RobotBridge(self.watcher,rooms,nav.route_manager.data['routes'],nav.speed_limit,host,port,capacity=settings['command_capacity'])
+        self.bridge=RobotBridge(self.watcher,rooms,nav.speed_limit,host,port,capacity=settings['command_capacity'])
         self.bridge.start()
         self.pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix='route-plan')
         nav.location_registry=registry
@@ -113,32 +108,23 @@ class AgentSession:
                 if greeting is not None: greeting.cancel()
                 self.deferred=item   # run as soon as the robot stands still
                 return
-            target=(self.registry.resolve(p['location_id'])['target_node'] if kind=='navigate_to'
-                    else p['route_id'] if kind=='start_patrol' else None)
+            target=self.registry.resolve(p['location_id'])['target_node'] if kind=='navigate_to' else None
             plan_kind,label=kind,p.get('location_id')
             goal=goal_yaw=None
             placement_mode=p.get('placement')
             display_override=None
             pos=tuple(n.runtime.last_state['base_position_m'][:2])
-            if getattr(n,'free_planning',False) and not (kind=='start_patrol' and n.route_mode=='alternate'):
+            if getattr(n,'free_planning',False):
                 # Free planning: from wherever the robot is, straight to the goal pose.
                 if kind=='navigate_to_point':
                     goal,label=(float(p['x']),float(p['y'])),f"Diem ({p['x']:.1f}, {p['y']:.1f})"
                 else:
-                    if kind=='start_patrol':
-                        if p['route_id'] not in n.route_manager.data['routes']: raise ValueError('Unknown route')
-                        target=n.route_manager.data['routes'][p['route_id']]['exit_node']; label=n.location_for_node(target)
                     if hasattr(n,'resolve_semantic_goal') and label:
                         goal,goal_yaw,display_override,placement_mode=n.resolve_semantic_goal(label,placement_mode,pos)
                     else:
                         goal,goal_yaw=n.goal_for_node(target)
                 plan_kind='free'
             elif kind=='navigate_to_point': raise ValueError('Point goals need free planning (scanned map)')
-            if plan_kind!='free' and kind=='start_patrol' and math.dist(n.runtime.last_state['base_position_m'][:2],n.route_manager.data['nodes']['ENTRY'])>.2:
-                # Away from the elevator: go straight to that room's door.
-                if p['route_id'] not in n.route_manager.data['routes']: raise ValueError('Unknown route')
-                target=n.route_manager.data['routes'][p['route_id']]['exit_node']
-                plan_kind,label='navigate_to',n.location_for_node(target)
             if n.mode=='MANUAL':
                 if math.hypot(*n.runtime.last_state['base_linear_velocity_world_m_s'][:2])>.12:
                     raise ValueError('Settle before automatic motion')
@@ -149,9 +135,11 @@ class AgentSession:
             grid=n.grid
             if plan_kind=='free':
                 future=self.pool.submit(plan_free_trip,grid,pos,goal,goal_yaw,label,n.pass_extra(),n.fixed_grid(),lambda: n.grid,
-                                        speed=n.config['local']['max_speed_m_s'])
+                                        speed=n.config['local']['max_speed_m_s'],
+                                        gait_gap=n.gait_gap() if hasattr(n,'gait_gap') else 0.,
+                                        escape_clearance=n.escape_clearance() if hasattr(n,'escape_clearance') else .10)
             else:
-                future=self.pool.submit(prepare,n.route_manager,grid,pos,plan_kind,target,n.fixed_grid() if hasattr(n,'fixed_grid') else None)
+                future=self.pool.submit(prepare,n.route_manager,grid,pos,target,n.fixed_grid() if hasattr(n,'fixed_grid') else None)
             self.pending=(item,future,grid,target,n.runtime.keys.stop_generation,n.scheduler.state,n.route_manager,plan_kind,label,goal,goal_yaw,placement_mode,display_override)
             return
         elif kind=='update_room_status':
@@ -166,14 +154,14 @@ class AgentSession:
             else: n.config['local']['max_speed_m_s']=p['speed']
         elif kind=='toggle_avoidance':
             raise ValueError('Runtime has mandatory collision checks and no optional avoidance switch')
-        elif kind=='bow_greet':
+        elif kind in ('bow_greet','bow'):
             greeting=getattr(n.runtime,'greeting',None)
             if greeting is None: raise ValueError('Hành động cúi chào hiện chỉ hỗ trợ trong mô phỏng MuJoCo')
             if n.runtime.fault or n.scheduler.state=='FAULT': raise ValueError('Robot đang có lỗi an toàn')
             if n.scheduler.state not in ('IDLE','STOPPED','ARRIVED') or math.hypot(*n.runtime.last_state['base_linear_velocity_world_m_s'][:2])>.15:
                 raise ValueError('Hãy dừng robot đứng yên trước khi cúi chào')
-            greeting.bow_greet()
-            self.result(item,'COMPLETED','Robot đang cúi chào khách.')
+            greeting.bow_greet(arm=(kind=='bow_greet'))
+            self.result(item,'COMPLETED','Robot đang cúi chào khách.' if kind=='bow_greet' else 'Robot đang cúi người chào.')
             return
         elif kind in ('spawn_box','clear_boxes'):
             boxes=getattr(n,'boxes',None)
@@ -229,14 +217,8 @@ class AgentSession:
             if grid is not n.grid: raise ValueError('Map changed')
             if plan_kind=='free':
                 n._activate_target(target,label,prepared=(grid,plan),goal=goal,goal_yaw=goal_yaw,placement=placement_mode,display_name=display_override)
-            elif plan_kind=='navigate_to':
-                n._activate_target(target,label,prepared=(grid,plan))
             else:
-                check,why=n.safety.check(n.runtime.last_state,[0,0,0],grid,n.detector.obstacles,n.sim_time-n.detector.timestamp)
-                if check=='FAULT': n.fail(why)
-                if check and not why.startswith('Human near'): raise ValueError(why)
-                n.select_route(target)
-                n.start(prepared=(grid,plan))
+                n._activate_target(target,label,prepared=(grid,plan))
             self.active=item
         except ValueError as exc: self.result(item,'REJECTED',str(exc))
         except Exception as exc: self.result(item,'FAILED',str(exc))

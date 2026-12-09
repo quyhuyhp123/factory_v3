@@ -17,6 +17,7 @@ import mujoco.viewer
 from agent.runtime_session import AgentSession
 from controllers.arrival_greeting import ArrivalGreeting
 from controllers.g1_mjlab_locomotion import G1MjlabLocomotion
+from controllers.locomotion_switch import LocomotionSwitch
 from controllers.mujoco_scene import SCENE_XML, build_office_scene
 from navigation.blocker_humans import IDLE_STATES, guidance_path, load_config as load_blocker_config, pick_pose
 from navigation.local_planner import pose
@@ -522,7 +523,8 @@ class MujocoRuntime:
         self.decimation = max(1, int(round(self.control_dt / self.physics_dt)))
 
         self.articulation = MujocoArticulation(self.model, self.data, self.loco_cfg["policy_joint_names"])
-        self.policy = G1MjlabLocomotion(self.articulation, self.loco_cfg)
+        # RL Locomotion or SONIC, chosen in the control panel (controllers/locomotion_switch.py).
+        self.policy = LocomotionSwitch(self, G1MjlabLocomotion(self.articulation, self.loco_cfg))
         self.reset_robot()
 
         self.patrol = MultiRouteController(self)
@@ -659,6 +661,14 @@ class MujocoRuntime:
             self.patrol.on_robot_reset()
         if hasattr(self, "greeting") and self.greeting is not None:
             self.greeting.cancel()
+
+    def select_controller(self, name):
+        """Switch between RL Locomotion and SONIC (simulation thread only)."""
+        try:
+            self.status_message = self.policy.select(name)
+        except ValueError as exc:
+            self.status_message = str(exc)
+        return self.policy.active_name
 
     def _check_fall(self, state):
         z = state["base_position_m"][2]
@@ -807,10 +817,13 @@ class MujocoRuntime:
             if self.fault:
                 cmd = [0.0, 0.0, 0.0]
             t0 = time.perf_counter()
-            self.greeting.update_policy_mask(self.articulation, self.policy.default, greet_weight)
+            if self.policy.uses_gesture_mask:
+                self.greeting.update_policy_mask(self.articulation, self.policy.default, greet_weight)
+            else:
+                self.policy.set_gesture(self.greeting.gesture_targets(), 0.0 if self.fault else greet_weight)
             self.policy.step(cmd)
             self.articulation.set_gesture_mask(None)
-            if greet_weight > 0.0 and not self.fault:
+            if greet_weight > 0.0 and not self.fault and self.policy.uses_gesture_mask:
                 self.greeting.apply_upper_body_targets(self.articulation, self.data, greet_weight)
             self.last_inference_ms = (time.perf_counter() - t0) * 1000.0
             for _ in range(self.decimation):
@@ -843,6 +856,8 @@ class MujocoRuntime:
             "speed": math.hypot(vel[0], vel[1]),
             "yaw_deg": math.degrees(yaw),
             "mode": self.patrol.mode,
+            "controller": self.policy.active_label,
+            "controller_id": self.policy.active_name,
             "state": self.patrol.scheduler.state,
             "route": self.patrol.active_route or self.patrol.selected_route(),
             "destination": self.patrol.destination or "—",

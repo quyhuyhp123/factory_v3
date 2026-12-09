@@ -4,6 +4,7 @@ import threading
 import tkinter as tk
 from tkinter import ttk
 
+from controllers.locomotion_switch import BACKENDS
 from controllers.mujoco_camera_window import CameraWindow
 
 BG = "#eef2f6"
@@ -70,6 +71,21 @@ class MujocoControlPanel:
         self.lbl_msg = tk.Label(body, text="", bg="#e2e8f0", fg=INK, anchor="w", padx=10, pady=4, wraplength=400, justify="left")
         self.lbl_msg.pack(fill="x", padx=10, pady=(0, 4))
 
+        # 1b. Locomotion controller: RL Locomotion or SONIC
+        ctl = tk.LabelFrame(body, text="Bộ điều khiển chuyển động", bg="white", fg=INK, padx=8, pady=6)
+        ctl.pack(fill="x", padx=10, pady=4)
+        crow = tk.Frame(ctl, bg="white")
+        crow.pack(fill="x")
+        self.ctl_ids = {label: key for key, label in BACKENDS.items()}
+        self.ctl_var = tk.StringVar(value=BACKENDS[runtime.policy.active_name])
+        self.ctl_combo = ttk.Combobox(crow, textvariable=self.ctl_var, values=list(BACKENDS.values()), state="readonly", width=18)
+        self.ctl_combo.pack(side="left")
+        self.ctl_combo.bind("<<ComboboxSelected>>", lambda _e: self._select_controller())
+        self.lbl_ctl = tk.Label(crow, text="", bg="white", fg=TEAL, anchor="w", font=("Segoe UI", 9, "bold"))
+        self.lbl_ctl.pack(side="left", padx=8)
+        tk.Label(ctl, text="Chỉ đổi khi robot đứng yên. Đổi xong robot giữ nguyên tư thế rồi chạy bằng bộ điều khiển mới.",
+                 bg="white", fg=MUTED, anchor="w", justify="left", wraplength=400).pack(fill="x", pady=(4, 0))
+
         # 2. Camera Controls
         cam = tk.LabelFrame(body, text="Camera (MuJoCo 3D — Space: Khóa/Bỏ khóa)", bg="white", fg=INK, padx=8, pady=5)
         cam.pack(fill="x", padx=10, pady=4)
@@ -112,24 +128,11 @@ class MujocoControlPanel:
         self._hold_btn(pad, "▼ Lùi (S/↓)", (-1, 0, 0), 2, 1)
         ttk.Button(pad, text="Reset (R)", command=self._reset).grid(row=2, column=2, padx=3, pady=3, sticky="ew")
 
-        # 4. Multi-Route Navigation & Patrol Controls
-        nav = tk.LabelFrame(body, text="Điều hướng & Tuần tra (Navigation)", bg="white", fg=INK, padx=8, pady=6)
+        # 4. Navigation to named places
+        nav = tk.LabelFrame(body, text="Điều hướng (Navigation)", bg="white", fg=INK, padx=8, pady=6)
         nav.pack(fill="x", padx=10, pady=4)
-        top_nav = tk.Frame(nav, bg="white")
-        top_nav.pack(fill="x", pady=(0, 4))
-        tk.Label(top_nav, text="Tuyến:", bg="white", fg=INK).pack(side="left")
-        self.route_var = tk.StringVar(value="room_1")
-        route_choices = ["room_1", "room_2", "room_3", "room_4", "room_5", "alternate"]
-        self.route_combo = ttk.Combobox(top_nav, textvariable=self.route_var, values=route_choices, state="readonly", width=13)
-        self.route_combo.pack(side="left", padx=6)
-        self.route_combo.bind("<<ComboboxSelected>>", lambda _e: self._select_route())
-        ttk.Button(top_nav, text="Validate", command=self._validate).pack(side="left", padx=2)
-        ttk.Button(top_nav, text="START Patrol", command=self._start_patrol).pack(side="left", padx=2)
-
         btn_nav = tk.Frame(nav, bg="white")
         btn_nav.pack(fill="x", pady=2)
-        ttk.Button(btn_nav, text="Pause", command=self._pause_patrol).pack(side="left", expand=True, fill="x", padx=2)
-        ttk.Button(btn_nav, text="Resume", command=self._resume_patrol).pack(side="left", expand=True, fill="x", padx=2)
         ttk.Button(btn_nav, text="Về Thang máy", command=lambda: self._go_room("Thang_May")).pack(side="left", expand=True, fill="x", padx=2)
 
         rooms_row = tk.Frame(nav, bg="white")
@@ -245,32 +248,10 @@ class MujocoControlPanel:
     def _reset(self):
         self.rt.handle_key("R")
 
-    def _select_route(self):
-        mode = self.route_var.get()
-        def _fn(rt):
-            rt.patrol.select_route(mode)
-            rt.status_message = f"Đã chọn tuyến: {mode}"
-        self.rt.post_action(_fn)
-
-    def _validate(self):
-        def _fn(rt):
-            plan = rt.patrol.validate_route()
-            rt.status_message = f"Tuyến hợp lệ ({len(plan['path'])} điểm)"
-        self.rt.post_action(_fn)
-
-    def _start_patrol(self):
-        def _fn(rt):
-            rt.patrol.selector.select("AUTO PATROL")
-            rt.patrol.start()
-            rt.status_message = (f"Đi thẳng tới {rt.patrol.destination}" if rt.patrol.destination
-                                 else f"Bắt đầu tuần tra: {rt.patrol.selected_route()}")
-        self.rt.post_action(_fn)
-
-    def _pause_patrol(self):
-        self.rt.post_action(lambda rt: rt.patrol.pause("Paused from panel"))
-
-    def _resume_patrol(self):
-        self.rt.post_action(lambda rt: rt.patrol.resume())
+    def _select_controller(self):
+        name = self.ctl_ids[self.ctl_var.get()]
+        self.lbl_ctl.config(text="Đang chuyển…", fg=MUTED)
+        self.rt.post_action(lambda rt: rt.select_controller(name))
 
     def _go_room(self, loc_id, placement=None):
         def _fn(rt):
@@ -325,6 +306,10 @@ class MujocoControlPanel:
         self.hud_vars["vel"].set(f"{snap['speed']:.2f} m/s (đặt {snap['speed_setting']:.2f})  |  yaw {snap['yaw_deg']:+.0f}°")
         self.hud_vars["route"].set(f"{snap['route']}  →  {snap['destination']}")
         self.hud_vars["obs"].set(f"{snap['blockers']} người  |  {snap['fps']:.0f} Hz ({snap['inference_ms']:.1f} ms)")
+        active = snap["controller"]
+        if self.ctl_var.get() != active and self.root.focus_get() is not self.ctl_combo:
+            self.ctl_var.set(active)          # a refused switch falls back to the active controller
+        self.lbl_ctl.config(text=f"● Đang chạy: {active}", fg=TEAL)
         msg = snap["fault"] or snap["status_message"] or snap["reason"]
         self.lbl_msg.config(text=msg, fg=WARN if snap["fault"] else INK)
 

@@ -19,6 +19,8 @@ from navigation.local_planner import pose, wrap
 # unmasked. The RL policy itself then actively holds and damps the ~14 deg polite bow with <3 cm drift.
 BOW_OBS_SHIFT_RAD = 0.22
 BOW_FF_SCALE = 0.40
+# Controllers that track the gesture in their reference motion (SONIC) bow from the hips (~14 deg torso).
+REFERENCE_BOW_PITCH_RAD = 0.28
 
 # Smooth upper-body targets (radians) applied during BOW_AND_INVITE, for the robot standing at the
 # RIGHT door edge (room interior on its right): the right arm invites, the left arm counterbalances.
@@ -173,11 +175,13 @@ class ArrivalGreeting:
                                            f"{'phải' if self.side == 'right' else 'trái'}...")
         self.targets = GREETING_UPPER_TARGETS if self.side == "right" else mirrored_targets(GREETING_UPPER_TARGETS)
 
-    def bow_greet(self, message: str | None = None):
-        """Standalone in-place polite bow & arm greeting callable anytime from LLM/UI."""
+    def bow_greet(self, message: str | None = None, arm: bool = True):
+        """Standalone in-place polite bow callable anytime from LLM/UI.
+
+        arm=True: bow and wave the right arm. arm=False: bow only (waist), arms stay with the policy."""
         self.room_name = ""
-        self.custom_message = message or "Xin chào các bạn!"
-        self.side = "right"; self.targets = GREETING_UPPER_TARGETS
+        self.custom_message = message or ("Xin chào các bạn!" if arm else "Xin chào bạn!")
+        self.side = "right"; self.targets = GREETING_UPPER_TARGETS if arm else {}
         self.phase = "BOW_AND_INVITE"
         self.elapsed = 0.0
         self.message_sent = False
@@ -225,7 +229,10 @@ class ArrivalGreeting:
         if self.phase == "STEP_SIDE":
             dx, dy = self.spot[0] - x, self.spot[1] - y
             dist = math.hypot(dx, dy)
-            if dist < 0.05 or self.elapsed >= self.STEP_TIMEOUT_S or self.blocked >= self.BLOCKED_GIVE_UP_S:
+            # A controller that keeps walking briefly after a stop command (SONIC) stops early.
+            v = self.runtime.last_state.get("base_linear_velocity_world_m_s", (0.0, 0.0))
+            lead = float(getattr(self.runtime.policy, "stop_lead_s", 0.0) or 0.0) * math.hypot(v[0], v[1])
+            if dist < 0.05 + lead or self.elapsed >= self.STEP_TIMEOUT_S or self.blocked >= self.BLOCKED_GIVE_UP_S:
                 self.phase = "TURN_SIDEWAYS"; self.elapsed = 0.0
                 self.runtime.status_message = f"Đã tới {self.room_name}: đang xoay ngang dọc mép cửa..."
                 return [0.0, 0.0, 0.0], 0.0
@@ -277,6 +284,12 @@ class ArrivalGreeting:
             return [0.0, 0.0, 0.0], weight
 
         return None, 0.0
+
+    def gesture_targets(self):
+        """Joint targets of the current gesture for reference-tracking controllers (SONIC)."""
+        out = dict(self.targets)
+        out["bow_pitch"] = REFERENCE_BOW_PITCH_RAD
+        return out
 
     def update_policy_mask(self, articulation, default_pos, weight: float):
         """Mask overridden arm joints and shift waist_pitch equilibrium so the RL policy actively damps the bow."""

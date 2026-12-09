@@ -21,8 +21,7 @@ Trên Linux server: `bash run_sim.sh --factory v2 --agent-bridge --headless` (đ
 
 | Command | Params | Hiệu lực |
 |---|---|---|
-| navigate_to | location_id | Đích khả dụng, có đường đi một chiều đã kiểm tra. `Thang_May` (ENTRY) dùng tuyến về return_1 … return_5 từ mọi cửa phòng/hành lang |
-| start_patrol | route_id | room_1 … room_5 trong patrol_routes.json (ENTRY → cửa phòng họp 1–5, một chiều); robot phải ở ENTRY |
+| navigate_to | location_id, placement (tuỳ chọn) | Đích khả dụng; robot tự lập đường từ vị trí hiện tại. Phòng họp 1–5 mặc định đứng ngoài cửa. `Thang_May` để về thang máy |
 | stop | {} | Ưu tiên tại tick kế tiếp, hủy motion tồn đọng |
 | set_speed | speed | Từ 0,12 m/s tới trần đã xác minh của controller; giới hạn tuyến vẫn áp dụng |
 | update_room_status | location_id, available | Boolean cho phiên hiện tại |

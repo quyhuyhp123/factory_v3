@@ -13,7 +13,7 @@ def main():
     runtime=None
     try:
         from controllers.factory_g1_runtime import FactoryG1Runtime
-        cfg=json.loads((ROOT/'configs/factory_g1.json').read_text())
+        cfg=json.loads((ROOT/'configs/factory_v2.json').read_text(encoding='utf-8-sig'))
         runtime=FactoryG1Runtime(app,cfg,self_test=True)
         policy=runtime.policy
         for _ in range(50): app.update(); runtime.tick()

@@ -146,7 +146,7 @@ def validation(runtime):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--config',type=Path)
-    parser.add_argument('--factory',choices=['v1','v2'])
+    parser.add_argument('--factory',choices=['v2'])
     parser.add_argument('--flat',action='store_true'); parser.add_argument('--self-test',action='store_true')
     parser.add_argument('--headless',action='store_true'); parser.add_argument('--duration',type=float,default=0)
     parser.add_argument('--overview',action='store_true')

@@ -166,6 +166,40 @@ class MujocoRuntimeTests(unittest.TestCase):
         finally:
             rt.close()
 
+    def test_bow_only_greeting_keeps_arms_still(self):
+        from agent.tools import RobotTools
+        rt = MujocoRuntime(agent_bridge=True, bridge_port=0)
+        base = f"http://127.0.0.1:{rt.agent_session.bridge.port}"
+        try:
+            tools = RobotTools({"robot_bridge_url": base, "http_timeout_seconds": 3})
+            out = tools.call("bow", {}, tools.read("/status")["motion_token"], "llm-bow-only-1")
+            self.assertEqual(out["status"], "QUEUED")
+            names = rt.articulation.dof_names
+            idx_waist = names.index("waist_pitch_joint")
+            arms = [names.index(n) for n in ("right_shoulder_roll_joint", "right_shoulder_pitch_joint",
+                                             "left_shoulder_roll_joint", "left_shoulder_pitch_joint")]
+            arm0 = [rt.last_state["joint_positions_rad"][i] for i in arms]
+            p0 = tuple(rt.last_state["base_position_m"][:2])
+            min_z, max_bow, max_drift, max_arm = 10.0, 0.0, 0.0, 0.0
+            for _ in range(280):
+                rt.step_once()
+                st = rt.last_state
+                min_z = min(min_z, st["base_position_m"][2])
+                max_bow = max(max_bow, st["joint_positions_rad"][idx_waist])
+                max_drift = max(max_drift, math.dist(p0, st["base_position_m"][:2]))
+                max_arm = max(max_arm, max(abs(st["joint_positions_rad"][i] - a) for i, a in zip(arms, arm0)))
+            self.assertIsNone(rt.fault)
+            self.assertFalse(rt.greeting.active)
+            self.assertGreater(min_z, 0.75)
+            self.assertLess(max_drift, 0.08, f"Robot lunged during bow-only greeting: {max_drift:.3f}m")
+            self.assertGreater(max_bow, 0.18, f"Robot did not bow enough: {max_bow:.3f} rad")
+            self.assertLess(max_arm, 0.2, f"Arms moved during bow-only greeting: {max_arm:.3f} rad")
+            events = requests.get(base + "/events?since=0", timeout=3).json()["events"]
+            greetings = [e for e in events if e["event_type"] == "ARRIVAL_GREETING"]
+            self.assertEqual([g["message"] for g in greetings], ["Xin chào bạn!"])
+        finally:
+            rt.close()
+
     def test_semantic_zone_outside_door_vs_inside_and_no_greet_for_debug(self):
         from agent.tools import RobotTools
         rt = MujocoRuntime(agent_bridge=True, bridge_port=0)

@@ -14,7 +14,7 @@ def main():
         import omni.usd
         from omni.kit.viewport.window import get_viewport_window_instances
         from controllers.factory_g1_runtime import FactoryG1Runtime
-        cfg=json.loads((ROOT/'configs/factory_g1.json').read_text())
+        cfg=json.loads((ROOT/'configs/factory_v2.json').read_text(encoding='utf-8-sig'))
         runtime=FactoryG1Runtime(app,cfg,self_test=True)
         selected=next(p for p in runtime.stage.Traverse() if p.GetName().startswith('Spawn_Border_X_'))
         omni.usd.get_context().get_selection().set_selected_prim_paths([str(selected.GetPath())],False)

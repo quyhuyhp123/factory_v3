@@ -10,12 +10,12 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-MOTION = {'navigate_to','start_patrol','navigate_to_point'}
-SCHEMA = {'navigate_to':{'location_id':str}, 'start_patrol':{'route_id':str}, 'stop':{},
+MOTION = {'navigate_to','navigate_to_point'}
+SCHEMA = {'navigate_to':{'location_id':str}, 'stop':{},
           'navigate_to_point':{'x':(int,float),'y':(int,float)},
           'set_speed':{'speed':(int,float)}, 'toggle_avoidance':{'enabled':bool},
           'update_room_status':{'location_id':str,'available':bool},
-          'bow_greet':{},
+          'bow_greet':{}, 'bow':{},
           # Simulation test tools: put / remove uniformed people on the robot's path.
           'spawn_blocker':{}, 'clear_blockers':{}, 'spawn_box':{}, 'clear_boxes':{}}
 OPTIONAL_PARAMS = {'navigate_to': {'placement': ('outside_door', 'inside', 'corridor')}}
@@ -79,11 +79,11 @@ class LoopbackServer(ThreadingHTTPServer):
 
 
 class RobotBridge:
-    def __init__(self, watcher, rooms, routes, max_speed, host='127.0.0.1', port=8765, capacity=100):
+    def __init__(self, watcher, rooms, max_speed, host='127.0.0.1', port=8765, capacity=100):
         if not ipaddress.ip_address(host).is_loopback: raise ValueError('Loopback address required')
         if capacity<1: raise ValueError('Invalid capacity')
         self.host,self.port,self.watcher=host,port,watcher
-        self.rooms,self.routes,self.max_speed=rooms,tuple(routes),max_speed
+        self.rooms,self.max_speed=rooms,max_speed
         self.commands=queue.PriorityQueue(capacity)
         self.lock=threading.Lock()
         self.cache=OrderedDict()
@@ -110,7 +110,6 @@ class RobotBridge:
                 raise ValueError('Invalid '+name)
         if 'speed' in params and not (math.isfinite(params['speed']) and 0.12<=params['speed']<=self.max_speed):
             raise ValueError('Outside verified speed limits')
-        if 'route_id' in params and params['route_id'] not in self.routes: raise ValueError('Unknown route')
         if kind=='navigate_to_point' and not all(math.isfinite(params[k]) and -50<=params[k]<=50 for k in ('x','y')):
             raise ValueError('Point outside the map')
         if 'location_id' in params and params['location_id'] not in self.rooms: raise ValueError('Unknown location ID')

@@ -82,11 +82,14 @@ class SafetySupervisor:
     def stop_distance(self,speed):
         if not self.braking.get('validated'): raise ValueError('Measured braking calibration required')
         return speed*self.config['reaction_latency_seconds']+speed*speed/(2*self.braking['conservative_deceleration_m_s2'])+self.config['stopping_extra_m']
-    def check(self,state,command,grid,obstacles,age,prediction_velocity=None,path=None):
+    def check(self,state,command,grid,obstacles,age,prediction_velocity=None,path=None,envelope_velocity=None):
         """path: optional polyline the robot is following (starting at its
         position). When given, the stopping horizon is swept ALONG it (arcs,
         corners) instead of along a straight line that would cut into the inside
-        wall of a curve the robot is not going to take."""
+        wall of a curve the robot is not going to take.
+        envelope_velocity: stride-averaged velocity for the speed envelope, for a
+        gait whose pelvis surges well above its mean speed within each step
+        (SONIC: ~1.45 m/s peaks walking 1.0 m/s). Default: instantaneous."""
         values=state['base_position_m']+state['base_orientation_wxyz']+state['base_linear_velocity_world_m_s']+state['base_angular_velocity_world_rad_s']
         if not all(math.isfinite(v) for v in values) or age>self.config['max_obstacle_age_seconds']: return 'FAULT','Missing/stale/nonfinite feedback'
         q=state['base_orientation_wxyz']; norm=math.sqrt(sum(v*v for v in q))
@@ -102,7 +105,7 @@ class SafetySupervisor:
             if static is not None and grid.map.obstacles and static(p):
                 return 'WAITING_FOR_CLEAR_PATH','Person/obstacle inside safety footprint'
             return 'FAULT','Footprint outside lane or in obstacle'
-        raw_speed=math.hypot(*state['base_linear_velocity_world_m_s'][:2])
+        raw_speed=math.hypot(*(envelope_velocity if envelope_velocity is not None else state['base_linear_velocity_world_m_s'])[:2])
         if raw_speed>self.config['max_actual_speed_m_s']: return 'FAULT','Actual velocity outside validated envelope'
         actual=prediction_velocity if prediction_velocity is not None else state['base_linear_velocity_world_m_s'][:2]
         speed=math.hypot(*actual)

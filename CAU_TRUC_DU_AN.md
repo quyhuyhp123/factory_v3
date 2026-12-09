@@ -34,12 +34,12 @@ Phần này nhận câu lệnh từ người dùng, cho LLM chọn công cụ, r
 
 | Chương trình con | Tác dụng |
 |---|---|
-| `chat_ui.py` | Cửa sổ điều khiển trên máy tính: ô chat, nút nhanh, trạng thái robot. |
+| `chat_ui.py` | Cửa sổ điều khiển trên máy tính: ô chat, nút nhanh (dẫn tới Phòng 1..5, về thang máy, STOP), trạng thái robot. |
 | `chat_workers.py` | Các luồng nền của Chat UI: gửi lệnh, đọc sự kiện từ robot. Đọc cấu hình `chat_ui_config.json`. |
 | `chat_ui_config.json` | Địa chỉ cầu nối robot, địa chỉ Ollama, thời gian chờ. |
-| `llm_agent.py` | Vòng lặp LLM: gửi câu lệnh, nhận lệnh gọi công cụ, thực thi. Có chốt chặn để robot chỉ đứng ngoài cửa phòng họp, trừ khi người dùng nói "vào trong". |
+| `llm_agent.py` | Vòng lặp LLM: gửi câu lệnh, nhận lệnh gọi công cụ, thực thi. Có chốt chặn để robot chỉ đứng ngoài cửa phòng họp, trừ khi người dùng nói "vào trong". Người dùng chỉ chào robot ("chào bạn") thì robot tự cúi người chào lại. |
 | `providers.py` | Kết nối tới Gemini hoặc Ollama. |
-| `tools.py` | Danh sách công cụ cho LLM (đi tới địa điểm, dừng, cúi chào…) và cách gọi HTTP tương ứng. |
+| `tools.py` | Danh sách công cụ cho LLM (đi tới địa điểm, đi tới toạ độ, về thang máy, dừng, cúi chào có đưa tay `bow_greet`, chỉ cúi người `bow`…) và cách gọi HTTP tương ứng. Không còn công cụ tuần tra. |
 | `robot_bridge.py` | Máy chủ HTTP nội bộ (127.0.0.1) nằm trong mô phỏng, nhận lệnh từ Chat UI. |
 | `runtime_session.py` | Chuyển lệnh từ cầu nối HTTP vào luồng mô phỏng một cách an toàn. |
 | `event_watcher.py` | Sinh thông báo tiếng Việt khi trạng thái robot đổi (đã tới nơi, bị chặn…). |
@@ -54,20 +54,22 @@ Phần này nhận câu lệnh từ người dùng, cho LLM chọn công cụ, r
 |---|---|
 | `mujoco_runtime.py` | **Chương trình chính của bản MuJoCo.** Ghép robot, cảm biến, nhận diện, dẫn đường và cầu nối agent. **[MuJoCo]** |
 | `mujoco_scene.py` | Dựng cảnh MuJoCo gồm robot G1 29 bậc tự do và bản đồ văn phòng V10. **[MuJoCo]** |
-| `mujoco_panel.py` | Bảng điều khiển Tkinter: thông số, lái tay, chọn điểm đến, chỉnh tốc độ. **[MuJoCo]** |
+| `mujoco_panel.py` | Bảng điều khiển Tkinter: thông số, lái tay, chọn điểm đến, chỉnh tốc độ, ô chọn bộ điều khiển chuyển động (RL Locomotion / SONIC). **[MuJoCo]** |
 | `mujoco_camera_window.py` | Cửa sổ hiển thị camera đầu robot, khung nhận diện và bản đồ chi phí nhìn từ trên. **[MuJoCo]** |
-| `g1_mjlab_locomotion.py` | Chạy mô hình đi bộ ONNX chính thức của Unitree (Mjlab): nhận vận tốc, trả về góc khớp. **[Chung]** |
+| `g1_mjlab_locomotion.py` | Chạy mô hình đi bộ ONNX chính thức của Unitree (Mjlab): nhận vận tốc, trả về góc khớp. Đây là bộ "RL Locomotion" mặc định. **[Chung]** |
+| `locomotion_switch.py` | **Adapter chuyển đổi RL Locomotion ↔ SONIC.** Là chủ duy nhất của góc khớp mục tiêu; khi đổi thì nạp SONIC (lần đầu), ghi lại hệ số PD, giới hạn lực, armature cho bộ được chọn. Chỉ cho đổi khi robot đứng yên, không lỗi, không đang dẫn đường hay cúi chào. Báo cho dẫn đường các thông số riêng của từng bộ (độ lắc khi bước, khoảng cách tới tường). **[MuJoCo]** |
+| `sonic_locomotion.py` | **Lõi SONIC (NVIDIA GEAR-SONIC) cho MuJoCo.** Đổi lệnh vận tốc thành yêu cầu cho planner (30 Hz) → quỹ đạo tham chiếu 50 Hz → encoder + decoder → góc khớp. Planner chạy luồng riêng; động tác cúi chào/mời khách được trộn vào quỹ đạo tham chiếu. Mô hình ONNX ở `checkpoints/sonic/`. **[MuJoCo]** |
 | `g1_locomotion.py` | Mô hình đi bộ ONNX bản v0 của Unitree. **[Isaac]** |
 | `arrival_greeting.py` | Hành vi khi tới cửa phòng họp: dừng đúng chỗ, quay mặt, cúi chào, mời khách vào. **[Chung]** |
 | `keyboard_controller.py` | Đổi phím bấm thành lệnh vận tốc có giới hạn (bản MuJoCo có bộ lái tay riêng trong `mujoco_runtime.py`). **[Isaac]** |
 | `controller_interface.py` | Khuôn mẫu chung mà mọi bộ điều khiển phải tuân theo. **[Isaac]** |
 | `controller_selector.py` | Chọn bộ điều khiển trước khi chạy; không tự ý đổi sang bộ khác. **[Isaac]** |
 | `factory_g1_runtime.py` | Chương trình chính của bản Isaac Sim: ghép nhà máy và robot G1. **[Isaac]** |
-| `factory_selector.py` | Chọn bản đồ nhà máy V1 hoặc V2 (phải khởi động lại để đổi). **[Isaac]** |
+| `factory_selector.py` | Nạp cấu hình bản đồ văn phòng (chỉ còn bản v2; map nhà máy V1 đã bỏ). **[Isaac]** |
 | `g1_keyboard_runtime.py` | Lái G1 bằng bàn phím trong Isaac Sim. **[Isaac]** |
 | `g1_joint_targets.py` | Gửi góc khớp mục tiêu cho G1 trong mô phỏng. **[Isaac]** |
-| `g1_sonic_controller.py` | Bộ điều khiển SONIC (NVIDIA), hiện cố ý tắt vì chưa kiểm chứng xong. **[Isaac]** |
-| `sonic_command_adapter.py`, `sonic_joint_adapter.py`, `sonic_motion_planner.py`, `sonic_observation_adapter.py` | Các bộ chuyển đổi cho SONIC; mới chỉ dùng để kiểm tra ngoại tuyến. **[Isaac]** |
+| `g1_sonic_controller.py` | Khung SONIC cũ cho Isaac Sim, vẫn cố ý tắt (bản MuJoCo dùng `sonic_locomotion.py`). **[Isaac]** |
+| `sonic_command_adapter.py`, `sonic_joint_adapter.py`, `sonic_motion_planner.py`, `sonic_observation_adapter.py` | Các bộ chuyển đổi SONIC cũ cho Isaac Sim; mới chỉ dùng để kiểm tra ngoại tuyến. **[Isaac]** |
 
 ---
 
@@ -99,16 +101,16 @@ Phần này tìm đường, đi theo tuyến, né vật cản và hiểu tên ph
 | `command_adapter.py` | Giới hạn lệnh vận tốc theo đúng khả năng của mô hình đi bộ. |
 | `speed_profile.py` | Mức tốc độ tối đa của robot. |
 
-### 4.3 Tuyến tuần tra
+### 4.3 Khung điều khiển nền (kế thừa từ dự án nhà máy)
+
+Người dùng không còn chọn tuyến, chạy tuần tra A-B-A hay lặp chu kỳ được nữa. Các file dưới đây vẫn giữ vì `multi_route_controller.py` (cả bản MuJoCo lẫn Isaac) dựng trên chúng: lấy trạng thái di chuyển (IDLE, MOVING, ARRIVED…), các nút của bản đồ (thang máy, cửa phòng) và đường dự phòng khi không lập được đường tự do.
 
 | Chương trình con | Tác dụng |
 |---|---|
-| `route_graph.py` | Đồ thị tuyến: buộc robot đi đúng từng cạnh bắt buộc. |
-| `route_manager.py` | Quản lý tuyến có thứ tự, không đi tắt. |
-| `route_scheduler.py` | Hẹn giờ chạy tuyến. |
-| `patrol_controller.py` | Nhiệm vụ tuần tra A → B → A. |
-| `patrol_scheduler.py` | Lặp lại tuần tra theo chu kỳ, không chồng lần chạy. |
-| `patrol_ui.py` | Bảng tuần tra và lớp vẽ bản đồ trong Isaac Sim. **[Isaac]** |
+| `patrol_controller.py` | Lớp nền của bộ điều khiển: bộ chọn chế độ MANUAL/AUTO, giám sát an toàn, trạng thái. |
+| `patrol_scheduler.py`, `route_scheduler.py` | Máy trạng thái di chuyển (IDLE → MOVING → ARRIVED, STOPPED, FAULT). |
+| `route_graph.py`, `route_manager.py` | Đồ thị các nút cố định (thang máy, sảnh, cửa phòng); dùng làm đường dự phòng. |
+| `patrol_ui.py` | Bảng điều khiển trong Isaac Sim. **[Isaac]** |
 
 ### 4.4 An toàn và người thử nghiệm
 
@@ -148,9 +150,8 @@ Phần này chỉ đọc dữ liệu từ mô phỏng, không bao giờ ra lện
 | `navigation.json` | Thông số dẫn đường: tốc độ, khoảng cách nhường người, khoảng né, thời gian chờ. |
 | `navigation_braking.json` | Thông số phanh: thời gian phản ứng, gia tốc giảm tốc. |
 | `navigation_map_v2.json` | Bản đồ dẫn đường của văn phòng V2: làn cho phép, vật cản tĩnh, kích thước thân robot. |
-| `navigation_map.json` | Bản đồ dẫn đường của nhà máy V1 (cũ). **[Isaac]** |
 | `navigation_speed_v2.json` | Các mức tốc độ cho bản V2. |
-| `patrol_routes.json` | Các nút và cạnh của đồ thị tuyến (cửa phòng DOOR_1..5…). |
+| `patrol_routes.json` | Các nút cố định trên bản đồ (thang máy ENTRY, cửa phòng DOOR_1..5…) và cạnh nối. |
 | `patrol_route_settings.json` | Chế độ tuyến và lịch chạy mặc định. |
 | `patrol_schedule.json` | Lịch tuần tra. |
 | `perception.json` | Thông số lidar, camera, bộ theo dõi vật cản. |
@@ -161,7 +162,7 @@ Phần này chỉ đọc dữ liệu từ mô phỏng, không bao giờ ra lện
 | `locomotion_mjlab.yaml` | Cấu hình mô hình đi bộ Mjlab. |
 | `factory_v2.json` | Cấu hình cảnh văn phòng V2 (điểm xuất phát, file bản đồ). |
 | `environment.json` | Đường dẫn Blender, Isaac Sim trên máy. **[Isaac]** |
-| `factory_g1.json`, `factory_g1_mjlab_candidate.json`, `factory_selector.json`, `factory_physics.json` | Cấu hình nhà máy V1/V2 và vật lý. **[Isaac]** |
+| `factory_selector.json` | Chỉ còn bản đồ văn phòng v2. **[Isaac]** |
 | `g1_robot.yaml`, `g1_joint_indices.json`, `locomotion.yaml`, `keyboard.yaml` | Thông số robot, thứ tự khớp, mô hình đi bộ v0, phím bấm. **[Isaac]** |
 | `rgbd_camera.json`, `obstacle_localization.json` | Camera RGB-D và định vị vật cản trong Isaac Sim. **[Isaac]** |
 | `sonic.yaml` | Cấu hình SONIC (đang tắt). **[Isaac]** |
@@ -177,8 +178,8 @@ Phần này chỉ đọc dữ liệu từ mô phỏng, không bao giờ ra lện
 | `run_mujoco_sim.py` | Chạy mô phỏng MuJoCo kèm bảng điều khiển, nhận diện và cầu nối agent. **[MuJoCo]** |
 | `run_factory_g1.py` | Chạy Isaac Sim với nhà máy, G1, mô hình ONNX và bàn phím. **[Isaac]** |
 | `run_company.py`, `office_drive.py`, `office_costmap.py`, `office_yolo.py` | Chạy và lái G1 trong văn phòng trên Isaac Sim (bản đầu). **[Isaac]** |
-| `run_sim.ps1`, `run_factory.ps1`, `run_g1_flat.ps1`, `run_keyboard.ps1`, `run_locomotion.ps1`, `run_smoke_test.ps1` | Các lệnh PowerShell để khởi chạy Isaac Sim theo từng chế độ. **[Isaac]** |
-| `load_factory.py`, `g1_scene.py`, `g1_flat_test.py` | Nạp nhà máy, dựng cảnh G1, thử G1 trên sàn phẳng. **[Isaac]** |
+| `run_sim.ps1`, `run_g1_flat.ps1`, `run_keyboard.ps1`, `run_locomotion.ps1`, `run_smoke_test.ps1` | Các lệnh PowerShell để khởi chạy Isaac Sim theo từng chế độ. **[Isaac]** |
+| `g1_scene.py`, `g1_flat_test.py` | Dựng cảnh G1, thử G1 trên sàn phẳng. **[Isaac]** |
 
 ### 7.2 Dựng bản đồ văn phòng (chạy trong Blender)
 
@@ -204,10 +205,10 @@ Phần này chỉ đọc dữ liệu từ mô phỏng, không bao giờ ra lện
 | `validate_semantic_zones.py` | Chứng minh độ chính xác của bản đồ semantic, xuất ảnh vào `overview/semantic_validation/`. **[Chung]** |
 | `test_yolo_images.py` | Kiểm tra YOLO trên ảnh có sẵn (không cần mô phỏng). |
 | `check_locomotion_contract.py`, `verify_locomotion_policy.py`, `validate_sonic_models.py` | Kiểm tra mô hình đi bộ và SONIC. |
-| `check_route_geometry.py`, `check_factory_render.py`, `inspect_factory_usd.py`, `inspect_g1_asset.py`, `diagnose_v2_head_camera.py`, `probe_keyboard_input.py` | Các công cụ soi và chẩn đoán nhỏ. **[Isaac]** |
-| `summarize_multi_route.py`, `summarize_patrol_tests.py`, `audit_factory_speed.py` | Tổng hợp kết quả chạy thử đã lưu. **[Isaac]** |
+| `check_route_geometry.py` | Dựng lưới bản đồ cho bài test `tests/test_multi_route.py`. |
+| `inspect_g1_asset.py`, `diagnose_v2_head_camera.py`, `probe_keyboard_input.py` | Các công cụ soi và chẩn đoán nhỏ. **[Isaac]** |
 | `smoke_test.py` | Thử khởi động Isaac Sim với cảnh rỗng. **[Isaac]** |
-| `test_*.py` (khoảng 30 file) | Bài thử chạy thật trong Isaac Sim: đi bộ, rẽ, tốc độ, tuần tra, camera, costmap, YOLO trực tiếp, giao diện. **[Isaac]** |
+| `test_*.py` (khoảng 20 file) | Bài thử chạy thật trong Isaac Sim: đi bộ, bàn phím, rẽ, tốc độ, camera, costmap, YOLO trực tiếp, giao diện. **[Isaac]** |
 
 ---
 
@@ -219,12 +220,12 @@ Chạy toàn bộ bằng `python -m unittest discover tests`. Không cần mở 
 |---|---|
 | `test_chat_ui*.py` | Chat UI: gọi công cụ, nút nhanh, đổi mô hình, luồng nền, đọc sự kiện, chốt chặn "đứng ngoài cửa phòng họp". |
 | `test_agent_integration.py`, `test_robot_bridge.py`, `test_event_watcher.py` | Agent, cầu nối HTTP, thông báo. |
-| `test_navigation.py`, `test_multi_route.py`, `test_patrol_return_turn.py` | Dẫn đường, tuyến, quay đầu khi tuần tra. |
+| `test_navigation.py`, `test_multi_route.py`, `test_patrol_return_turn.py` | Khung điều khiển nền: máy trạng thái, đồ thị nút, quay đầu. |
 | `test_semantic_navigation.py`, `test_semantic_zone_accuracy.py` | Đi tới địa điểm theo tên và độ chính xác bản đồ semantic. |
 | `test_autonomy.py`, `test_blocker_humans.py` | Tự hành, né người chắn đường. |
 | `test_mujoco_runtime.py` | Chương trình chính của bản MuJoCo. |
 | `test_local_costmap.py`, `test_obstacle_localization.py`, `test_camera_stabilizer.py` | Phần nhận thức. |
-| `test_controller_*.py`, `test_factory_selector.py`, `test_sonic_*.py` | Chọn bộ điều khiển, chọn nhà máy, SONIC. |
+| `test_controller_*.py`, `test_factory_selector.py`, `test_sonic_*.py` | Chọn bộ điều khiển, nạp bản đồ văn phòng, SONIC. `test_sonic_locomotion.py` chạy SONIC thật trong MuJoCo: đổi bộ điều khiển, đứng, đi đúng tốc độ, dừng, cúi chào, đổi lại RL (tự bỏ qua nếu chưa tải mô hình). |
 
 ---
 
@@ -234,16 +235,14 @@ Chạy toàn bộ bằng `python -m unittest discover tests`. Không cần mở 
 |---|---|
 | `checkpoints/unitree_g1_mjlab_velocity_v0/` | Mô hình đi bộ Mjlab chính thức (`policy.onnx`) và mã nguồn tham chiếu. **Bản MuJoCo dùng mô hình này.** |
 | `checkpoints/unitree_g1_velocity_v0/` | Mô hình đi bộ v0 (cho Isaac Sim). |
-| `checkpoints/sonic/` | Cấu hình SONIC (đang tắt). |
+| `checkpoints/sonic/` | Mô hình SONIC: `model_encoder.onnx`, `model_decoder.onnx`, `planner_sonic.onnx` (không đưa lên git, tải bằng `scripts/download_sonic.py`) và `provenance.json` (kích thước + mã băm để kiểm tra). Bản MuJoCo dùng khi chọn SONIC trên bảng điều khiển. |
 | `checkpoints/yolo/` | Trọng số YOLO11n gốc (`.pt`). `scripts/export_yolo_onnx.py` đổi nó sang ONNX để làm mô hình dự phòng. |
 | `Training_model/runs/.../best_640.onnx` | **Mô hình YOLO tự huấn luyện** nhận diện người, ghế, hộp; đây là mô hình đang chạy. |
 | `assets/robot/mujoco_g1/` | Mô hình G1 dạng MJCF và mesh cho MuJoCo. |
 | `assets/robot/unitree_model/`, `assets/robot/upstream/`, `assets/robot/*.usd*` | Mô hình G1 dạng USD cho Isaac Sim và thông tin nguồn tải. |
 | `assets/office/` | Bản đồ văn phòng V10 (`map_v10.usdc`) và texture. |
-| `assets/factory/` | Bản đồ nhà máy V1/V2 dạng USD (bản cũ). |
 | `assets/humans/` | Hình thẻ đồng phục cho người thử nghiệm. |
 | `assets/perception/test_images/` | Ảnh mẫu để thử YOLO. |
-| `blender/` | File `.blend` và script dựng nhà máy V1/V2 trong Blender. |
 
 ---
 
@@ -268,7 +267,9 @@ run_mujoco_sim.bat
   └─ scripts/run_mujoco_sim.py
        └─ controllers/mujoco_runtime.py            (vòng lặp mô phỏng)
             ├─ controllers/mujoco_scene.py          dựng cảnh G1 + văn phòng V10
-            ├─ controllers/g1_mjlab_locomotion.py   vận tốc → góc khớp (ONNX)
+            ├─ controllers/locomotion_switch.py     chọn RL Locomotion hoặc SONIC
+            │    ├─ controllers/g1_mjlab_locomotion.py   RL: vận tốc → góc khớp (ONNX)
+            │    └─ controllers/sonic_locomotion.py      SONIC: planner → encoder → decoder
             ├─ perception/sim_sensors.py            lidar + camera
             │    ├─ perception/yolo_detector.py     nhận diện người/vật
             │    ├─ perception/local_costmap.py     bản đồ vật cản 10 × 10 m

@@ -9,11 +9,6 @@ from requests.adapters import HTTPAdapter
 CONFIGS = Path(__file__).resolve().parents[1]/'configs'
 
 
-def route_ids():
-    """Patrol route IDs in configured order (room_1 … room_5)."""
-    return list(json.loads((CONFIGS/'patrol_routes.json').read_text(encoding='utf-8-sig'))['routes'])
-
-
 def location_ids():
     return [row['location_id'] for row in json.loads((CONFIGS/'semantic_locations.json').read_text(encoding='utf-8-sig'))]
 
@@ -22,11 +17,10 @@ def elevator_position():
     return json.loads((CONFIGS/'patrol_routes.json').read_text(encoding='utf-8-sig'))['nodes']['ENTRY']
 
 
-ROUTES = route_ids()
 LOCATIONS = location_ids()
 ELEVATOR = 'Thang_May'  # semantic location at ENTRY, reached over the return routes
 ELEVATOR_XY = elevator_position()
-MOTION_TOOLS = ('navigate_to_location','start_patrol','return_to_elevator','navigate_to_point')
+MOTION_TOOLS = ('navigate_to_location','return_to_elevator','navigate_to_point')
 # Robot must be standing still in one of these before a new motion is accepted.
 IDLE_STATES = ('IDLE','STOPPED','ARRIVED')
 SIM_COMMANDS = ('spawn_blocker','clear_blockers','spawn_box','clear_boxes')
@@ -45,12 +39,9 @@ FIELDS = {
                           'trên bản đồ đã quét, tự né người/vật cản nếu còn chỗ.', {'x': 'number', 'y': 'number'}),
     'describe_surroundings': ('Robot đang ở đâu và đang thấy gì: vị trí, địa điểm gần nhất, người/vật cản do lidar + camera '
                               'phát hiện (loại, khoảng cách, hướng so với mặt robot: + là bên trái), trạng thái hành vi.', {}),
-    'start_patrol': ('Chạy tuyến tuần tra tới cửa phòng họp: '
-                     + ', '.join(f'{r} = phòng họp {i}' for i,r in enumerate(ROUTES,1))
-                     + '. Ở thang máy (ENTRY) robot chạy đúng tuyến; ở vị trí khác robot đi thẳng tới cửa phòng đó, không cần về thang máy.', {'route_id': ROUTES}),
-    'return_to_elevator': ('Đưa robot (và khách đi cùng) về thang máy từ bất kỳ cửa phòng họp nào hoặc từ hành lang, '
-                           'theo tuyến về đã kiểm tra. Dùng cho "về thang máy" và "dẫn khách về thang máy".', {}),
-    'bow_greet': ('Cho robot cúi chào và đưa tay chào khách tại chỗ. Gọi bất cứ khi nào người dùng yêu cầu robot cúi chào, chào khách hoặc chào mọi người.', {}),
+    'return_to_elevator': ('Đưa robot (và khách đi cùng) về thang máy từ bất kỳ vị trí nào. Dùng cho "về thang máy" và "dẫn khách về thang máy".', {}),
+    'bow_greet': ('Cho robot cúi chào và đưa tay chào khách tại chỗ. Gọi khi người dùng yêu cầu robot cúi chào, chào khách hoặc chào mọi người.', {}),
+    'bow': ('Robot chỉ cúi người chào lại, KHÔNG đưa tay. Gọi khi người dùng chào robot (vd "chào bạn", "xin chào", "hello").', {}),
     'stop': ('Dừng robot bằng phần mềm.', {}),
 }
 OPTIONAL_TOOL_FIELDS = {

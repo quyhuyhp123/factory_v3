@@ -35,12 +35,13 @@ class DispatchTests(unittest.TestCase):
         self.assertEqual(self.n.scheduler.state,'STOPPED')
         events=self.session.watcher.get_events_since(0)['events']
         self.assertIn('CANCELLED',[e['metadata']['status'] for e in events if e['metadata'].get('command_id')==cid])
-    def test_patrol_routes(self):
-        for route in ['room_1','room_2','room_3','room_4','room_5']:
-            self.send('start_patrol',route_id=route)
+    def test_meeting_rooms_without_patrol(self):
+        with self.assertRaises(ValueError): self.send('start_patrol',route_id='room_1')
+        for i in range(1,6):
+            cid=self.send('navigate_to',location_id=f'Phong_Hop_{i}')
             self.pump()
-            self.assertEqual(self.n.route_mode,route)
-            self.assertEqual(self.n.scheduler.state,'WAITING_START')
+            self.assertNotIn('REJECTED',self.statuses(cid))
+            self.assertEqual(self.n.destination,f'Phong_Hop_{i}')
             self.send('stop')
             self.pump()
     def statuses(self,cid):
@@ -61,22 +62,22 @@ class DispatchTests(unittest.TestCase):
         cid=self.send('navigate_to',location_id='Phong_Hop_1')
         self.pump()
         self.assertIn('REJECTED',self.statuses(cid))
-    def test_return_to_elevator_then_patrol(self):
+    def test_return_to_elevator_then_next_room(self):
         self.n.state['base_position_m'][:2]=semantic.SemanticNavigationTests.graph.nodes['DOOR_3']
         cid=self.send('navigate_to',location_id='Thang_May')
         self.pump()
         self.assertNotIn('REJECTED',self.statuses(cid))
         self.assertEqual(self.n.destination,'Thang_May')
         self.assertEqual(self.n.route_plan['waypoints'],['DOOR_3','NORTH','RIGHT_LANE','LOBBY','ENTRY'])
-        # Arrive at the elevator, then a new patrol is accepted from ARRIVED.
+        # Arrive at the elevator, then a new trip is accepted from ARRIVED.
         self.n.state['base_position_m'][:2]=semantic.SemanticNavigationTests.graph.nodes['ENTRY']
         self.n.scheduler.transition('ARRIVED',self.n.now,'Destination reached')
         self.session.publish()
         self.assertIn('COMPLETED',self.statuses(cid))
-        cid=self.send('start_patrol',route_id='room_4')
+        cid=self.send('navigate_to',location_id='Phong_Hop_4')
         self.pump()
         self.assertNotIn('REJECTED',self.statuses(cid))
-        self.assertEqual(self.n.scheduler.state,'WAITING_START')
+        self.assertEqual(self.n.destination,'Phong_Hop_4')
     def test_blocker_people_via_bridge(self):
         import random
         from unittest.mock import patch
@@ -104,7 +105,7 @@ class DispatchTests(unittest.TestCase):
         self.pump()
         self.assertFalse(self.n.location_registry.resolve('2')['available'])
         self.n.scheduler.state='FAULT'
-        self.send('start_patrol',route_id='room_1')
+        self.send('navigate_to',location_id='Phong_Hop_1')
         self.pump()
         self.assertEqual(self.n.scheduler.state,'FAULT')
         self.assertEqual(self.session.watcher.get_events_since(0)['events'][1]['metadata']['status'],'COMPLETED')
@@ -127,7 +128,7 @@ class DispatchTests(unittest.TestCase):
         self.assertFalse(called)
         self.pump()
         self.assertEqual(called,[threading.get_ident()])
-        for i in range(4): self.send('start_patrol',route_id='room_2')
+        for i in range(4): self.send('navigate_to',location_id='Phong_Hop_2')
         self.send('stop')
         for i in range(5): self.pump()
         self.assertEqual(self.n.scheduler.state,'STOPPED')

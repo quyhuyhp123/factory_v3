@@ -49,10 +49,10 @@ LLM không can thiệp trực tiếp vào vận tốc hay góc khớp mà chỉ 
 |---|---|
 | `navigate_to_location(location_id, placement?)` | Đi tới địa điểm theo tên (Phòng họp 1–5, Phòng Debug, Khu Cafe, Khu Làm việc, Thang máy…). Tham số `placement` chọn kiểu đứng: `outside_door` (ngoài cửa), `inside` (vào trong phòng), `corridor` (ra hành lang) |
 | `navigate_to_point(x, y)` | Đi tới một tọa độ bất kỳ trên bản đồ |
-| `start_patrol(route_id)` | Chạy tuyến tuần tra `room_1` … `room_5` tới cửa từng phòng họp |
 | `return_to_elevator()` | Đưa robot (hoặc dẫn khách) quay về thang máy |
 | `describe_surroundings()` | Trả lời robot đang ở khu vực nào, phát hiện người hay vật cản gì, khoảng cách và hướng ra sao |
 | `bow_greet()` | Cúi chào và đưa tay chào tại chỗ |
+| `bow()` | Chỉ cúi người chào, không đưa tay. Khi người dùng chỉ chào robot ("chào bạn", "xin chào", "hello"), agent tự gọi công cụ này |
 | `check_meeting_rooms()` | Kiểm tra tình trạng trống/bận của các phòng họp |
 | `robot_status()` | Đọc trạng thái hiện tại của robot (tọa độ, vận tốc, trạng thái dẫn đường) |
 | `stop()` | Dừng robot ngay lập tức |
@@ -108,8 +108,7 @@ Luồng điều khiển đi qua 5 lớp liên tiếp: **Lệnh từ Agent/UI** �
 | `navigate_to_location(location_id, placement)` | Tra bản đồ semantic để lấy tọa độ và hướng đích rồi lập đường. Nếu robot đang cúi chào hoặc còn đà di chuyển, lệnh sẽ đợi robot đứng hẳn mới bắt đầu |
 | `navigate_to_point(x, y, yaw)` | Đi tới tọa độ tự do bất kỳ trên bản đồ sàn trống |
 | `resolve_semantic_goal(location_id, placement)` | Quy đổi tên địa điểm thành bộ thông số `(tọa độ, hướng dừng, tên hiển thị, kiểu đứng)` |
-| `start()` / `patrol_shortcut()` | Chạy tuần tra; nếu đang đứng xa thang máy thì đi thẳng tới cửa phòng thay vì vòng về điểm xuất phát |
-| `return_to_elevator()` | Đưa robot về thang máy theo các chặng đã kiểm tra hình học |
+| `return_to_elevator()` | Đưa robot về thang máy (lập đường tự do như mọi địa điểm khác) |
 | `stop(reason)` / `resume()` | Dừng hoặc tiếp tục hành trình |
 | `set_speed(speed)` | Chỉnh tốc độ di chuyển trong khoảng 0.12–1.0 m/s |
 | `command(dt)` | Hàm chính chạy ở 50 Hz: cập nhật vật cản, xử lý hành vi, bám đường, né vật cản, duyệt an toàn và xuất vận tốc cuối |
@@ -239,8 +238,8 @@ Các chỉ số dưới đây được đối chiếu trực tiếp với mặt 
 | `CorridorLanes.apply(points, check)` ([navigation/corridor_lanes.py](navigation/corridor_lanes.py)) | Điều chỉnh lộ trình đi theo làn bên phải hành lang (cách tường phải tối thiểu 10 cm, mở rộng khi chạy nhanh), vào/ra làn vuông góc; nếu làn bị chắn thì quay về đường bình thường |
 | `CorridorLanes.profile(…)` / `for_speed(speed)` | Tính tọa độ làn phải dọc hành lang theo bản đồ quét và tự tăng khoảng cách tường theo tốc độ |
 | `round_corners(points, meta, check, cfg)` | Bo góc vuông thành cung tròn bán kính 0.3–0.6 m (có kiểm tra va chạm) để robot rẽ liên tục không cần dừng hẳn |
-| `DirectedRouteGraph.plan_path_to_target(…)` ([navigation/route_graph.py](navigation/route_graph.py)) | Dùng cho chế độ tuyến cố định: chạy Dijkstra trên đồ thị các chặng tuần tra và tìm điểm nhập tuyến ngắn nhất nếu robot đang đứng ngoài tuyến |
-| `RouteManager.edge / validate` ([navigation/route_manager.py](navigation/route_manager.py)) | Tạo và kiểm tra hợp lệ từng chặng của tuyến tuần tra |
+| `DirectedRouteGraph.plan_path_to_target(…)` ([navigation/route_graph.py](navigation/route_graph.py)) | Đường dự phòng khi không lập được đường tự do: chạy Dijkstra trên đồ thị các nút cố định (thang máy, sảnh, cửa phòng) |
+| `RouteManager.edge / validate` ([navigation/route_manager.py](navigation/route_manager.py)) | Tạo và kiểm tra hợp lệ từng chặng giữa các nút cố định |
 | `replan_free(state)` / `adopt_plan(state, plan)` | Lập lại đường khi bản đồ vật cản thay đổi và chuyển tiếp mượt sang lộ trình mới |
 | `recover_edge_contact(state, position)` | Tự động lập lại đường kèm chặng thoát chậm khi robot bị trôi sát tường |
 

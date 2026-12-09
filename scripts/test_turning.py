@@ -6,7 +6,7 @@ sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 
 def main():
     from run_factory_g1 import preflight
-    cfg=json.loads((ROOT/'configs/factory_g1.json').read_text())
+    cfg=json.loads((ROOT/'configs/factory_v2.json').read_text(encoding='utf-8-sig'))
     preflight(cfg,False)
     from isaacsim import SimulationApp
     app=SimulationApp({'headless':True,'renderer':'RaytracedLighting','multi_gpu':False,

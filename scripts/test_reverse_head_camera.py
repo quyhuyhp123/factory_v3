@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(ROOT),str(ROOT/'scri
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--hold-seconds',type=float,default=0); args,_=p.parse_known_args()
-    cfg=json.loads((ROOT/'configs/factory_g1.json').read_text())
+    cfg=json.loads((ROOT/'configs/factory_v2.json').read_text(encoding='utf-8-sig'))
     from isaacsim import SimulationApp
     app=SimulationApp({'headless':False,'renderer':'RaytracedLighting','anti_aliasing':1,'multi_gpu':False,
         'extra_args':['--/app/vulkan=false','--/exts/isaacsim.physics.newton/auto_switch_on_startup=false',

@@ -126,13 +126,21 @@ class MultiRouteController(PatrolController):
     def goal_for_node(self,node):
         return tuple(self.route_manager.data['nodes'][node]),self.route_manager.arrival_heading(node)
 
+    def gait_gap(self):
+        """Extra keep-right wall gap requested by the active locomotion controller (SONIC sways more)."""
+        return float(getattr(getattr(self.runtime,'policy',None),'lane_extra_m',0.) or 0.)
+
+    def escape_clearance(self):
+        """Body clearance from which a free trip may start with an automatic ESCAPE leg."""
+        return float(getattr(getattr(self.runtime,'policy',None),'escape_clearance_m',.10) or .10)
+
     def pass_extra(self):
         c=self.behavior_cfg
         return {'human':c.get('human_pass_clearance_m',.75),'object':c.get('object_pass_clearance_m',.2)}
 
     def plan_goal(self,position,goal,goal_yaw,label,allow_fixed=True,grid=None):
         return plan_free_trip(grid or self.grid,position,goal,goal_yaw,label,self.pass_extra(),self.fixed_grid(),lambda: self.grid,allow_fixed,
-                              speed=self.config['local']['max_speed_m_s'])
+                              speed=self.config['local']['max_speed_m_s'],gait_gap=self.gait_gap(),escape_clearance=self.escape_clearance())
 
     def _activate_target(self,target,label,restoring=False,prepared=None,goal=None,goal_yaw=None,placement=None,display_name=None):
         if self.scheduler.state in ('FAULT','PAUSED','WAITING_FOR_CLEAR_PATH','REPLANNING') or self.runtime.fault:
@@ -339,6 +347,8 @@ class MultiRouteController(PatrolController):
             self.last_stop_generation=self.runtime.keys.stop_generation; self.pause('Stop key; explicit Resume required')
         self.runtime.keys.command=[0.,0.,0.]
         state=self.runtime.policy.feedback.read_feedback(); p=pose(state)
+        window=int(getattr(getattr(self.runtime,'policy',None),'velocity_window_steps',30) or 30)
+        if self.velocity_history.maxlen!=window: self.velocity_history=deque(self.velocity_history,maxlen=window)
         self.velocity_history.append(state['base_linear_velocity_world_m_s'][:2]); velocity=[sum(v[i] for v in self.velocity_history)/len(self.velocity_history) for i in (0,1)]
         # Full-stride mean below 3 cm/s is standing sway, not a travel direction.
         # Otherwise fixed stopping-extra projects jitter 8 cm sideways forever.
@@ -346,8 +356,9 @@ class MultiRouteController(PatrolController):
         if math.hypot(*velocity)<.03: velocity=[0.,0.]
         self.refresh_obstacles(); self.scheduler.update(self.now)
         self.recover_edge_contact(state,p[:2])
+        envelope=velocity if getattr(getattr(self.runtime,'policy',None),'averaged_speed_envelope',False) is True else None
         early,reason=self.safety.check(state,[0,0,0],self.monitor_grid(p[:2]),self.detector.obstacles,self.sim_time-self.detector.timestamp,velocity,
-                                       path=self.followed_path(p))
+                                       path=self.followed_path(p),envelope_velocity=envelope)
         if early=='FAULT': self.fail(reason)
         status=self.scheduler.state
         evade=self.evade_step(p,status) if early!='FAULT' else None
@@ -416,6 +427,10 @@ class MultiRouteController(PatrolController):
             ep=self.edge['path']; npth=nxt['path']
             corner=abs(wrap(heading(npth[0],npth[1])-heading(ep[-2],ep[-1])))>.5
         hold=self.edge.get('hold_heading')
+        if hold is None and self.edge.get('id')=='ESCAPE' and getattr(getattr(self.runtime,'policy',None),'escape_sidestep',False) is True:
+            # Controllers that drift several cm while turning in place (SONIC) back out
+            # of the tight spot sideways, keeping the heading they have.
+            hold=self.edge['hold_heading']=p[2]
         # A side-step keeps the lane heading: no turn at either end of it.
         if corner and (hold is not None or (nxt is not None and nxt.get('hold_heading') is not None)): corner=False
         distance=math.dist(p[:2],goal)
@@ -435,7 +450,10 @@ class MultiRouteController(PatrolController):
                 c=nxt.get('speed_cap') or (turning.get('sidestep_speed_m_s',.25) if nxt.get('hold_heading') is not None else None)
                 if c: nxt_cap=c if nxt_cap is None else min(nxt_cap,c)
             if nxt_cap is not None:
-                self.local.config['max_speed_m_s']=min(requested,math.sqrt(nxt_cap**2+2*.35*max(0.,distance-.3)))
+                # A controller that reacts late (SONIC keeps its speed ~0.4 s) also needs
+                # lag x v of extra room: v^2 + 2 a lag v = v_next^2 + 2 a (d - 0.3).
+                lag=float(getattr(getattr(self.runtime,'policy',None),'stop_lead_s',0.) or 0.); acc=.35
+                self.local.config['max_speed_m_s']=min(requested,-acc*lag+math.sqrt((acc*lag)**2+nxt_cap**2+2*acc*max(0.,distance-.3)))
         elif requested>corner_speed and (corner or final) and distance<1.2:
             self.local.config['max_speed_m_s']=min(requested,corner_speed)
         # Look further ahead when walking faster (the follower's speed is ~0.7 x
@@ -510,7 +528,7 @@ class MultiRouteController(PatrolController):
         desired=self.apply_avoidance(p,velocity,desired,goal)
         command=self.selector.auto(desired,dt,preserve_linear_direction=True)
         safety,reason=self.safety.check(state,command,self.edge['grid'],self.detector.obstacles,self.sim_time-self.detector.timestamp,velocity,
-                                        path=self.followed_path(p))
+                                        path=self.followed_path(p),envelope_velocity=envelope)
         if safety:
             if safety=='FAULT': self.fail(reason)
             else: self.wait(reason)

@@ -25,12 +25,12 @@ class ModelTests(unittest.TestCase):
         cancel=threading.Event()
         def late(messages):
             cancel.set()
-            return {'tool_calls':[{'id':'1','function':{'name':'start_patrol','arguments':'{"route_id":"room_1"}'}}]},'old-model'
+            return {'tool_calls':[{'id':'1','function':{'name':'navigate_to_location','arguments':'{"location_id":"Phong_Hop_1"}'}}]},'old-model'
         provider=Mock(model='old-model')
         provider.name='ollama'
         provider.reply.side_effect=late
         with tempfile.TemporaryDirectory() as tmp,patch('agent.llm_agent.ROOT',Path(tmp)):
-            r=agent.chat('tuần tra',provider,'test','token',cancel)
+            r=agent.chat('dẫn khách tới phòng họp 1',provider,'test','token',cancel)
         self.assertFalse(r['success'])
         self.assertEqual(r['model'],'old-model')
         agent.tools.call.assert_not_called()

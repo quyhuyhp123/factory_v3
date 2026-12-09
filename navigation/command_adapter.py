@@ -11,7 +11,14 @@ class CommandSelector:
     def auto(self,command,dt,preserve_linear_direction=False):
         if len(command)!=3 or not all(math.isfinite(v) for v in command): raise ValueError('Invalid navigation command')
         if preserve_linear_direction:
-            if any(not self.low[i]<=v<=self.high[i] for i,v in enumerate(command)): raise ValueError('Navigation velocity exceeds policy range')
+            # Holonomic follower at 1.0 m/s with ~30 deg heading error asks vy just past
+            # the 0.5 m/s lateral limit: shrink the linear vector (same direction) into the
+            # policy box and clamp the yaw rate, instead of raising inside the sim loop.
+            command=[float(v) for v in command]; scale=1.
+            for i in (0,1):
+                if command[i]>self.high[i]: scale=min(scale,float(self.high[i])/command[i])
+                elif command[i]<self.low[i]: scale=min(scale,float(self.low[i])/command[i])
+            command=[command[0]*scale,command[1]*scale,max(float(self.low[2]),min(float(self.high[2]),command[2]))]
             delta=[command[i]-self.previous[i] for i in (0,1)]; length=math.hypot(*delta)
             rate=.8 if math.hypot(*command[:2])<math.hypot(*self.previous[:2]) else .4
             alpha=min(1.,rate*dt/length) if length else 1.

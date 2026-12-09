@@ -10,7 +10,7 @@ from tkinter import ttk
 from uuid import uuid4
 from agent.chat_workers import Workers,settings
 from agent.llm_agent import LLMAgent
-from agent.tools import RobotTools,ROUTES,MOTION_TOOLS
+from agent.tools import RobotTools,MOTION_TOOLS
 from agent.providers import gemini_api_key
 
 BG='#eef2f6'
@@ -31,7 +31,7 @@ def robot_state(s):
     if s.get('avoidance_state')=='ACTIVE': return 'AVOIDING'
     state=s.get('navigation_state','—')
     if state=='WAITING_FOR_CLEAR_PATH': return 'WAITING_HUMAN' if s.get('human_in_path') else 'BLOCKED'
-    if state.startswith('MOVING') or state in ('APPROACHING_TURN','TURNING'): return 'MOVING' if s.get('navigation_mode')=='SEMANTIC' else 'PATROLLING'
+    if state.startswith('MOVING') or state in ('APPROACHING_TURN','TURNING'): return 'MOVING'
     return state
 
 
@@ -49,7 +49,6 @@ class ChatUI:
         self.token=None
         self.count=0
         self.models=self.cfg['models']
-        self.routes=list(ROUTES)
         root.title('Unitree G1 – Hybrid AI Control Center')
         root.geometry('1280x850')
         root.minsize(1000,640)
@@ -106,9 +105,9 @@ class ChatUI:
                   font=('Segoe UI',11,'bold'),relief='flat',padx=12,pady=6,
                   command=lambda:self.action('return_to_elevator',{})).pack(side='right',padx=(0,10))
         ttk.Button(actions,text='Kiểm tra phòng trống',command=lambda:self.action('check_meeting_rooms',{})).pack(side='left')
-        tk.Label(actions,text='Tuần tra:',bg=BG,fg=INK).pack(side='left',padx=(14,4))
-        for idx,rid in enumerate(self.routes,1):
-            ttk.Button(actions,text=f'Phòng {idx}',width=7,command=lambda r=rid:self.action('start_patrol',{'route_id':r})).pack(side='left',padx=2)
+        tk.Label(actions,text='Dẫn tới phòng họp:',bg=BG,fg=INK).pack(side='left',padx=(14,4))
+        for idx in range(1,6):
+            ttk.Button(actions,text=f'Phòng {idx}',width=7,command=lambda n=idx:self.action('navigate_to_location',{'location_id':f'Phong_Hop_{n}'})).pack(side='left',padx=2)
         # Simulation test row: uniformed people standing on the robot's path.
         sim=tk.Frame(root,bg=BG,padx=18,pady=2)
         tk.Label(sim,text='Mô phỏng:',bg=BG,fg=INK).pack(side='left',padx=(0,4))
@@ -131,7 +130,7 @@ class ChatUI:
         sim.pack(side='bottom',fill='x')
         pane.pack(fill='both',expand=True,padx=18,pady=4)
         root.protocol('WM_DELETE_WINDOW',self.close)
-        self.say('Hệ thống','Chọn một model để trò chuyện. Các nút kiểm tra phòng, tuần tra và STOP sử dụng kết nối Robot Bridge.')
+        self.say('Hệ thống','Chọn một model để trò chuyện. Các nút kiểm tra phòng, dẫn tới phòng họp, về thang máy và STOP sử dụng kết nối Robot Bridge.')
         self.switch()
         self.timer=root.after(40,self.drain)
 
