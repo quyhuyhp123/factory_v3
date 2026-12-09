@@ -145,6 +145,9 @@ class SemanticZoneMap:
 
         mode = placement or zone.get("default_placement", "outside_door")
         door = self._pick_door(zone_id, robot_xy)
+        if mode == "outside_door" and door is None and zone.get("greet_on_arrival"):
+            # Meeting rooms are only entered on request: never fall back to an inside spot.
+            raise ValueError(f"Không tìm thấy cửa {zone['display_name']} trên bản đồ quét")
         if mode == "outside_door" and door is not None:
             cx, cy = door["center"]
             nx, ny = door["outward"]

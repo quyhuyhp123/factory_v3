@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 import json,math,time
 import numpy as np
-from perception.rgbd_config import load_config,ROOT
+from perception.rgbd_config import ROOT
 
 USD_TO_OPTICAL=np.diag([1.,-1.,-1.,1.])
 

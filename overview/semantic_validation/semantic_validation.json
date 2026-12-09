@@ -1,0 +1,11667 @@
+{
+ "generated_s": 2.4,
+ "summary": {
+  "doors": {
+   "passed": 10,
+   "total": 10
+  },
+  "edges": {
+   "passed": 56,
+   "total": 56
+  },
+  "connectivity": {
+   "passed": 10,
+   "total": 10
+  },
+  "boundaries": {
+   "passed": 10,
+   "total": 10
+  },
+  "targets": {
+   "passed": 21,
+   "total": 21
+  },
+  "phantom_doors": 0,
+  "layout_overlaps": 0,
+  "trips": {
+   "passed": 16,
+   "total": 16
+  },
+  "greeting_clear_of_opening": {
+   "count": 4,
+   "of": 5
+  }
+ },
+ "tolerances": {
+  "position_m": 0.16,
+  "heading_deg": 10.3,
+  "door_center_m": 0.05,
+  "boundary_m": 0.02,
+  "wall_alignment_m": 0.07
+ },
+ "radius_m": 0.38,
+ "gt_doors": {
+  "Phong_Hop_1": [
+   {
+    "center": [
+     16.52,
+     27.04
+    ],
+    "outward": [
+     0.0,
+     -1.0
+    ],
+    "width_m": 1.1099999999999997,
+    "ends": [
+     [
+      15.97,
+      27.04
+     ],
+     [
+      17.07,
+      27.04
+     ]
+    ]
+   }
+  ],
+  "Phong_Hop_2": [
+   {
+    "center": [
+     11.36,
+     27.04
+    ],
+    "outward": [
+     0.0,
+     -1.0
+    ],
+    "width_m": 1.1099999999999997,
+    "ends": [
+     [
+      10.81,
+      27.04
+     ],
+     [
+      11.91,
+      27.04
+     ]
+    ]
+   }
+  ],
+  "Phong_Hop_3": [
+   {
+    "center": [
+     6.2,
+     27.04
+    ],
+    "outward": [
+     0.0,
+     -1.0
+    ],
+    "width_m": 1.1099999999999997,
+    "ends": [
+     [
+      5.65,
+      27.04
+     ],
+     [
+      6.75,
+      27.04
+     ]
+    ]
+   }
+  ],
+  "Phong_Hop_4": [
+   {
+    "center": [
+     1.04,
+     27.04
+    ],
+    "outward": [
+     0.0,
+     -1.0
+    ],
+    "width_m": 1.11,
+    "ends": [
+     [
+      0.49000000000000005,
+      27.04
+     ],
+     [
+      1.59,
+      27.04
+     ]
+    ]
+   }
+  ],
+  "Phong_Hop_5": [
+   {
+    "center": [
+     0.0,
+     26.0
+    ],
+    "outward": [
+     1.0,
+     0.0
+    ],
+    "width_m": 1.1100000000000014,
+    "ends": [
+     [
+      0.0,
+      25.45
+     ],
+     [
+      0.0,
+      26.55
+     ]
+    ]
+   }
+  ],
+  "Phong_Debug": [
+   {
+    "center": [
+     9.8,
+     3.5200000000000005
+    ],
+    "outward": [
+     1.0,
+     0.0
+    ],
+    "width_m": 1.1900000000000002,
+    "ends": [
+     [
+      9.8,
+      2.93
+     ],
+     [
+      9.8,
+      4.11
+     ]
+    ]
+   }
+  ],
+  "Khu_Lam_Viec": [
+   {
+    "center": [
+     9.8,
+     10.765
+    ],
+    "outward": [
+     1.0,
+     0.0
+    ],
+    "width_m": 1.2000000000000013,
+    "ends": [
+     [
+      9.8,
+      10.17
+     ],
+     [
+      9.8,
+      11.360000000000001
+     ]
+    ]
+   },
+   {
+    "center": [
+     9.8,
+     16.53
+    ],
+    "outward": [
+     1.0,
+     0.0
+    ],
+    "width_m": 1.1899999999999997,
+    "ends": [
+     [
+      9.8,
+      15.940000000000001
+     ],
+     [
+      9.8,
+      17.12
+     ]
+    ]
+   }
+  ],
+  "Khu_Vuc_Cafe": [
+   {
+    "center": [
+     15.4,
+     18.1
+    ],
+    "outward": [
+     -1.0,
+     0.0
+    ],
+    "width_m": 6.210000000000003,
+    "ends": [
+     [
+      15.4,
+      15.0
+     ],
+     [
+      15.4,
+      21.200000000000003
+     ]
+    ]
+   }
+  ],
+  "Phong_Phu": [
+   {
+    "center": [
+     9.8,
+     21.745
+    ],
+    "outward": [
+     1.0,
+     0.0
+    ],
+    "width_m": 1.0800000000000003,
+    "ends": [
+     [
+      9.8,
+      21.21
+     ],
+     [
+      9.8,
+      22.28
+     ]
+    ]
+   }
+  ]
+ },
+ "doors": [
+  {
+   "zone_id": "Phong_Hop_1",
+   "gt_center": [
+    16.52,
+    27.04
+   ],
+   "gt_width_m": 1.11,
+   "outward": [
+    0.0,
+    -1.0
+   ],
+   "robot_fits": true,
+   "wide": false,
+   "detected": true,
+   "det_center": [
+    16.52,
+    27.04
+   ],
+   "det_width_m": 0.24,
+   "center_err_m": 0.0,
+   "margin_vs_fit_m": -0.11,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_2",
+   "gt_center": [
+    11.36,
+    27.04
+   ],
+   "gt_width_m": 1.11,
+   "outward": [
+    0.0,
+    -1.0
+   ],
+   "robot_fits": true,
+   "wide": false,
+   "detected": true,
+   "det_center": [
+    11.36,
+    27.04
+   ],
+   "det_width_m": 0.24,
+   "center_err_m": 0.0,
+   "margin_vs_fit_m": -0.11,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_3",
+   "gt_center": [
+    6.2,
+    27.04
+   ],
+   "gt_width_m": 1.11,
+   "outward": [
+    0.0,
+    -1.0
+   ],
+   "robot_fits": true,
+   "wide": false,
+   "detected": true,
+   "det_center": [
+    6.2,
+    27.04
+   ],
+   "det_width_m": 0.24,
+   "center_err_m": 0.0,
+   "margin_vs_fit_m": -0.11,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_4",
+   "gt_center": [
+    1.04,
+    27.04
+   ],
+   "gt_width_m": 1.11,
+   "outward": [
+    0.0,
+    -1.0
+   ],
+   "robot_fits": true,
+   "wide": false,
+   "detected": true,
+   "det_center": [
+    1.04,
+    27.04
+   ],
+   "det_width_m": 0.24,
+   "center_err_m": 0.0,
+   "margin_vs_fit_m": -0.11,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_5",
+   "gt_center": [
+    0.0,
+    26.0
+   ],
+   "gt_width_m": 1.11,
+   "outward": [
+    1.0,
+    0.0
+   ],
+   "robot_fits": true,
+   "wide": false,
+   "detected": true,
+   "det_center": [
+    0.0,
+    26.0
+   ],
+   "det_width_m": 0.24,
+   "center_err_m": 0.0,
+   "margin_vs_fit_m": -0.11,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Debug",
+   "gt_center": [
+    9.8,
+    3.52
+   ],
+   "gt_width_m": 1.19,
+   "outward": [
+    1.0,
+    0.0
+   ],
+   "robot_fits": true,
+   "wide": false,
+   "detected": true,
+   "det_center": [
+    9.8,
+    3.52
+   ],
+   "det_width_m": 0.32,
+   "center_err_m": 0.0,
+   "margin_vs_fit_m": -0.11,
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Lam_Viec",
+   "gt_center": [
+    9.8,
+    10.765
+   ],
+   "gt_width_m": 1.2,
+   "outward": [
+    1.0,
+    0.0
+   ],
+   "robot_fits": true,
+   "wide": false,
+   "detected": true,
+   "det_center": [
+    9.8,
+    10.76
+   ],
+   "det_width_m": 0.32,
+   "center_err_m": 0.005,
+   "margin_vs_fit_m": -0.12,
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Lam_Viec",
+   "gt_center": [
+    9.8,
+    16.53
+   ],
+   "gt_width_m": 1.19,
+   "outward": [
+    1.0,
+    0.0
+   ],
+   "robot_fits": true,
+   "wide": false,
+   "detected": true,
+   "det_center": [
+    9.8,
+    16.52
+   ],
+   "det_width_m": 0.32,
+   "center_err_m": 0.01,
+   "margin_vs_fit_m": -0.11,
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Vuc_Cafe",
+   "gt_center": [
+    15.4,
+    18.1
+   ],
+   "gt_width_m": 6.21,
+   "outward": [
+    -1.0,
+    0.0
+   ],
+   "robot_fits": true,
+   "wide": true,
+   "detected": true,
+   "pieces": [
+    {
+     "center": [
+      15.4,
+      15.76
+     ],
+     "width_m": 0.64
+    },
+    {
+     "center": [
+      15.4,
+      19.04
+     ],
+     "width_m": 3.44
+    }
+   ],
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Phu",
+   "gt_center": [
+    9.8,
+    21.745
+   ],
+   "gt_width_m": 1.08,
+   "outward": [
+    1.0,
+    0.0
+   ],
+   "robot_fits": true,
+   "wide": false,
+   "detected": true,
+   "det_center": [
+    9.8,
+    21.74
+   ],
+   "det_width_m": 0.2,
+   "center_err_m": 0.005,
+   "margin_vs_fit_m": -0.12,
+   "ok": true
+  }
+ ],
+ "phantom_doors": [],
+ "edges": [
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 0,
+   "side": "south",
+   "length_m": 8.24,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 0,
+   "side": "north",
+   "length_m": 8.24,
+   "wall_fraction": 0.0,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "open",
+   "offset_m": null,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 0,
+   "side": "west",
+   "length_m": 7.24,
+   "wall_fraction": 0.829,
+   "opens_to": [
+    "Phong_Debug"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 0,
+   "side": "east",
+   "length_m": 7.24,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 1,
+   "side": "south",
+   "length_m": 9.24,
+   "wall_fraction": 0.108,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "open",
+   "offset_m": null,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 1,
+   "side": "north",
+   "length_m": 9.24,
+   "wall_fraction": 0.284,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [
+    {
+     "from": [
+      15.8,
+      9.72
+     ],
+     "to": [
+      16.8,
+      9.72
+     ],
+     "length_m": 1.04
+    }
+   ],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 1,
+   "side": "west",
+   "length_m": 2.48,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 1,
+   "side": "east",
+   "length_m": 2.48,
+   "wall_fraction": 0.992,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 2,
+   "side": "south",
+   "length_m": 5.6,
+   "wall_fraction": 0.0,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "open",
+   "offset_m": null,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 2,
+   "side": "north",
+   "length_m": 5.6,
+   "wall_fraction": 0.0,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "open",
+   "offset_m": null,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 2,
+   "side": "west",
+   "length_m": 15.04,
+   "wall_fraction": 0.765,
+   "opens_to": [
+    "Khu_Lam_Viec",
+    "Phong_Phu"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 2,
+   "side": "east",
+   "length_m": 15.04,
+   "wall_fraction": 0.508,
+   "opens_to": [
+    "Khu_Vuc_Cafe"
+   ],
+   "doors_to_unmapped": [
+    {
+     "from": [
+      15.4,
+      23.32
+     ],
+     "to": [
+      15.4,
+      24.38
+     ],
+     "length_m": 1.1
+    }
+   ],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 3,
+   "side": "south",
+   "length_m": 15.4,
+   "wall_fraction": 0.64,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 3,
+   "side": "north",
+   "length_m": 15.4,
+   "wall_fraction": 0.782,
+   "opens_to": [
+    "Phong_Hop_2",
+    "Phong_Hop_3",
+    "Phong_Hop_4"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 3,
+   "side": "west",
+   "length_m": 2.28,
+   "wall_fraction": 0.469,
+   "opens_to": [
+    "Phong_Hop_5"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 3,
+   "side": "east",
+   "length_m": 2.28,
+   "wall_fraction": 0.274,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.035,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 4,
+   "side": "south",
+   "length_m": 5.2,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 4,
+   "side": "north",
+   "length_m": 5.2,
+   "wall_fraction": 0.777,
+   "opens_to": [
+    "Phong_Hop_1"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 4,
+   "side": "west",
+   "length_m": 1.68,
+   "wall_fraction": 0.0,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "open",
+   "offset_m": null,
+   "ok": true
+  },
+  {
+   "zone_id": "Hanh_Lang",
+   "rect": 4,
+   "side": "east",
+   "length_m": 1.68,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_1",
+   "rect": 0,
+   "side": "south",
+   "length_m": 5.12,
+   "wall_fraction": 0.773,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_1",
+   "rect": 0,
+   "side": "north",
+   "length_m": 5.12,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_1",
+   "rect": 0,
+   "side": "west",
+   "length_m": 3.4,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_1",
+   "rect": 0,
+   "side": "east",
+   "length_m": 3.4,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_2",
+   "rect": 0,
+   "side": "south",
+   "length_m": 5.16,
+   "wall_fraction": 0.775,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_2",
+   "rect": 0,
+   "side": "north",
+   "length_m": 5.16,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_2",
+   "rect": 0,
+   "side": "west",
+   "length_m": 3.4,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_2",
+   "rect": 0,
+   "side": "east",
+   "length_m": 3.4,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_3",
+   "rect": 0,
+   "side": "south",
+   "length_m": 5.16,
+   "wall_fraction": 0.775,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_3",
+   "rect": 0,
+   "side": "north",
+   "length_m": 5.16,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_3",
+   "rect": 0,
+   "side": "west",
+   "length_m": 3.4,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_3",
+   "rect": 0,
+   "side": "east",
+   "length_m": 3.4,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_4",
+   "rect": 0,
+   "side": "south",
+   "length_m": 5.16,
+   "wall_fraction": 0.775,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_4",
+   "rect": 0,
+   "side": "north",
+   "length_m": 5.16,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_4",
+   "rect": 0,
+   "side": "west",
+   "length_m": 3.4,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_4",
+   "rect": 0,
+   "side": "east",
+   "length_m": 3.4,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_5",
+   "rect": 0,
+   "side": "south",
+   "length_m": 11.32,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_5",
+   "rect": 0,
+   "side": "north",
+   "length_m": 11.32,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_5",
+   "rect": 0,
+   "side": "west",
+   "length_m": 11.8,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_5",
+   "rect": 0,
+   "side": "east",
+   "length_m": 11.8,
+   "wall_fraction": 0.903,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Debug",
+   "rect": 0,
+   "side": "south",
+   "length_m": 10.88,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Debug",
+   "rect": 0,
+   "side": "north",
+   "length_m": 10.88,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Debug",
+   "rect": 0,
+   "side": "west",
+   "length_m": 6.28,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Debug",
+   "rect": 0,
+   "side": "east",
+   "length_m": 6.28,
+   "wall_fraction": 0.806,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Lam_Viec",
+   "rect": 0,
+   "side": "south",
+   "length_m": 21.12,
+   "wall_fraction": 0.947,
+   "opens_to": [],
+   "doors_to_unmapped": [
+    {
+     "from": [
+      -3.67,
+      6.28
+     ],
+     "to": [
+      -2.57,
+      6.28
+     ],
+     "length_m": 1.12
+    }
+   ],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Lam_Viec",
+   "rect": 0,
+   "side": "north",
+   "length_m": 21.12,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Lam_Viec",
+   "rect": 0,
+   "side": "west",
+   "length_m": 12.36,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Lam_Viec",
+   "rect": 0,
+   "side": "east",
+   "length_m": 12.36,
+   "wall_fraction": 0.801,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Vuc_Cafe",
+   "rect": 0,
+   "side": "south",
+   "length_m": 5.2,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Vuc_Cafe",
+   "rect": 0,
+   "side": "north",
+   "length_m": 5.2,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Vuc_Cafe",
+   "rect": 0,
+   "side": "west",
+   "length_m": 6.36,
+   "wall_fraction": 0.0,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "open",
+   "offset_m": null,
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Vuc_Cafe",
+   "rect": 0,
+   "side": "east",
+   "length_m": 6.36,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Phu",
+   "rect": 0,
+   "side": "south",
+   "length_m": 9.8,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Phu",
+   "rect": 0,
+   "side": "north",
+   "length_m": 9.8,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Phu",
+   "rect": 0,
+   "side": "west",
+   "length_m": 6.12,
+   "wall_fraction": 1.0,
+   "opens_to": [],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Phu",
+   "rect": 0,
+   "side": "east",
+   "length_m": 6.12,
+   "wall_fraction": 0.817,
+   "opens_to": [
+    "Hanh_Lang"
+   ],
+   "doors_to_unmapped": [],
+   "leaks": [],
+   "kind": "wall",
+   "offset_m": 0.0,
+   "ok": true
+  }
+ ],
+ "connectivity": [
+  {
+   "zone_id": "Hanh_Lang",
+   "pieces": [
+    {
+     "area_m2": 204.6,
+     "centroid": [
+      12.58,
+      14.19
+     ],
+     "bbox": [
+      0.0,
+      0.08,
+      20.52,
+      27.04
+     ]
+    }
+   ],
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_1",
+   "pieces": [
+    {
+     "area_m2": 16.16,
+     "centroid": [
+      18.03,
+      28.73
+     ],
+     "bbox": [
+      15.56,
+      27.04,
+      20.52,
+      30.36
+     ]
+    }
+   ],
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_2",
+   "pieces": [
+    {
+     "area_m2": 16.29,
+     "centroid": [
+      12.89,
+      28.73
+     ],
+     "bbox": [
+      10.4,
+      27.04,
+      15.4,
+      30.36
+     ]
+    }
+   ],
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_3",
+   "pieces": [
+    {
+     "area_m2": 16.29,
+     "centroid": [
+      7.73,
+      28.73
+     ],
+     "bbox": [
+      5.24,
+      27.04,
+      10.24,
+      30.36
+     ]
+    }
+   ],
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_4",
+   "pieces": [
+    {
+     "area_m2": 16.29,
+     "centroid": [
+      2.57,
+      28.73
+     ],
+     "bbox": [
+      0.08,
+      27.04,
+      5.08,
+      30.36
+     ]
+    }
+   ],
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_5",
+   "pieces": [
+    {
+     "area_m2": 129.99,
+     "centroid": [
+      -5.66,
+      24.54
+     ],
+     "bbox": [
+      -11.24,
+      18.72,
+      -0.0,
+      30.36
+     ]
+    }
+   ],
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Debug",
+   "pieces": [
+    {
+     "area_m2": 65.7,
+     "centroid": [
+      4.37,
+      3.14
+     ],
+     "bbox": [
+      -1.0,
+      0.08,
+      9.8,
+      6.2
+     ]
+    }
+   ],
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Lam_Viec",
+   "pieces": [
+    {
+     "area_m2": 256.39,
+     "centroid": [
+      -0.74,
+      12.46
+     ],
+     "bbox": [
+      -11.24,
+      6.28,
+      9.8,
+      18.56
+     ]
+    }
+   ],
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Vuc_Cafe",
+   "pieces": [
+    {
+     "area_m2": 31.74,
+     "centroid": [
+      17.96,
+      18.1
+     ],
+     "bbox": [
+      15.4,
+      15.0,
+      20.52,
+      21.2
+     ]
+    }
+   ],
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Phu",
+   "pieces": [
+    {
+     "area_m2": 57.74,
+     "centroid": [
+      4.92,
+      21.7
+     ],
+     "bbox": [
+      0.08,
+      18.72,
+      9.8,
+      24.68
+     ]
+    }
+   ],
+   "ok": true
+  }
+ ],
+ "layout": {
+  "overlaps": [],
+  "walkable_m2": 561.5,
+  "labelled_walkable_m2": 472.1,
+  "coverage": 0.8407,
+  "unlabelled_areas": [
+   {
+    "centroid": [
+     -6.18,
+     3.16
+    ],
+    "area_m2": 48.98
+   },
+   {
+    "centroid": [
+     18.02,
+     12.34
+    ],
+    "area_m2": 17.53
+   },
+   {
+    "centroid": [
+     18.08,
+     23.34
+    ],
+    "area_m2": 12.32
+   },
+   {
+    "centroid": [
+     19.33,
+     3.63
+    ],
+    "area_m2": 9.73
+   },
+   {
+    "centroid": [
+     19.81,
+     8.48
+    ],
+    "area_m2": 0.87
+   }
+  ]
+ },
+ "boundaries": [
+  {
+   "zone_id": "Phong_Hop_1",
+   "door": [
+    16.52,
+    27.04
+   ],
+   "flip_offset_m": 0.005,
+   "inside_label": "Phòng họp 1",
+   "outside_label": "Hành lang (trước cửa Phòng họp 1)",
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_2",
+   "door": [
+    11.36,
+    27.04
+   ],
+   "flip_offset_m": 0.005,
+   "inside_label": "Phòng họp 2",
+   "outside_label": "Hành lang (trước cửa Phòng họp 2)",
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_3",
+   "door": [
+    6.2,
+    27.04
+   ],
+   "flip_offset_m": 0.005,
+   "inside_label": "Phòng họp 3",
+   "outside_label": "Hành lang (trước cửa Phòng họp 3)",
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_4",
+   "door": [
+    1.04,
+    27.04
+   ],
+   "flip_offset_m": 0.005,
+   "inside_label": "Phòng họp 4",
+   "outside_label": "Hành lang (trước cửa Phòng họp 4)",
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Hop_5",
+   "door": [
+    0.0,
+    26.0
+   ],
+   "flip_offset_m": 0.005,
+   "inside_label": "Phòng họp 5",
+   "outside_label": "Hành lang (trước cửa Phòng họp 5)",
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Debug",
+   "door": [
+    9.8,
+    3.52
+   ],
+   "flip_offset_m": 0.005,
+   "inside_label": "Phòng Debug",
+   "outside_label": "Hành lang (trước cửa Phòng Debug)",
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Lam_Viec",
+   "door": [
+    9.8,
+    10.76
+   ],
+   "flip_offset_m": 0.005,
+   "inside_label": "Khu Làm việc",
+   "outside_label": "Hành lang (trước cửa Khu Làm việc)",
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Lam_Viec",
+   "door": [
+    9.8,
+    16.53
+   ],
+   "flip_offset_m": 0.005,
+   "inside_label": "Khu Làm việc",
+   "outside_label": "Hành lang (trước cửa Khu Làm việc)",
+   "ok": true
+  },
+  {
+   "zone_id": "Khu_Vuc_Cafe",
+   "door": [
+    15.4,
+    18.1
+   ],
+   "flip_offset_m": 0.005,
+   "inside_label": "Khu vực Cafe",
+   "outside_label": "Hành lang (trước cửa Khu vực Cafe)",
+   "ok": true
+  },
+  {
+   "zone_id": "Phong_Phu",
+   "door": [
+    9.8,
+    21.74
+   ],
+   "flip_offset_m": 0.005,
+   "inside_label": "Phòng trống",
+   "outside_label": "Hành lang (trước cửa Phòng trống)",
+   "ok": true
+  }
+ ],
+ "targets": [
+  {
+   "location_id": "Phong_Hop_1",
+   "requested": "default",
+   "placement": "outside_door",
+   "position": [
+    16.52,
+    26.19
+   ],
+   "clearance_m": 0.703,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Hành lang (trước cửa Phòng họp 1)",
+   "greet": true,
+   "standoff_m": 0.85,
+   "lateral_err_m": 0.0,
+   "heading_err_deg": 0.0,
+   "blocks_other_door": [],
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Phong_Hop_1",
+   "requested": "inside",
+   "placement": "inside",
+   "position": [
+    16.38,
+    28.74
+   ],
+   "clearance_m": 0.583,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Phòng họp 1",
+   "greet": false,
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Phong_Hop_2",
+   "requested": "default",
+   "placement": "outside_door",
+   "position": [
+    11.36,
+    26.19
+   ],
+   "clearance_m": 0.887,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Hành lang (trước cửa Phòng họp 2)",
+   "greet": true,
+   "standoff_m": 0.85,
+   "lateral_err_m": 0.0,
+   "heading_err_deg": 0.0,
+   "blocks_other_door": [],
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Phong_Hop_2",
+   "requested": "inside",
+   "placement": "inside",
+   "position": [
+    11.22,
+    28.74
+   ],
+   "clearance_m": 0.583,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Phòng họp 2",
+   "greet": false,
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Phong_Hop_3",
+   "requested": "default",
+   "placement": "outside_door",
+   "position": [
+    6.2,
+    26.19
+   ],
+   "clearance_m": 0.887,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Hành lang (trước cửa Phòng họp 3)",
+   "greet": true,
+   "standoff_m": 0.85,
+   "lateral_err_m": 0.0,
+   "heading_err_deg": 0.0,
+   "blocks_other_door": [],
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Phong_Hop_3",
+   "requested": "inside",
+   "placement": "inside",
+   "position": [
+    6.06,
+    28.74
+   ],
+   "clearance_m": 0.583,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Phòng họp 3",
+   "greet": false,
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Phong_Hop_4",
+   "requested": "default",
+   "placement": "outside_door",
+   "position": [
+    1.04,
+    26.19
+   ],
+   "clearance_m": 0.887,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Hành lang (trước cửa Phòng họp 4)",
+   "greet": true,
+   "standoff_m": 0.85,
+   "lateral_err_m": 0.0,
+   "heading_err_deg": 0.0,
+   "blocks_other_door": [],
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Phong_Hop_4",
+   "requested": "inside",
+   "placement": "inside",
+   "position": [
+    0.9,
+    28.74
+   ],
+   "clearance_m": 0.583,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Phòng họp 4",
+   "greet": false,
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Phong_Hop_5",
+   "requested": "default",
+   "placement": "outside_door",
+   "position": [
+    0.85,
+    26.0
+   ],
+   "clearance_m": 0.887,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Hành lang (trước cửa Phòng họp 5)",
+   "greet": true,
+   "standoff_m": 0.85,
+   "lateral_err_m": 0.0,
+   "heading_err_deg": 0.0,
+   "blocks_other_door": [],
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Phong_Hop_5",
+   "requested": "inside",
+   "placement": "inside",
+   "position": [
+    -1.42,
+    25.74
+   ],
+   "clearance_m": 1.176,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Phòng họp 5",
+   "greet": false,
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Sanh_Chinh",
+   "requested": "default",
+   "placement": "outside_door",
+   "position": [
+    17.4,
+    8.83
+   ],
+   "clearance_m": 0.743,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Hành lang",
+   "greet": false,
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Thang_May",
+   "requested": "default",
+   "placement": "outside_door",
+   "position": [
+    16.9,
+    7.2
+   ],
+   "clearance_m": 1.023,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Hành lang",
+   "greet": false,
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Phong_Debug",
+   "requested": "default",
+   "placement": "outside_door",
+   "position": [
+    10.65,
+    3.52
+   ],
+   "clearance_m": 0.912,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Hành lang (trước cửa Phòng Debug)",
+   "greet": false,
+   "standoff_m": 0.85,
+   "lateral_err_m": 0.0,
+   "heading_err_deg": 0.0,
+   "blocks_other_door": [],
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Phong_Debug",
+   "requested": "inside",
+   "placement": "inside",
+   "position": [
+    8.42,
+    4.3
+   ],
+   "clearance_m": 1.241,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Phòng Debug",
+   "greet": false,
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Khu_Vuc_Cafe",
+   "requested": "default",
+   "placement": "inside",
+   "position": [
+    19.3,
+    16.22
+   ],
+   "clearance_m": 1.103,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Khu vực Cafe",
+   "greet": false,
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Khu_Vuc_Cafe",
+   "requested": "outside_door",
+   "placement": "outside_door",
+   "position": [
+    14.55,
+    15.76
+   ],
+   "clearance_m": 1.076,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Hành lang (trước cửa Khu vực Cafe)",
+   "greet": false,
+   "standoff_m": 0.85,
+   "lateral_err_m": 0.0,
+   "heading_err_deg": 0.0,
+   "blocks_other_door": [],
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Khu_Lam_Viec",
+   "requested": "default",
+   "placement": "outside_door",
+   "position": [
+    10.65,
+    10.76
+   ],
+   "clearance_m": 0.943,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Hành lang (trước cửa Khu Làm việc)",
+   "greet": false,
+   "standoff_m": 0.85,
+   "lateral_err_m": 0.005,
+   "heading_err_deg": 0.0,
+   "blocks_other_door": [],
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Khu_Lam_Viec",
+   "requested": "inside",
+   "placement": "inside",
+   "position": [
+    8.38,
+    10.18
+   ],
+   "clearance_m": 1.186,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Khu Làm việc",
+   "greet": false,
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Phong_Phu",
+   "requested": "default",
+   "placement": "outside_door",
+   "position": [
+    10.65,
+    21.74
+   ],
+   "clearance_m": 0.898,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Hành lang (trước cửa Phòng trống)",
+   "greet": false,
+   "standoff_m": 0.85,
+   "lateral_err_m": 0.005,
+   "heading_err_deg": 0.0,
+   "blocks_other_door": [],
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Phong_Phu",
+   "requested": "inside",
+   "placement": "inside",
+   "position": [
+    7.9,
+    21.74
+   ],
+   "clearance_m": 1.894,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Phòng trống",
+   "greet": false,
+   "zone_ok": true,
+   "ok": true
+  },
+  {
+   "location_id": "Hanh_Lang",
+   "requested": "corridor",
+   "placement": "corridor",
+   "position": [
+    16.9,
+    6.64
+   ],
+   "clearance_m": 1.023,
+   "collision_free": true,
+   "reachable": true,
+   "located_as": "Hành lang",
+   "greet": false,
+   "zone_ok": true,
+   "ok": true
+  }
+ ],
+ "trips": [
+  {
+   "location_id": "Phong_Hop_1",
+   "requested": "default",
+   "placement": "outside_door",
+   "start": [
+    16.899,
+    7.187
+   ],
+   "target": [
+    16.52,
+    26.19
+   ],
+   "target_heading_deg": 90.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 116.7,
+   "path_len_m": 24.62,
+   "min_wall_clearance_m": 0.383,
+   "traj": [
+    [
+     16.899,
+     7.187
+    ],
+    [
+     16.897,
+     7.322
+    ],
+    [
+     16.899,
+     7.474
+    ],
+    [
+     16.905,
+     7.622
+    ],
+    [
+     16.91,
+     7.776
+    ],
+    [
+     16.915,
+     7.927
+    ],
+    [
+     16.917,
+     8.08
+    ],
+    [
+     16.926,
+     8.232
+    ],
+    [
+     16.915,
+     8.382
+    ],
+    [
+     16.872,
+     8.524
+    ],
+    [
+     16.819,
+     8.67
+    ],
+    [
+     16.741,
+     8.8
+    ],
+    [
+     16.646,
+     8.918
+    ],
+    [
+     16.512,
+     8.99
+    ],
+    [
+     16.374,
+     9.05
+    ],
+    [
+     16.228,
+     9.087
+    ],
+    [
+     16.08,
+     9.126
+    ],
+    [
+     15.929,
+     9.154
+    ],
+    [
+     15.789,
+     9.193
+    ],
+    [
+     15.639,
+     9.191
+    ],
+    [
+     15.489,
+     9.167
+    ],
+    [
+     15.338,
+     9.156
+    ],
+    [
+     15.185,
+     9.165
+    ],
+    [
+     15.031,
+     9.192
+    ],
+    [
+     14.887,
+     9.213
+    ],
+    [
+     14.735,
+     9.231
+    ],
+    [
+     14.695,
+     9.373
+    ],
+    [
+     14.686,
+     9.521
+    ],
+    [
+     14.715,
+     9.67
+    ],
+    [
+     14.755,
+     9.817
+    ],
+    [
+     14.791,
+     9.967
+    ],
+    [
+     14.809,
+     10.122
+    ],
+    [
+     14.821,
+     10.275
+    ],
+    [
+     14.826,
+     10.429
+    ],
+    [
+     14.828,
+     10.582
+    ],
+    [
+     14.828,
+     10.734
+    ],
+    [
+     14.826,
+     10.891
+    ],
+    [
+     14.825,
+     11.041
+    ],
+    [
+     14.824,
+     11.191
+    ],
+    [
+     14.824,
+     11.341
+    ],
+    [
+     14.823,
+     11.496
+    ],
+    [
+     14.824,
+     11.655
+    ],
+    [
+     14.826,
+     11.809
+    ],
+    [
+     14.828,
+     11.964
+    ],
+    [
+     14.83,
+     12.115
+    ],
+    [
+     14.833,
+     12.266
+    ],
+    [
+     14.837,
+     12.423
+    ],
+    [
+     14.839,
+     12.579
+    ],
+    [
+     14.839,
+     12.733
+    ],
+    [
+     14.84,
+     12.887
+    ],
+    [
+     14.839,
+     13.037
+    ],
+    [
+     14.838,
+     13.193
+    ],
+    [
+     14.836,
+     13.349
+    ],
+    [
+     14.83,
+     13.505
+    ],
+    [
+     14.827,
+     13.655
+    ],
+    [
+     14.825,
+     13.806
+    ],
+    [
+     14.824,
+     13.956
+    ],
+    [
+     14.824,
+     14.106
+    ],
+    [
+     14.823,
+     14.261
+    ],
+    [
+     14.824,
+     14.42
+    ],
+    [
+     14.826,
+     14.574
+    ],
+    [
+     14.828,
+     14.73
+    ],
+    [
+     14.831,
+     14.88
+    ],
+    [
+     14.833,
+     15.031
+    ],
+    [
+     14.836,
+     15.188
+    ],
+    [
+     14.838,
+     15.344
+    ],
+    [
+     14.839,
+     15.499
+    ],
+    [
+     14.84,
+     15.653
+    ],
+    [
+     14.839,
+     15.803
+    ],
+    [
+     14.838,
+     15.958
+    ],
+    [
+     14.836,
+     16.114
+    ],
+    [
+     14.83,
+     16.27
+    ],
+    [
+     14.827,
+     16.421
+    ],
+    [
+     14.825,
+     16.572
+    ],
+    [
+     14.824,
+     16.722
+    ],
+    [
+     14.823,
+     16.872
+    ],
+    [
+     14.823,
+     17.027
+    ],
+    [
+     14.825,
+     17.185
+    ],
+    [
+     14.826,
+     17.34
+    ],
+    [
+     14.826,
+     17.49
+    ],
+    [
+     14.828,
+     17.641
+    ],
+    [
+     14.831,
+     17.792
+    ],
+    [
+     14.833,
+     17.942
+    ],
+    [
+     14.836,
+     18.1
+    ],
+    [
+     14.839,
+     18.256
+    ],
+    [
+     14.839,
+     18.41
+    ],
+    [
+     14.839,
+     18.564
+    ],
+    [
+     14.839,
+     18.715
+    ],
+    [
+     14.838,
+     18.87
+    ],
+    [
+     14.836,
+     19.025
+    ],
+    [
+     14.83,
+     19.182
+    ],
+    [
+     14.827,
+     19.332
+    ],
+    [
+     14.825,
+     19.487
+    ],
+    [
+     14.823,
+     19.637
+    ],
+    [
+     14.823,
+     19.792
+    ],
+    [
+     14.825,
+     19.951
+    ],
+    [
+     14.826,
+     20.105
+    ],
+    [
+     14.826,
+     20.256
+    ],
+    [
+     14.828,
+     20.406
+    ],
+    [
+     14.831,
+     20.557
+    ],
+    [
+     14.832,
+     20.708
+    ],
+    [
+     14.836,
+     20.865
+    ],
+    [
+     14.839,
+     21.021
+    ],
+    [
+     14.839,
+     21.176
+    ],
+    [
+     14.839,
+     21.33
+    ],
+    [
+     14.839,
+     21.48
+    ],
+    [
+     14.839,
+     21.635
+    ],
+    [
+     14.835,
+     21.79
+    ],
+    [
+     14.829,
+     21.947
+    ],
+    [
+     14.827,
+     22.098
+    ],
+    [
+     14.825,
+     22.253
+    ],
+    [
+     14.823,
+     22.403
+    ],
+    [
+     14.823,
+     22.558
+    ],
+    [
+     14.825,
+     22.717
+    ],
+    [
+     14.826,
+     22.871
+    ],
+    [
+     14.826,
+     23.021
+    ],
+    [
+     14.828,
+     23.172
+    ],
+    [
+     14.831,
+     23.323
+    ],
+    [
+     14.833,
+     23.474
+    ],
+    [
+     14.837,
+     23.631
+    ],
+    [
+     14.839,
+     23.786
+    ],
+    [
+     14.839,
+     23.941
+    ],
+    [
+     14.839,
+     24.091
+    ],
+    [
+     14.84,
+     24.241
+    ],
+    [
+     14.84,
+     24.391
+    ],
+    [
+     14.838,
+     24.546
+    ],
+    [
+     14.835,
+     24.702
+    ],
+    [
+     14.83,
+     24.859
+    ],
+    [
+     14.835,
+     25.009
+    ],
+    [
+     14.829,
+     25.155
+    ],
+    [
+     14.826,
+     25.297
+    ],
+    [
+     14.881,
+     25.426
+    ],
+    [
+     14.897,
+     25.585
+    ],
+    [
+     14.896,
+     25.737
+    ],
+    [
+     14.932,
+     25.865
+    ],
+    [
+     14.934,
+     25.927
+    ],
+    [
+     15.046,
+     25.995
+    ],
+    [
+     15.196,
+     25.99
+    ],
+    [
+     15.351,
+     25.98
+    ],
+    [
+     15.507,
+     25.97
+    ],
+    [
+     15.658,
+     25.965
+    ],
+    [
+     15.809,
+     25.958
+    ],
+    [
+     15.96,
+     25.952
+    ],
+    [
+     16.106,
+     25.94
+    ],
+    [
+     16.256,
+     25.946
+    ],
+    [
+     16.409,
+     25.942
+    ],
+    [
+     16.485,
+     26.067
+    ],
+    [
+     16.598,
+     26.154
+    ],
+    [
+     16.763,
+     26.159
+    ],
+    [
+     16.923,
+     26.153
+    ],
+    [
+     17.087,
+     26.141
+    ],
+    [
+     17.248,
+     26.127
+    ],
+    [
+     17.404,
+     26.102
+    ],
+    [
+     17.523,
+     26.134
+    ],
+    [
+     17.383,
+     26.16
+    ],
+    [
+     17.247,
+     26.239
+    ],
+    [
+     17.122,
+     26.346
+    ],
+    [
+     17.0,
+     26.454
+    ],
+    [
+     16.952,
+     26.485
+    ]
+   ],
+   "arrival": [
+    16.528,
+    26.161,
+    87.0
+   ],
+   "pos_err_m": 0.031,
+   "heading_err_deg": 3.0,
+   "located_as": "Hành lang (trước cửa Phòng họp 1)",
+   "located": {
+    "zone_id": "Hanh_Lang",
+    "display_name": "Hành lang (trước cửa Phòng họp 1)",
+    "near_room": "Phong_Hop_1",
+    "relation": "outside_door"
+   },
+   "zone_ok": true,
+   "greeting": {
+    "pose": [
+     17.452,
+     26.154,
+     176.7
+    ],
+    "side": "right",
+    "located_as": "Hành lang (trước cửa Phòng họp 1)",
+    "outside_room": true,
+    "standoff_m": 0.886,
+    "center_to_door_edge_m": 0.377,
+    "body_gap_to_opening_m": 0.097,
+    "spot_err_m": 0.115,
+    "ok": true,
+    "blocks_other_door": [],
+    "clear_of_opening": true
+   },
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Phong_Hop_2",
+   "requested": "default",
+   "placement": "outside_door",
+   "start": [
+    16.899,
+    7.187
+   ],
+   "target": [
+    11.36,
+    26.19
+   ],
+   "target_heading_deg": 90.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 117.4,
+   "path_len_m": 25.62,
+   "min_wall_clearance_m": 0.383,
+   "traj": [
+    [
+     16.899,
+     7.187
+    ],
+    [
+     16.897,
+     7.322
+    ],
+    [
+     16.899,
+     7.474
+    ],
+    [
+     16.905,
+     7.622
+    ],
+    [
+     16.91,
+     7.776
+    ],
+    [
+     16.915,
+     7.927
+    ],
+    [
+     16.917,
+     8.08
+    ],
+    [
+     16.926,
+     8.232
+    ],
+    [
+     16.915,
+     8.382
+    ],
+    [
+     16.872,
+     8.524
+    ],
+    [
+     16.819,
+     8.67
+    ],
+    [
+     16.741,
+     8.8
+    ],
+    [
+     16.646,
+     8.918
+    ],
+    [
+     16.512,
+     8.99
+    ],
+    [
+     16.374,
+     9.05
+    ],
+    [
+     16.228,
+     9.087
+    ],
+    [
+     16.08,
+     9.126
+    ],
+    [
+     15.929,
+     9.154
+    ],
+    [
+     15.789,
+     9.193
+    ],
+    [
+     15.639,
+     9.191
+    ],
+    [
+     15.489,
+     9.167
+    ],
+    [
+     15.338,
+     9.156
+    ],
+    [
+     15.184,
+     9.164
+    ],
+    [
+     15.032,
+     9.177
+    ],
+    [
+     14.882,
+     9.192
+    ],
+    [
+     14.736,
+     9.222
+    ],
+    [
+     14.661,
+     9.328
+    ],
+    [
+     14.654,
+     9.478
+    ],
+    [
+     14.671,
+     9.619
+    ],
+    [
+     14.739,
+     9.751
+    ],
+    [
+     14.768,
+     9.901
+    ],
+    [
+     14.789,
+     10.052
+    ],
+    [
+     14.8,
+     10.205
+    ],
+    [
+     14.806,
+     10.356
+    ],
+    [
+     14.813,
+     10.511
+    ],
+    [
+     14.818,
+     10.664
+    ],
+    [
+     14.822,
+     10.818
+    ],
+    [
+     14.825,
+     10.972
+    ],
+    [
+     14.826,
+     11.122
+    ],
+    [
+     14.828,
+     11.273
+    ],
+    [
+     14.831,
+     11.423
+    ],
+    [
+     14.835,
+     11.58
+    ],
+    [
+     14.837,
+     11.731
+    ],
+    [
+     14.839,
+     11.887
+    ],
+    [
+     14.839,
+     12.042
+    ],
+    [
+     14.839,
+     12.196
+    ],
+    [
+     14.839,
+     12.346
+    ],
+    [
+     14.839,
+     12.501
+    ],
+    [
+     14.835,
+     12.656
+    ],
+    [
+     14.829,
+     12.813
+    ],
+    [
+     14.827,
+     12.964
+    ],
+    [
+     14.824,
+     13.118
+    ],
+    [
+     14.823,
+     13.269
+    ],
+    [
+     14.823,
+     13.424
+    ],
+    [
+     14.824,
+     13.582
+    ],
+    [
+     14.826,
+     13.736
+    ],
+    [
+     14.829,
+     13.892
+    ],
+    [
+     14.831,
+     14.042
+    ],
+    [
+     14.833,
+     14.194
+    ],
+    [
+     14.836,
+     14.351
+    ],
+    [
+     14.839,
+     14.507
+    ],
+    [
+     14.84,
+     14.661
+    ],
+    [
+     14.839,
+     14.815
+    ],
+    [
+     14.839,
+     14.966
+    ],
+    [
+     14.839,
+     15.121
+    ],
+    [
+     14.836,
+     15.276
+    ],
+    [
+     14.83,
+     15.433
+    ],
+    [
+     14.826,
+     15.588
+    ],
+    [
+     14.825,
+     15.738
+    ],
+    [
+     14.824,
+     15.888
+    ],
+    [
+     14.823,
+     16.043
+    ],
+    [
+     14.825,
+     16.201
+    ],
+    [
+     14.826,
+     16.356
+    ],
+    [
+     14.826,
+     16.506
+    ],
+    [
+     14.828,
+     16.657
+    ],
+    [
+     14.831,
+     16.808
+    ],
+    [
+     14.832,
+     16.959
+    ],
+    [
+     14.836,
+     17.116
+    ],
+    [
+     14.839,
+     17.272
+    ],
+    [
+     14.839,
+     17.426
+    ],
+    [
+     14.839,
+     17.576
+    ],
+    [
+     14.839,
+     17.726
+    ],
+    [
+     14.84,
+     17.876
+    ],
+    [
+     14.838,
+     18.031
+    ],
+    [
+     14.836,
+     18.186
+    ],
+    [
+     14.83,
+     18.343
+    ],
+    [
+     14.828,
+     18.493
+    ],
+    [
+     14.825,
+     18.644
+    ],
+    [
+     14.824,
+     18.794
+    ],
+    [
+     14.823,
+     18.944
+    ],
+    [
+     14.823,
+     19.099
+    ],
+    [
+     14.824,
+     19.257
+    ],
+    [
+     14.826,
+     19.412
+    ],
+    [
+     14.828,
+     19.568
+    ],
+    [
+     14.83,
+     19.718
+    ],
+    [
+     14.833,
+     19.869
+    ],
+    [
+     14.837,
+     20.026
+    ],
+    [
+     14.838,
+     20.182
+    ],
+    [
+     14.839,
+     20.337
+    ],
+    [
+     14.839,
+     20.487
+    ],
+    [
+     14.84,
+     20.636
+    ],
+    [
+     14.839,
+     20.786
+    ],
+    [
+     14.838,
+     20.942
+    ],
+    [
+     14.836,
+     21.097
+    ],
+    [
+     14.83,
+     21.253
+    ],
+    [
+     14.827,
+     21.404
+    ],
+    [
+     14.825,
+     21.555
+    ],
+    [
+     14.825,
+     21.705
+    ],
+    [
+     14.823,
+     21.859
+    ],
+    [
+     14.823,
+     22.014
+    ],
+    [
+     14.824,
+     22.168
+    ],
+    [
+     14.826,
+     22.323
+    ],
+    [
+     14.828,
+     22.478
+    ],
+    [
+     14.831,
+     22.629
+    ],
+    [
+     14.833,
+     22.779
+    ],
+    [
+     14.836,
+     22.936
+    ],
+    [
+     14.838,
+     23.092
+    ],
+    [
+     14.839,
+     23.247
+    ],
+    [
+     14.839,
+     23.401
+    ],
+    [
+     14.839,
+     23.551
+    ],
+    [
+     14.838,
+     23.706
+    ],
+    [
+     14.836,
+     23.862
+    ],
+    [
+     14.83,
+     24.018
+    ],
+    [
+     14.827,
+     24.169
+    ],
+    [
+     14.825,
+     24.319
+    ],
+    [
+     14.824,
+     24.469
+    ],
+    [
+     14.823,
+     24.619
+    ],
+    [
+     14.823,
+     24.774
+    ],
+    [
+     14.824,
+     24.933
+    ],
+    [
+     14.826,
+     25.087
+    ],
+    [
+     14.844,
+     25.231
+    ],
+    [
+     14.851,
+     25.378
+    ],
+    [
+     14.815,
+     25.511
+    ],
+    [
+     14.75,
+     25.626
+    ],
+    [
+     14.692,
+     25.764
+    ],
+    [
+     14.608,
+     25.89
+    ],
+    [
+     14.496,
+     25.986
+    ],
+    [
+     14.371,
+     26.056
+    ],
+    [
+     14.225,
+     26.106
+    ],
+    [
+     14.073,
+     26.139
+    ],
+    [
+     13.921,
+     26.165
+    ],
+    [
+     13.766,
+     26.177
+    ],
+    [
+     13.61,
+     26.186
+    ],
+    [
+     13.452,
+     26.193
+    ],
+    [
+     13.3,
+     26.196
+    ],
+    [
+     13.148,
+     26.199
+    ],
+    [
+     12.99,
+     26.205
+    ],
+    [
+     12.834,
+     26.208
+    ],
+    [
+     12.679,
+     26.209
+    ],
+    [
+     12.525,
+     26.21
+    ],
+    [
+     12.375,
+     26.209
+    ],
+    [
+     12.22,
+     26.208
+    ],
+    [
+     12.065,
+     26.206
+    ],
+    [
+     11.909,
+     26.199
+    ],
+    [
+     11.76,
+     26.195
+    ],
+    [
+     11.609,
+     26.214
+    ],
+    [
+     11.464,
+     26.239
+    ],
+    [
+     11.419,
+     26.263
+    ],
+    [
+     11.582,
+     26.264
+    ],
+    [
+     11.74,
+     26.264
+    ],
+    [
+     11.899,
+     26.253
+    ],
+    [
+     12.071,
+     26.236
+    ],
+    [
+     12.229,
+     26.221
+    ],
+    [
+     12.344,
+     26.256
+    ],
+    [
+     12.261,
+     26.295
+    ]
+   ],
+   "arrival": [
+    11.37,
+    26.276,
+    92.7
+   ],
+   "pos_err_m": 0.087,
+   "heading_err_deg": 2.7,
+   "located_as": "Hành lang (trước cửa Phòng họp 2)",
+   "located": {
+    "zone_id": "Hanh_Lang",
+    "display_name": "Hành lang (trước cửa Phòng họp 2)",
+    "near_room": "Phong_Hop_2",
+    "relation": "outside_door"
+   },
+   "zone_ok": true,
+   "greeting": {
+    "pose": [
+     12.279,
+     26.298,
+     178.2
+    ],
+    "side": "right",
+    "located_as": "Hành lang (trước cửa Phòng họp 2)",
+    "outside_room": true,
+    "standoff_m": 0.742,
+    "center_to_door_edge_m": 0.364,
+    "body_gap_to_opening_m": 0.084,
+    "spot_err_m": 0.146,
+    "ok": true,
+    "blocks_other_door": [],
+    "clear_of_opening": true
+   },
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Phong_Hop_3",
+   "requested": "default",
+   "placement": "outside_door",
+   "start": [
+    16.899,
+    7.187
+   ],
+   "target": [
+    6.2,
+    26.19
+   ],
+   "target_heading_deg": 90.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 143.4,
+   "path_len_m": 31.25,
+   "min_wall_clearance_m": 0.383,
+   "traj": [
+    [
+     16.899,
+     7.187
+    ],
+    [
+     16.897,
+     7.322
+    ],
+    [
+     16.899,
+     7.474
+    ],
+    [
+     16.905,
+     7.622
+    ],
+    [
+     16.91,
+     7.776
+    ],
+    [
+     16.915,
+     7.927
+    ],
+    [
+     16.917,
+     8.08
+    ],
+    [
+     16.926,
+     8.232
+    ],
+    [
+     16.915,
+     8.382
+    ],
+    [
+     16.872,
+     8.524
+    ],
+    [
+     16.819,
+     8.67
+    ],
+    [
+     16.741,
+     8.8
+    ],
+    [
+     16.646,
+     8.918
+    ],
+    [
+     16.512,
+     8.99
+    ],
+    [
+     16.374,
+     9.05
+    ],
+    [
+     16.228,
+     9.087
+    ],
+    [
+     16.08,
+     9.126
+    ],
+    [
+     15.929,
+     9.154
+    ],
+    [
+     15.789,
+     9.193
+    ],
+    [
+     15.639,
+     9.191
+    ],
+    [
+     15.489,
+     9.167
+    ],
+    [
+     15.338,
+     9.156
+    ],
+    [
+     15.185,
+     9.164
+    ],
+    [
+     15.031,
+     9.176
+    ],
+    [
+     14.881,
+     9.193
+    ],
+    [
+     14.733,
+     9.219
+    ],
+    [
+     14.634,
+     9.291
+    ],
+    [
+     14.629,
+     9.439
+    ],
+    [
+     14.622,
+     9.587
+    ],
+    [
+     14.722,
+     9.701
+    ],
+    [
+     14.76,
+     9.849
+    ],
+    [
+     14.795,
+     9.997
+    ],
+    [
+     14.819,
+     10.15
+    ],
+    [
+     14.83,
+     10.3
+    ],
+    [
+     14.841,
+     10.446
+    ],
+    [
+     14.848,
+     10.604
+    ],
+    [
+     14.843,
+     10.746
+    ],
+    [
+     14.824,
+     10.905
+    ],
+    [
+     14.823,
+     11.062
+    ],
+    [
+     14.826,
+     11.215
+    ],
+    [
+     14.829,
+     11.367
+    ],
+    [
+     14.832,
+     11.521
+    ],
+    [
+     14.835,
+     11.674
+    ],
+    [
+     14.838,
+     11.83
+    ],
+    [
+     14.839,
+     11.985
+    ],
+    [
+     14.84,
+     12.139
+    ],
+    [
+     14.84,
+     12.289
+    ],
+    [
+     14.838,
+     12.444
+    ],
+    [
+     14.835,
+     12.599
+    ],
+    [
+     14.83,
+     12.756
+    ],
+    [
+     14.826,
+     12.911
+    ],
+    [
+     14.824,
+     13.061
+    ],
+    [
+     14.823,
+     13.211
+    ],
+    [
+     14.823,
+     13.366
+    ],
+    [
+     14.824,
+     13.524
+    ],
+    [
+     14.826,
+     13.678
+    ],
+    [
+     14.828,
+     13.834
+    ],
+    [
+     14.83,
+     13.985
+    ],
+    [
+     14.835,
+     14.141
+    ],
+    [
+     14.837,
+     14.292
+    ],
+    [
+     14.839,
+     14.448
+    ],
+    [
+     14.839,
+     14.602
+    ],
+    [
+     14.839,
+     14.752
+    ],
+    [
+     14.839,
+     14.902
+    ],
+    [
+     14.839,
+     15.052
+    ],
+    [
+     14.838,
+     15.207
+    ],
+    [
+     14.836,
+     15.362
+    ],
+    [
+     14.83,
+     15.519
+    ],
+    [
+     14.827,
+     15.669
+    ],
+    [
+     14.825,
+     15.82
+    ],
+    [
+     14.824,
+     15.97
+    ],
+    [
+     14.824,
+     16.12
+    ],
+    [
+     14.823,
+     16.275
+    ],
+    [
+     14.824,
+     16.434
+    ],
+    [
+     14.826,
+     16.588
+    ],
+    [
+     14.828,
+     16.744
+    ],
+    [
+     14.831,
+     16.894
+    ],
+    [
+     14.833,
+     17.045
+    ],
+    [
+     14.837,
+     17.202
+    ],
+    [
+     14.838,
+     17.358
+    ],
+    [
+     14.839,
+     17.513
+    ],
+    [
+     14.84,
+     17.667
+    ],
+    [
+     14.839,
+     17.817
+    ],
+    [
+     14.838,
+     17.972
+    ],
+    [
+     14.836,
+     18.128
+    ],
+    [
+     14.83,
+     18.284
+    ],
+    [
+     14.827,
+     18.435
+    ],
+    [
+     14.825,
+     18.585
+    ],
+    [
+     14.825,
+     18.735
+    ],
+    [
+     14.823,
+     18.885
+    ],
+    [
+     14.823,
+     19.04
+    ],
+    [
+     14.824,
+     19.199
+    ],
+    [
+     14.825,
+     19.353
+    ],
+    [
+     14.828,
+     19.508
+    ],
+    [
+     14.831,
+     19.659
+    ],
+    [
+     14.833,
+     19.81
+    ],
+    [
+     14.837,
+     19.966
+    ],
+    [
+     14.838,
+     20.122
+    ],
+    [
+     14.839,
+     20.277
+    ],
+    [
+     14.839,
+     20.427
+    ],
+    [
+     14.839,
+     20.577
+    ],
+    [
+     14.84,
+     20.727
+    ],
+    [
+     14.839,
+     20.881
+    ],
+    [
+     14.835,
+     21.037
+    ],
+    [
+     14.829,
+     21.194
+    ],
+    [
+     14.827,
+     21.345
+    ],
+    [
+     14.825,
+     21.499
+    ],
+    [
+     14.823,
+     21.649
+    ],
+    [
+     14.823,
+     21.805
+    ],
+    [
+     14.824,
+     21.963
+    ],
+    [
+     14.826,
+     22.117
+    ],
+    [
+     14.828,
+     22.273
+    ],
+    [
+     14.831,
+     22.423
+    ],
+    [
+     14.832,
+     22.575
+    ],
+    [
+     14.836,
+     22.732
+    ],
+    [
+     14.839,
+     22.888
+    ],
+    [
+     14.839,
+     23.042
+    ],
+    [
+     14.839,
+     23.196
+    ],
+    [
+     14.839,
+     23.346
+    ],
+    [
+     14.839,
+     23.501
+    ],
+    [
+     14.835,
+     23.656
+    ],
+    [
+     14.83,
+     23.813
+    ],
+    [
+     14.827,
+     23.963
+    ],
+    [
+     14.824,
+     24.118
+    ],
+    [
+     14.823,
+     24.268
+    ],
+    [
+     14.823,
+     24.423
+    ],
+    [
+     14.824,
+     24.581
+    ],
+    [
+     14.825,
+     24.736
+    ],
+    [
+     14.828,
+     24.891
+    ],
+    [
+     14.831,
+     25.042
+    ],
+    [
+     14.833,
+     25.193
+    ],
+    [
+     14.837,
+     25.348
+    ],
+    [
+     14.828,
+     25.498
+    ],
+    [
+     14.827,
+     25.646
+    ],
+    [
+     14.772,
+     25.779
+    ],
+    [
+     14.744,
+     25.925
+    ],
+    [
+     14.677,
+     26.062
+    ],
+    [
+     14.577,
+     26.178
+    ],
+    [
+     14.451,
+     26.261
+    ],
+    [
+     14.315,
+     26.318
+    ],
+    [
+     14.164,
+     26.348
+    ],
+    [
+     14.014,
+     26.384
+    ],
+    [
+     13.857,
+     26.405
+    ],
+    [
+     13.697,
+     26.417
+    ],
+    [
+     13.548,
+     26.425
+    ],
+    [
+     13.393,
+     26.432
+    ],
+    [
+     13.242,
+     26.436
+    ],
+    [
+     13.087,
+     26.438
+    ],
+    [
+     12.932,
+     26.439
+    ],
+    [
+     12.778,
+     26.44
+    ],
+    [
+     12.629,
+     26.439
+    ],
+    [
+     12.474,
+     26.438
+    ],
+    [
+     12.319,
+     26.435
+    ],
+    [
+     12.162,
+     26.43
+    ],
+    [
+     12.012,
+     26.428
+    ],
+    [
+     11.857,
+     26.424
+    ],
+    [
+     11.707,
+     26.423
+    ],
+    [
+     11.552,
+     26.423
+    ],
+    [
+     11.393,
+     26.424
+    ],
+    [
+     11.239,
+     26.425
+    ],
+    [
+     11.083,
+     26.428
+    ],
+    [
+     10.933,
+     26.431
+    ],
+    [
+     10.776,
+     26.434
+    ],
+    [
+     10.625,
+     26.436
+    ],
+    [
+     10.469,
+     26.439
+    ],
+    [
+     10.314,
+     26.439
+    ],
+    [
+     10.164,
+     26.439
+    ],
+    [
+     10.014,
+     26.439
+    ],
+    [
+     9.864,
+     26.439
+    ],
+    [
+     9.709,
+     26.438
+    ],
+    [
+     9.554,
+     26.435
+    ],
+    [
+     9.397,
+     26.43
+    ],
+    [
+     9.246,
+     26.428
+    ],
+    [
+     9.092,
+     26.424
+    ],
+    [
+     8.942,
+     26.423
+    ],
+    [
+     8.787,
+     26.423
+    ],
+    [
+     8.628,
+     26.424
+    ],
+    [
+     8.474,
+     26.426
+    ],
+    [
+     8.319,
+     26.428
+    ],
+    [
+     8.168,
+     26.431
+    ],
+    [
+     8.017,
+     26.433
+    ],
+    [
+     7.86,
+     26.436
+    ],
+    [
+     7.704,
+     26.439
+    ],
+    [
+     7.549,
+     26.439
+    ],
+    [
+     7.395,
+     26.439
+    ],
+    [
+     7.245,
+     26.439
+    ],
+    [
+     7.091,
+     26.438
+    ],
+    [
+     6.935,
+     26.435
+    ],
+    [
+     6.779,
+     26.429
+    ],
+    [
+     6.627,
+     26.425
+    ],
+    [
+     6.478,
+     26.431
+    ],
+    [
+     6.329,
+     26.42
+    ],
+    [
+     6.228,
+     26.316
+    ],
+    [
+     6.303,
+     26.269
+    ],
+    [
+     6.467,
+     26.267
+    ],
+    [
+     6.627,
+     26.258
+    ],
+    [
+     6.792,
+     26.252
+    ],
+    [
+     6.95,
+     26.24
+    ],
+    [
+     7.104,
+     26.226
+    ],
+    [
+     7.183,
+     26.292
+    ],
+    [
+     7.137,
+     26.312
+    ]
+   ],
+   "arrival": [
+    6.189,
+    26.286,
+    91.4
+   ],
+   "pos_err_m": 0.096,
+   "heading_err_deg": 1.4,
+   "located_as": "Hành lang (trước cửa Phòng họp 3)",
+   "located": {
+    "zone_id": "Hanh_Lang",
+    "display_name": "Hành lang (trước cửa Phòng họp 3)",
+    "near_room": "Phong_Hop_3",
+    "relation": "outside_door"
+   },
+   "zone_ok": true,
+   "greeting": {
+    "pose": [
+     7.126,
+     26.314,
+     176.2
+    ],
+    "side": "right",
+    "located_as": "Hành lang (trước cửa Phòng họp 3)",
+    "outside_room": true,
+    "standoff_m": 0.726,
+    "center_to_door_edge_m": 0.371,
+    "body_gap_to_opening_m": 0.091,
+    "spot_err_m": 0.147,
+    "ok": true,
+    "blocks_other_door": [],
+    "clear_of_opening": true
+   },
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Phong_Hop_4",
+   "requested": "default",
+   "placement": "outside_door",
+   "start": [
+    16.899,
+    7.187
+   ],
+   "target": [
+    1.04,
+    26.19
+   ],
+   "target_heading_deg": 90.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 164.7,
+   "path_len_m": 36.57,
+   "min_wall_clearance_m": 0.383,
+   "traj": [
+    [
+     16.899,
+     7.187
+    ],
+    [
+     16.897,
+     7.322
+    ],
+    [
+     16.899,
+     7.474
+    ],
+    [
+     16.905,
+     7.622
+    ],
+    [
+     16.91,
+     7.776
+    ],
+    [
+     16.915,
+     7.927
+    ],
+    [
+     16.917,
+     8.08
+    ],
+    [
+     16.926,
+     8.232
+    ],
+    [
+     16.915,
+     8.382
+    ],
+    [
+     16.872,
+     8.524
+    ],
+    [
+     16.819,
+     8.67
+    ],
+    [
+     16.741,
+     8.8
+    ],
+    [
+     16.646,
+     8.918
+    ],
+    [
+     16.512,
+     8.99
+    ],
+    [
+     16.374,
+     9.05
+    ],
+    [
+     16.228,
+     9.087
+    ],
+    [
+     16.08,
+     9.126
+    ],
+    [
+     15.929,
+     9.154
+    ],
+    [
+     15.789,
+     9.193
+    ],
+    [
+     15.639,
+     9.191
+    ],
+    [
+     15.489,
+     9.167
+    ],
+    [
+     15.338,
+     9.156
+    ],
+    [
+     15.185,
+     9.164
+    ],
+    [
+     15.031,
+     9.176
+    ],
+    [
+     14.881,
+     9.193
+    ],
+    [
+     14.733,
+     9.219
+    ],
+    [
+     14.634,
+     9.291
+    ],
+    [
+     14.629,
+     9.439
+    ],
+    [
+     14.622,
+     9.587
+    ],
+    [
+     14.722,
+     9.701
+    ],
+    [
+     14.76,
+     9.849
+    ],
+    [
+     14.795,
+     9.997
+    ],
+    [
+     14.819,
+     10.15
+    ],
+    [
+     14.83,
+     10.3
+    ],
+    [
+     14.841,
+     10.446
+    ],
+    [
+     14.848,
+     10.604
+    ],
+    [
+     14.843,
+     10.746
+    ],
+    [
+     14.824,
+     10.905
+    ],
+    [
+     14.823,
+     11.062
+    ],
+    [
+     14.826,
+     11.215
+    ],
+    [
+     14.829,
+     11.367
+    ],
+    [
+     14.832,
+     11.521
+    ],
+    [
+     14.835,
+     11.674
+    ],
+    [
+     14.838,
+     11.83
+    ],
+    [
+     14.839,
+     11.985
+    ],
+    [
+     14.84,
+     12.139
+    ],
+    [
+     14.84,
+     12.289
+    ],
+    [
+     14.838,
+     12.444
+    ],
+    [
+     14.835,
+     12.599
+    ],
+    [
+     14.83,
+     12.756
+    ],
+    [
+     14.826,
+     12.911
+    ],
+    [
+     14.824,
+     13.061
+    ],
+    [
+     14.823,
+     13.211
+    ],
+    [
+     14.823,
+     13.366
+    ],
+    [
+     14.824,
+     13.524
+    ],
+    [
+     14.826,
+     13.678
+    ],
+    [
+     14.828,
+     13.834
+    ],
+    [
+     14.83,
+     13.985
+    ],
+    [
+     14.835,
+     14.141
+    ],
+    [
+     14.837,
+     14.292
+    ],
+    [
+     14.839,
+     14.448
+    ],
+    [
+     14.839,
+     14.602
+    ],
+    [
+     14.839,
+     14.752
+    ],
+    [
+     14.839,
+     14.902
+    ],
+    [
+     14.839,
+     15.052
+    ],
+    [
+     14.838,
+     15.207
+    ],
+    [
+     14.836,
+     15.362
+    ],
+    [
+     14.83,
+     15.519
+    ],
+    [
+     14.827,
+     15.669
+    ],
+    [
+     14.825,
+     15.82
+    ],
+    [
+     14.824,
+     15.97
+    ],
+    [
+     14.824,
+     16.12
+    ],
+    [
+     14.823,
+     16.275
+    ],
+    [
+     14.824,
+     16.434
+    ],
+    [
+     14.826,
+     16.588
+    ],
+    [
+     14.828,
+     16.744
+    ],
+    [
+     14.831,
+     16.894
+    ],
+    [
+     14.833,
+     17.045
+    ],
+    [
+     14.837,
+     17.202
+    ],
+    [
+     14.838,
+     17.358
+    ],
+    [
+     14.839,
+     17.513
+    ],
+    [
+     14.84,
+     17.667
+    ],
+    [
+     14.839,
+     17.817
+    ],
+    [
+     14.838,
+     17.972
+    ],
+    [
+     14.836,
+     18.128
+    ],
+    [
+     14.83,
+     18.284
+    ],
+    [
+     14.827,
+     18.435
+    ],
+    [
+     14.825,
+     18.585
+    ],
+    [
+     14.825,
+     18.735
+    ],
+    [
+     14.823,
+     18.885
+    ],
+    [
+     14.823,
+     19.04
+    ],
+    [
+     14.824,
+     19.199
+    ],
+    [
+     14.825,
+     19.353
+    ],
+    [
+     14.828,
+     19.508
+    ],
+    [
+     14.831,
+     19.659
+    ],
+    [
+     14.833,
+     19.81
+    ],
+    [
+     14.837,
+     19.966
+    ],
+    [
+     14.838,
+     20.122
+    ],
+    [
+     14.839,
+     20.277
+    ],
+    [
+     14.839,
+     20.427
+    ],
+    [
+     14.839,
+     20.577
+    ],
+    [
+     14.84,
+     20.727
+    ],
+    [
+     14.839,
+     20.881
+    ],
+    [
+     14.835,
+     21.037
+    ],
+    [
+     14.829,
+     21.194
+    ],
+    [
+     14.827,
+     21.345
+    ],
+    [
+     14.825,
+     21.499
+    ],
+    [
+     14.823,
+     21.649
+    ],
+    [
+     14.823,
+     21.805
+    ],
+    [
+     14.824,
+     21.963
+    ],
+    [
+     14.826,
+     22.117
+    ],
+    [
+     14.828,
+     22.273
+    ],
+    [
+     14.831,
+     22.423
+    ],
+    [
+     14.832,
+     22.575
+    ],
+    [
+     14.836,
+     22.732
+    ],
+    [
+     14.839,
+     22.888
+    ],
+    [
+     14.839,
+     23.042
+    ],
+    [
+     14.839,
+     23.196
+    ],
+    [
+     14.839,
+     23.346
+    ],
+    [
+     14.839,
+     23.501
+    ],
+    [
+     14.835,
+     23.656
+    ],
+    [
+     14.83,
+     23.813
+    ],
+    [
+     14.827,
+     23.963
+    ],
+    [
+     14.824,
+     24.118
+    ],
+    [
+     14.823,
+     24.268
+    ],
+    [
+     14.823,
+     24.423
+    ],
+    [
+     14.824,
+     24.581
+    ],
+    [
+     14.825,
+     24.736
+    ],
+    [
+     14.828,
+     24.891
+    ],
+    [
+     14.831,
+     25.042
+    ],
+    [
+     14.833,
+     25.193
+    ],
+    [
+     14.837,
+     25.348
+    ],
+    [
+     14.828,
+     25.498
+    ],
+    [
+     14.827,
+     25.646
+    ],
+    [
+     14.772,
+     25.779
+    ],
+    [
+     14.744,
+     25.925
+    ],
+    [
+     14.677,
+     26.062
+    ],
+    [
+     14.577,
+     26.178
+    ],
+    [
+     14.451,
+     26.261
+    ],
+    [
+     14.315,
+     26.318
+    ],
+    [
+     14.164,
+     26.348
+    ],
+    [
+     14.014,
+     26.385
+    ],
+    [
+     13.857,
+     26.406
+    ],
+    [
+     13.697,
+     26.418
+    ],
+    [
+     13.548,
+     26.425
+    ],
+    [
+     13.393,
+     26.432
+    ],
+    [
+     13.243,
+     26.436
+    ],
+    [
+     13.087,
+     26.438
+    ],
+    [
+     12.932,
+     26.439
+    ],
+    [
+     12.778,
+     26.44
+    ],
+    [
+     12.628,
+     26.44
+    ],
+    [
+     12.473,
+     26.438
+    ],
+    [
+     12.317,
+     26.436
+    ],
+    [
+     12.16,
+     26.431
+    ],
+    [
+     12.01,
+     26.427
+    ],
+    [
+     11.859,
+     26.425
+    ],
+    [
+     11.709,
+     26.424
+    ],
+    [
+     11.559,
+     26.424
+    ],
+    [
+     11.404,
+     26.423
+    ],
+    [
+     11.245,
+     26.424
+    ],
+    [
+     11.091,
+     26.426
+    ],
+    [
+     10.936,
+     26.428
+    ],
+    [
+     10.785,
+     26.431
+    ],
+    [
+     10.634,
+     26.433
+    ],
+    [
+     10.477,
+     26.437
+    ],
+    [
+     10.321,
+     26.438
+    ],
+    [
+     10.166,
+     26.439
+    ],
+    [
+     10.012,
+     26.44
+    ],
+    [
+     9.862,
+     26.439
+    ],
+    [
+     9.707,
+     26.438
+    ],
+    [
+     9.551,
+     26.436
+    ],
+    [
+     9.395,
+     26.43
+    ],
+    [
+     9.24,
+     26.426
+    ],
+    [
+     9.09,
+     26.424
+    ],
+    [
+     8.939,
+     26.424
+    ],
+    [
+     8.785,
+     26.423
+    ],
+    [
+     8.626,
+     26.424
+    ],
+    [
+     8.471,
+     26.426
+    ],
+    [
+     8.316,
+     26.428
+    ],
+    [
+     8.165,
+     26.43
+    ],
+    [
+     8.014,
+     26.433
+    ],
+    [
+     7.857,
+     26.437
+    ],
+    [
+     7.701,
+     26.439
+    ],
+    [
+     7.547,
+     26.439
+    ],
+    [
+     7.393,
+     26.44
+    ],
+    [
+     7.243,
+     26.439
+    ],
+    [
+     7.087,
+     26.438
+    ],
+    [
+     6.931,
+     26.436
+    ],
+    [
+     6.775,
+     26.43
+    ],
+    [
+     6.625,
+     26.427
+    ],
+    [
+     6.474,
+     26.425
+    ],
+    [
+     6.324,
+     26.424
+    ],
+    [
+     6.169,
+     26.423
+    ],
+    [
+     6.015,
+     26.423
+    ],
+    [
+     5.861,
+     26.425
+    ],
+    [
+     5.706,
+     26.426
+    ],
+    [
+     5.551,
+     26.428
+    ],
+    [
+     5.4,
+     26.431
+    ],
+    [
+     5.249,
+     26.433
+    ],
+    [
+     5.092,
+     26.436
+    ],
+    [
+     4.936,
+     26.438
+    ],
+    [
+     4.782,
+     26.439
+    ],
+    [
+     4.628,
+     26.44
+    ],
+    [
+     4.478,
+     26.439
+    ],
+    [
+     4.323,
+     26.438
+    ],
+    [
+     4.167,
+     26.436
+    ],
+    [
+     4.011,
+     26.43
+    ],
+    [
+     3.86,
+     26.427
+    ],
+    [
+     3.71,
+     26.426
+    ],
+    [
+     3.559,
+     26.425
+    ],
+    [
+     3.409,
+     26.423
+    ],
+    [
+     3.254,
+     26.423
+    ],
+    [
+     3.096,
+     26.424
+    ],
+    [
+     2.942,
+     26.425
+    ],
+    [
+     2.791,
+     26.426
+    ],
+    [
+     2.64,
+     26.428
+    ],
+    [
+     2.489,
+     26.43
+    ],
+    [
+     2.339,
+     26.433
+    ],
+    [
+     2.182,
+     26.437
+    ],
+    [
+     2.026,
+     26.439
+    ],
+    [
+     1.871,
+     26.439
+    ],
+    [
+     1.721,
+     26.439
+    ],
+    [
+     1.571,
+     26.44
+    ],
+    [
+     1.422,
+     26.423
+    ],
+    [
+     1.273,
+     26.417
+    ],
+    [
+     1.122,
+     26.432
+    ],
+    [
+     1.046,
+     26.293
+    ],
+    [
+     1.203,
+     26.281
+    ],
+    [
+     1.361,
+     26.273
+    ],
+    [
+     1.524,
+     26.265
+    ],
+    [
+     1.679,
+     26.244
+    ],
+    [
+     1.834,
+     26.223
+    ],
+    [
+     1.993,
+     26.218
+    ],
+    [
+     2.009,
+     26.324
+    ],
+    [
+     1.959,
+     26.32
+    ]
+   ],
+   "arrival": [
+    1.02,
+    26.289,
+    92.2
+   ],
+   "pos_err_m": 0.101,
+   "heading_err_deg": 2.2,
+   "located_as": "Hành lang (trước cửa Phòng họp 4)",
+   "located": {
+    "zone_id": "Hanh_Lang",
+    "display_name": "Hành lang (trước cửa Phòng họp 4)",
+    "near_room": "Phong_Hop_4",
+    "relation": "outside_door"
+   },
+   "zone_ok": true,
+   "greeting": {
+    "pose": [
+     1.97,
+     26.323,
+     175.8
+    ],
+    "side": "right",
+    "located_as": "Hành lang (trước cửa Phòng họp 4)",
+    "outside_room": true,
+    "standoff_m": 0.717,
+    "center_to_door_edge_m": 0.375,
+    "body_gap_to_opening_m": 0.095,
+    "spot_err_m": 0.15,
+    "ok": true,
+    "blocks_other_door": [],
+    "clear_of_opening": true
+   },
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Phong_Hop_5",
+   "requested": "default",
+   "placement": "outside_door",
+   "start": [
+    16.899,
+    7.187
+   ],
+   "target": [
+    0.85,
+    26.0
+   ],
+   "target_heading_deg": -180.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 163.4,
+   "path_len_m": 36.7,
+   "min_wall_clearance_m": 0.383,
+   "traj": [
+    [
+     16.899,
+     7.187
+    ],
+    [
+     16.897,
+     7.322
+    ],
+    [
+     16.899,
+     7.474
+    ],
+    [
+     16.905,
+     7.622
+    ],
+    [
+     16.91,
+     7.776
+    ],
+    [
+     16.915,
+     7.927
+    ],
+    [
+     16.917,
+     8.08
+    ],
+    [
+     16.926,
+     8.232
+    ],
+    [
+     16.915,
+     8.382
+    ],
+    [
+     16.872,
+     8.524
+    ],
+    [
+     16.819,
+     8.67
+    ],
+    [
+     16.741,
+     8.8
+    ],
+    [
+     16.646,
+     8.918
+    ],
+    [
+     16.512,
+     8.99
+    ],
+    [
+     16.374,
+     9.05
+    ],
+    [
+     16.228,
+     9.087
+    ],
+    [
+     16.08,
+     9.126
+    ],
+    [
+     15.929,
+     9.154
+    ],
+    [
+     15.789,
+     9.193
+    ],
+    [
+     15.639,
+     9.191
+    ],
+    [
+     15.489,
+     9.167
+    ],
+    [
+     15.338,
+     9.156
+    ],
+    [
+     15.185,
+     9.164
+    ],
+    [
+     15.031,
+     9.176
+    ],
+    [
+     14.881,
+     9.193
+    ],
+    [
+     14.733,
+     9.219
+    ],
+    [
+     14.634,
+     9.291
+    ],
+    [
+     14.629,
+     9.439
+    ],
+    [
+     14.622,
+     9.587
+    ],
+    [
+     14.722,
+     9.701
+    ],
+    [
+     14.76,
+     9.849
+    ],
+    [
+     14.795,
+     9.997
+    ],
+    [
+     14.819,
+     10.15
+    ],
+    [
+     14.83,
+     10.3
+    ],
+    [
+     14.841,
+     10.446
+    ],
+    [
+     14.848,
+     10.604
+    ],
+    [
+     14.843,
+     10.746
+    ],
+    [
+     14.824,
+     10.905
+    ],
+    [
+     14.823,
+     11.062
+    ],
+    [
+     14.826,
+     11.215
+    ],
+    [
+     14.829,
+     11.367
+    ],
+    [
+     14.832,
+     11.521
+    ],
+    [
+     14.835,
+     11.674
+    ],
+    [
+     14.838,
+     11.83
+    ],
+    [
+     14.839,
+     11.985
+    ],
+    [
+     14.84,
+     12.139
+    ],
+    [
+     14.84,
+     12.289
+    ],
+    [
+     14.838,
+     12.444
+    ],
+    [
+     14.835,
+     12.599
+    ],
+    [
+     14.83,
+     12.756
+    ],
+    [
+     14.826,
+     12.911
+    ],
+    [
+     14.824,
+     13.061
+    ],
+    [
+     14.823,
+     13.211
+    ],
+    [
+     14.823,
+     13.366
+    ],
+    [
+     14.824,
+     13.524
+    ],
+    [
+     14.826,
+     13.678
+    ],
+    [
+     14.828,
+     13.834
+    ],
+    [
+     14.83,
+     13.985
+    ],
+    [
+     14.835,
+     14.141
+    ],
+    [
+     14.837,
+     14.292
+    ],
+    [
+     14.839,
+     14.448
+    ],
+    [
+     14.839,
+     14.602
+    ],
+    [
+     14.839,
+     14.752
+    ],
+    [
+     14.839,
+     14.902
+    ],
+    [
+     14.839,
+     15.052
+    ],
+    [
+     14.838,
+     15.207
+    ],
+    [
+     14.836,
+     15.362
+    ],
+    [
+     14.83,
+     15.519
+    ],
+    [
+     14.827,
+     15.669
+    ],
+    [
+     14.825,
+     15.82
+    ],
+    [
+     14.824,
+     15.97
+    ],
+    [
+     14.824,
+     16.12
+    ],
+    [
+     14.823,
+     16.275
+    ],
+    [
+     14.824,
+     16.434
+    ],
+    [
+     14.826,
+     16.588
+    ],
+    [
+     14.828,
+     16.744
+    ],
+    [
+     14.831,
+     16.894
+    ],
+    [
+     14.833,
+     17.045
+    ],
+    [
+     14.837,
+     17.202
+    ],
+    [
+     14.838,
+     17.358
+    ],
+    [
+     14.839,
+     17.513
+    ],
+    [
+     14.84,
+     17.667
+    ],
+    [
+     14.839,
+     17.817
+    ],
+    [
+     14.838,
+     17.972
+    ],
+    [
+     14.836,
+     18.128
+    ],
+    [
+     14.83,
+     18.284
+    ],
+    [
+     14.827,
+     18.435
+    ],
+    [
+     14.825,
+     18.585
+    ],
+    [
+     14.825,
+     18.735
+    ],
+    [
+     14.823,
+     18.885
+    ],
+    [
+     14.823,
+     19.04
+    ],
+    [
+     14.824,
+     19.199
+    ],
+    [
+     14.825,
+     19.353
+    ],
+    [
+     14.828,
+     19.508
+    ],
+    [
+     14.831,
+     19.659
+    ],
+    [
+     14.833,
+     19.81
+    ],
+    [
+     14.837,
+     19.966
+    ],
+    [
+     14.838,
+     20.122
+    ],
+    [
+     14.839,
+     20.277
+    ],
+    [
+     14.839,
+     20.427
+    ],
+    [
+     14.839,
+     20.577
+    ],
+    [
+     14.84,
+     20.727
+    ],
+    [
+     14.839,
+     20.881
+    ],
+    [
+     14.835,
+     21.037
+    ],
+    [
+     14.829,
+     21.194
+    ],
+    [
+     14.827,
+     21.345
+    ],
+    [
+     14.825,
+     21.499
+    ],
+    [
+     14.823,
+     21.649
+    ],
+    [
+     14.823,
+     21.805
+    ],
+    [
+     14.824,
+     21.963
+    ],
+    [
+     14.826,
+     22.117
+    ],
+    [
+     14.828,
+     22.273
+    ],
+    [
+     14.831,
+     22.423
+    ],
+    [
+     14.832,
+     22.575
+    ],
+    [
+     14.836,
+     22.732
+    ],
+    [
+     14.839,
+     22.888
+    ],
+    [
+     14.839,
+     23.042
+    ],
+    [
+     14.839,
+     23.196
+    ],
+    [
+     14.839,
+     23.346
+    ],
+    [
+     14.839,
+     23.501
+    ],
+    [
+     14.835,
+     23.656
+    ],
+    [
+     14.83,
+     23.813
+    ],
+    [
+     14.827,
+     23.963
+    ],
+    [
+     14.824,
+     24.118
+    ],
+    [
+     14.823,
+     24.268
+    ],
+    [
+     14.823,
+     24.423
+    ],
+    [
+     14.824,
+     24.581
+    ],
+    [
+     14.825,
+     24.736
+    ],
+    [
+     14.828,
+     24.891
+    ],
+    [
+     14.831,
+     25.042
+    ],
+    [
+     14.833,
+     25.193
+    ],
+    [
+     14.837,
+     25.348
+    ],
+    [
+     14.828,
+     25.498
+    ],
+    [
+     14.827,
+     25.646
+    ],
+    [
+     14.772,
+     25.779
+    ],
+    [
+     14.744,
+     25.925
+    ],
+    [
+     14.677,
+     26.062
+    ],
+    [
+     14.577,
+     26.178
+    ],
+    [
+     14.451,
+     26.261
+    ],
+    [
+     14.315,
+     26.318
+    ],
+    [
+     14.164,
+     26.348
+    ],
+    [
+     14.014,
+     26.385
+    ],
+    [
+     13.857,
+     26.406
+    ],
+    [
+     13.697,
+     26.418
+    ],
+    [
+     13.548,
+     26.425
+    ],
+    [
+     13.393,
+     26.432
+    ],
+    [
+     13.243,
+     26.436
+    ],
+    [
+     13.087,
+     26.438
+    ],
+    [
+     12.932,
+     26.439
+    ],
+    [
+     12.778,
+     26.44
+    ],
+    [
+     12.628,
+     26.44
+    ],
+    [
+     12.473,
+     26.438
+    ],
+    [
+     12.317,
+     26.436
+    ],
+    [
+     12.16,
+     26.431
+    ],
+    [
+     12.01,
+     26.427
+    ],
+    [
+     11.859,
+     26.425
+    ],
+    [
+     11.709,
+     26.425
+    ],
+    [
+     11.559,
+     26.424
+    ],
+    [
+     11.404,
+     26.423
+    ],
+    [
+     11.245,
+     26.424
+    ],
+    [
+     11.09,
+     26.426
+    ],
+    [
+     10.935,
+     26.428
+    ],
+    [
+     10.785,
+     26.431
+    ],
+    [
+     10.634,
+     26.433
+    ],
+    [
+     10.477,
+     26.437
+    ],
+    [
+     10.321,
+     26.438
+    ],
+    [
+     10.166,
+     26.439
+    ],
+    [
+     10.012,
+     26.44
+    ],
+    [
+     9.862,
+     26.439
+    ],
+    [
+     9.707,
+     26.438
+    ],
+    [
+     9.551,
+     26.436
+    ],
+    [
+     9.395,
+     26.43
+    ],
+    [
+     9.244,
+     26.427
+    ],
+    [
+     9.093,
+     26.426
+    ],
+    [
+     8.943,
+     26.425
+    ],
+    [
+     8.789,
+     26.423
+    ],
+    [
+     8.634,
+     26.424
+    ],
+    [
+     8.48,
+     26.425
+    ],
+    [
+     8.326,
+     26.426
+    ],
+    [
+     8.171,
+     26.428
+    ],
+    [
+     8.02,
+     26.431
+    ],
+    [
+     7.869,
+     26.433
+    ],
+    [
+     7.713,
+     26.437
+    ],
+    [
+     7.557,
+     26.438
+    ],
+    [
+     7.402,
+     26.439
+    ],
+    [
+     7.252,
+     26.439
+    ],
+    [
+     7.103,
+     26.439
+    ],
+    [
+     6.953,
+     26.439
+    ],
+    [
+     6.798,
+     26.438
+    ],
+    [
+     6.643,
+     26.435
+    ],
+    [
+     6.487,
+     26.429
+    ],
+    [
+     6.336,
+     26.427
+    ],
+    [
+     6.181,
+     26.424
+    ],
+    [
+     6.031,
+     26.423
+    ],
+    [
+     5.876,
+     26.423
+    ],
+    [
+     5.718,
+     26.425
+    ],
+    [
+     5.564,
+     26.426
+    ],
+    [
+     5.413,
+     26.426
+    ],
+    [
+     5.263,
+     26.428
+    ],
+    [
+     5.112,
+     26.43
+    ],
+    [
+     4.961,
+     26.432
+    ],
+    [
+     4.805,
+     26.437
+    ],
+    [
+     4.649,
+     26.439
+    ],
+    [
+     4.494,
+     26.439
+    ],
+    [
+     4.344,
+     26.439
+    ],
+    [
+     4.194,
+     26.439
+    ],
+    [
+     4.044,
+     26.439
+    ],
+    [
+     3.89,
+     26.438
+    ],
+    [
+     3.734,
+     26.436
+    ],
+    [
+     3.578,
+     26.43
+    ],
+    [
+     3.427,
+     26.427
+    ],
+    [
+     3.276,
+     26.425
+    ],
+    [
+     3.126,
+     26.424
+    ],
+    [
+     2.976,
+     26.424
+    ],
+    [
+     2.821,
+     26.423
+    ],
+    [
+     2.663,
+     26.424
+    ],
+    [
+     2.508,
+     26.426
+    ],
+    [
+     2.353,
+     26.428
+    ],
+    [
+     2.202,
+     26.431
+    ],
+    [
+     2.051,
+     26.433
+    ],
+    [
+     1.894,
+     26.437
+    ],
+    [
+     1.738,
+     26.438
+    ],
+    [
+     1.583,
+     26.439
+    ],
+    [
+     1.429,
+     26.44
+    ],
+    [
+     1.28,
+     26.438
+    ],
+    [
+     1.128,
+     26.44
+    ],
+    [
+     0.982,
+     26.438
+    ],
+    [
+     0.876,
+     26.335
+    ],
+    [
+     0.837,
+     26.186
+    ],
+    [
+     0.819,
+     26.04
+    ],
+    [
+     0.831,
+     25.882
+    ],
+    [
+     0.835,
+     25.723
+    ],
+    [
+     0.846,
+     25.558
+    ],
+    [
+     0.864,
+     25.399
+    ],
+    [
+     0.833,
+     25.31
+    ],
+    [
+     0.832,
+     25.361
+    ]
+   ],
+   "arrival": [
+    0.805,
+    26.065,
+    -179.8
+   ],
+   "pos_err_m": 0.079,
+   "heading_err_deg": 0.2,
+   "located_as": "Hành lang (trước cửa Phòng họp 5)",
+   "located": {
+    "zone_id": "Hanh_Lang",
+    "display_name": "Hành lang (trước cửa Phòng họp 5)",
+    "near_room": "Phong_Hop_5",
+    "relation": "outside_door"
+   },
+   "zone_ok": true,
+   "greeting": {
+    "pose": [
+     0.828,
+     25.368,
+     91.9
+    ],
+    "side": "left",
+    "located_as": "Hành lang (trước cửa Phòng họp 5)",
+    "outside_room": true,
+    "standoff_m": 0.828,
+    "center_to_door_edge_m": 0.077,
+    "body_gap_to_opening_m": -0.203,
+    "spot_err_m": 0.102,
+    "ok": true,
+    "blocks_other_door": [],
+    "clear_of_opening": false
+   },
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Phong_Debug",
+   "requested": "default",
+   "placement": "outside_door",
+   "start": [
+    16.899,
+    7.187
+   ],
+   "target": [
+    10.65,
+    3.52
+   ],
+   "target_heading_deg": -180.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 50.0,
+   "path_len_m": 9.9,
+   "min_wall_clearance_m": 0.663,
+   "traj": [
+    [
+     16.899,
+     7.187
+    ],
+    [
+     16.871,
+     7.242
+    ],
+    [
+     16.718,
+     7.208
+    ],
+    [
+     16.568,
+     7.194
+    ],
+    [
+     16.412,
+     7.187
+    ],
+    [
+     16.255,
+     7.188
+    ],
+    [
+     16.101,
+     7.19
+    ],
+    [
+     15.948,
+     7.191
+    ],
+    [
+     15.794,
+     7.194
+    ],
+    [
+     15.643,
+     7.198
+    ],
+    [
+     15.486,
+     7.203
+    ],
+    [
+     15.33,
+     7.206
+    ],
+    [
+     15.175,
+     7.206
+    ],
+    [
+     15.022,
+     7.206
+    ],
+    [
+     14.872,
+     7.206
+    ],
+    [
+     14.717,
+     7.205
+    ],
+    [
+     14.562,
+     7.202
+    ],
+    [
+     14.405,
+     7.197
+    ],
+    [
+     14.255,
+     7.195
+    ],
+    [
+     14.1,
+     7.191
+    ],
+    [
+     13.95,
+     7.19
+    ],
+    [
+     13.796,
+     7.19
+    ],
+    [
+     13.637,
+     7.192
+    ],
+    [
+     13.483,
+     7.193
+    ],
+    [
+     13.328,
+     7.195
+    ],
+    [
+     13.177,
+     7.198
+    ],
+    [
+     13.026,
+     7.2
+    ],
+    [
+     12.87,
+     7.203
+    ],
+    [
+     12.713,
+     7.205
+    ],
+    [
+     12.559,
+     7.206
+    ],
+    [
+     12.405,
+     7.207
+    ],
+    [
+     12.255,
+     7.206
+    ],
+    [
+     12.1,
+     7.205
+    ],
+    [
+     11.944,
+     7.203
+    ],
+    [
+     11.787,
+     7.197
+    ],
+    [
+     11.64,
+     7.193
+    ],
+    [
+     11.489,
+     7.2
+    ],
+    [
+     11.342,
+     7.187
+    ],
+    [
+     11.235,
+     7.105
+    ],
+    [
+     11.087,
+     7.056
+    ],
+    [
+     10.955,
+     6.987
+    ],
+    [
+     10.844,
+     6.881
+    ],
+    [
+     10.768,
+     6.754
+    ],
+    [
+     10.725,
+     6.608
+    ],
+    [
+     10.696,
+     6.457
+    ],
+    [
+     10.669,
+     6.304
+    ],
+    [
+     10.652,
+     6.147
+    ],
+    [
+     10.641,
+     5.994
+    ],
+    [
+     10.634,
+     5.838
+    ],
+    [
+     10.632,
+     5.683
+    ],
+    [
+     10.631,
+     5.528
+    ],
+    [
+     10.63,
+     5.374
+    ],
+    [
+     10.63,
+     5.224
+    ],
+    [
+     10.632,
+     5.07
+    ],
+    [
+     10.635,
+     4.914
+    ],
+    [
+     10.641,
+     4.758
+    ],
+    [
+     10.643,
+     4.607
+    ],
+    [
+     10.646,
+     4.453
+    ],
+    [
+     10.647,
+     4.303
+    ],
+    [
+     10.647,
+     4.148
+    ],
+    [
+     10.647,
+     3.991
+    ],
+    [
+     10.634,
+     3.845
+    ],
+    [
+     10.607,
+     3.696
+    ],
+    [
+     10.57,
+     3.547
+    ],
+    [
+     10.57,
+     3.547
+    ]
+   ],
+   "arrival": [
+    10.554,
+    3.556,
+    -178.4
+   ],
+   "pos_err_m": 0.103,
+   "heading_err_deg": 1.6,
+   "located_as": "Hành lang (trước cửa Phòng Debug)",
+   "located": {
+    "zone_id": "Hanh_Lang",
+    "display_name": "Hành lang (trước cửa Phòng Debug)",
+    "near_room": "Phong_Debug",
+    "relation": "outside_door"
+   },
+   "zone_ok": true,
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Phong_Debug",
+   "requested": "inside",
+   "placement": "inside",
+   "start": [
+    16.899,
+    7.187
+   ],
+   "target": [
+    8.42,
+    4.3
+   ],
+   "target_heading_deg": -180.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 65.1,
+   "path_len_m": 12.35,
+   "min_wall_clearance_m": 0.463,
+   "traj": [
+    [
+     16.899,
+     7.187
+    ],
+    [
+     16.866,
+     7.231
+    ],
+    [
+     16.859,
+     7.083
+    ],
+    [
+     16.876,
+     6.93
+    ],
+    [
+     16.885,
+     6.78
+    ],
+    [
+     16.887,
+     6.629
+    ],
+    [
+     16.886,
+     6.474
+    ],
+    [
+     16.883,
+     6.322
+    ],
+    [
+     16.881,
+     6.172
+    ],
+    [
+     16.881,
+     6.022
+    ],
+    [
+     16.881,
+     5.867
+    ],
+    [
+     16.884,
+     5.711
+    ],
+    [
+     16.89,
+     5.554
+    ],
+    [
+     16.892,
+     5.404
+    ],
+    [
+     16.895,
+     5.249
+    ],
+    [
+     16.896,
+     5.099
+    ],
+    [
+     16.896,
+     4.944
+    ],
+    [
+     16.895,
+     4.786
+    ],
+    [
+     16.893,
+     4.632
+    ],
+    [
+     16.902,
+     4.483
+    ],
+    [
+     16.897,
+     4.332
+    ],
+    [
+     16.87,
+     4.183
+    ],
+    [
+     16.815,
+     4.036
+    ],
+    [
+     16.732,
+     3.909
+    ],
+    [
+     16.61,
+     3.819
+    ],
+    [
+     16.479,
+     3.746
+    ],
+    [
+     16.337,
+     3.7
+    ],
+    [
+     16.202,
+     3.643
+    ],
+    [
+     16.049,
+     3.62
+    ],
+    [
+     15.895,
+     3.6
+    ],
+    [
+     15.738,
+     3.589
+    ],
+    [
+     15.586,
+     3.583
+    ],
+    [
+     15.427,
+     3.584
+    ],
+    [
+     15.273,
+     3.584
+    ],
+    [
+     15.123,
+     3.586
+    ],
+    [
+     14.972,
+     3.589
+    ],
+    [
+     14.821,
+     3.591
+    ],
+    [
+     14.67,
+     3.593
+    ],
+    [
+     14.513,
+     3.597
+    ],
+    [
+     14.357,
+     3.599
+    ],
+    [
+     14.202,
+     3.599
+    ],
+    [
+     14.048,
+     3.6
+    ],
+    [
+     13.899,
+     3.6
+    ],
+    [
+     13.744,
+     3.598
+    ],
+    [
+     13.588,
+     3.595
+    ],
+    [
+     13.431,
+     3.59
+    ],
+    [
+     13.281,
+     3.588
+    ],
+    [
+     13.126,
+     3.584
+    ],
+    [
+     12.976,
+     3.583
+    ],
+    [
+     12.821,
+     3.583
+    ],
+    [
+     12.663,
+     3.584
+    ],
+    [
+     12.508,
+     3.585
+    ],
+    [
+     12.358,
+     3.587
+    ],
+    [
+     12.207,
+     3.588
+    ],
+    [
+     12.057,
+     3.59
+    ],
+    [
+     11.905,
+     3.592
+    ],
+    [
+     11.748,
+     3.597
+    ],
+    [
+     11.592,
+     3.599
+    ],
+    [
+     11.438,
+     3.599
+    ],
+    [
+     11.284,
+     3.6
+    ],
+    [
+     11.134,
+     3.6
+    ],
+    [
+     10.979,
+     3.598
+    ],
+    [
+     10.824,
+     3.595
+    ],
+    [
+     10.667,
+     3.589
+    ],
+    [
+     10.516,
+     3.587
+    ],
+    [
+     10.362,
+     3.584
+    ],
+    [
+     10.212,
+     3.583
+    ],
+    [
+     10.057,
+     3.583
+    ],
+    [
+     9.899,
+     3.584
+    ],
+    [
+     9.748,
+     3.589
+    ],
+    [
+     9.597,
+     3.612
+    ],
+    [
+     9.449,
+     3.623
+    ],
+    [
+     9.307,
+     3.671
+    ],
+    [
+     9.171,
+     3.738
+    ],
+    [
+     9.038,
+     3.813
+    ],
+    [
+     8.907,
+     3.89
+    ],
+    [
+     8.781,
+     3.984
+    ],
+    [
+     8.674,
+     4.091
+    ],
+    [
+     8.554,
+     4.179
+    ],
+    [
+     8.451,
+     4.28
+    ],
+    [
+     8.451,
+     4.28
+    ]
+   ],
+   "arrival": [
+    8.438,
+    4.271,
+    177.6
+   ],
+   "pos_err_m": 0.034,
+   "heading_err_deg": 2.4,
+   "located_as": "Phòng Debug",
+   "located": {
+    "zone_id": "Phong_Debug",
+    "display_name": "Phòng Debug",
+    "relation": "inside"
+   },
+   "zone_ok": true,
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Khu_Lam_Viec",
+   "requested": "default",
+   "placement": "outside_door",
+   "start": [
+    16.899,
+    7.187
+   ],
+   "target": [
+    10.65,
+    10.76
+   ],
+   "target_heading_deg": -180.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 48.9,
+   "path_len_m": 9.26,
+   "min_wall_clearance_m": 0.423,
+   "traj": [
+    [
+     16.899,
+     7.187
+    ],
+    [
+     16.901,
+     7.275
+    ],
+    [
+     16.872,
+     7.422
+    ],
+    [
+     16.852,
+     7.572
+    ],
+    [
+     16.839,
+     7.723
+    ],
+    [
+     16.833,
+     7.878
+    ],
+    [
+     16.831,
+     8.037
+    ],
+    [
+     16.822,
+     8.188
+    ],
+    [
+     16.825,
+     8.335
+    ],
+    [
+     16.836,
+     8.482
+    ],
+    [
+     16.773,
+     8.623
+    ],
+    [
+     16.697,
+     8.756
+    ],
+    [
+     16.601,
+     8.871
+    ],
+    [
+     16.479,
+     8.955
+    ],
+    [
+     16.346,
+     9.023
+    ],
+    [
+     16.207,
+     9.089
+    ],
+    [
+     16.054,
+     9.115
+    ],
+    [
+     15.9,
+     9.127
+    ],
+    [
+     15.751,
+     9.135
+    ],
+    [
+     15.602,
+     9.138
+    ],
+    [
+     15.449,
+     9.138
+    ],
+    [
+     15.294,
+     9.14
+    ],
+    [
+     15.136,
+     9.143
+    ],
+    [
+     14.982,
+     9.145
+    ],
+    [
+     14.827,
+     9.148
+    ],
+    [
+     14.676,
+     9.151
+    ],
+    [
+     14.525,
+     9.153
+    ],
+    [
+     14.368,
+     9.157
+    ],
+    [
+     14.213,
+     9.159
+    ],
+    [
+     14.058,
+     9.159
+    ],
+    [
+     13.908,
+     9.159
+    ],
+    [
+     13.758,
+     9.16
+    ],
+    [
+     13.608,
+     9.16
+    ],
+    [
+     13.453,
+     9.158
+    ],
+    [
+     13.297,
+     9.155
+    ],
+    [
+     13.14,
+     9.15
+    ],
+    [
+     12.985,
+     9.146
+    ],
+    [
+     12.835,
+     9.144
+    ],
+    [
+     12.684,
+     9.143
+    ],
+    [
+     12.529,
+     9.143
+    ],
+    [
+     12.371,
+     9.144
+    ],
+    [
+     12.217,
+     9.146
+    ],
+    [
+     12.062,
+     9.149
+    ],
+    [
+     11.911,
+     9.15
+    ],
+    [
+     11.759,
+     9.152
+    ],
+    [
+     11.607,
+     9.152
+    ],
+    [
+     11.459,
+     9.154
+    ],
+    [
+     11.309,
+     9.151
+    ],
+    [
+     11.171,
+     9.212
+    ],
+    [
+     11.044,
+     9.297
+    ],
+    [
+     10.933,
+     9.398
+    ],
+    [
+     10.845,
+     9.515
+    ],
+    [
+     10.788,
+     9.651
+    ],
+    [
+     10.744,
+     9.797
+    ],
+    [
+     10.712,
+     9.941
+    ],
+    [
+     10.687,
+     10.097
+    ],
+    [
+     10.675,
+     10.248
+    ],
+    [
+     10.654,
+     10.393
+    ],
+    [
+     10.648,
+     10.544
+    ],
+    [
+     10.622,
+     10.693
+    ],
+    [
+     10.572,
+     10.701
+    ]
+   ],
+   "arrival": [
+    10.58,
+    10.711,
+    177.1
+   ],
+   "pos_err_m": 0.086,
+   "heading_err_deg": 2.9,
+   "located_as": "Hành lang (trước cửa Khu Làm việc)",
+   "located": {
+    "zone_id": "Hanh_Lang",
+    "display_name": "Hành lang (trước cửa Khu Làm việc)",
+    "near_room": "Khu_Lam_Viec",
+    "relation": "outside_door"
+   },
+   "zone_ok": true,
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Khu_Lam_Viec",
+   "requested": "inside",
+   "placement": "inside",
+   "start": [
+    16.899,
+    7.187
+   ],
+   "target": [
+    8.38,
+    10.18
+   ],
+   "target_heading_deg": -180.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 63.9,
+   "path_len_m": 11.44,
+   "min_wall_clearance_m": 0.423,
+   "traj": [
+    [
+     16.899,
+     7.187
+    ],
+    [
+     16.903,
+     7.275
+    ],
+    [
+     16.875,
+     7.428
+    ],
+    [
+     16.855,
+     7.584
+    ],
+    [
+     16.837,
+     7.736
+    ],
+    [
+     16.83,
+     7.889
+    ],
+    [
+     16.83,
+     8.048
+    ],
+    [
+     16.821,
+     8.193
+    ],
+    [
+     16.814,
+     8.341
+    ],
+    [
+     16.8,
+     8.492
+    ],
+    [
+     16.742,
+     8.633
+    ],
+    [
+     16.673,
+     8.772
+    ],
+    [
+     16.58,
+     8.893
+    ],
+    [
+     16.46,
+     8.977
+    ],
+    [
+     16.319,
+     9.029
+    ],
+    [
+     16.173,
+     9.073
+    ],
+    [
+     16.026,
+     9.111
+    ],
+    [
+     15.872,
+     9.133
+    ],
+    [
+     15.722,
+     9.139
+    ],
+    [
+     15.565,
+     9.141
+    ],
+    [
+     15.412,
+     9.143
+    ],
+    [
+     15.258,
+     9.145
+    ],
+    [
+     15.104,
+     9.147
+    ],
+    [
+     14.949,
+     9.149
+    ],
+    [
+     14.798,
+     9.15
+    ],
+    [
+     14.647,
+     9.153
+    ],
+    [
+     14.491,
+     9.157
+    ],
+    [
+     14.335,
+     9.159
+    ],
+    [
+     14.18,
+     9.159
+    ],
+    [
+     14.03,
+     9.159
+    ],
+    [
+     13.88,
+     9.16
+    ],
+    [
+     13.726,
+     9.159
+    ],
+    [
+     13.571,
+     9.157
+    ],
+    [
+     13.42,
+     9.155
+    ],
+    [
+     13.263,
+     9.15
+    ],
+    [
+     13.113,
+     9.158
+    ],
+    [
+     12.964,
+     9.155
+    ],
+    [
+     12.814,
+     9.171
+    ],
+    [
+     12.664,
+     9.215
+    ],
+    [
+     12.53,
+     9.288
+    ],
+    [
+     12.414,
+     9.391
+    ],
+    [
+     12.332,
+     9.518
+    ],
+    [
+     12.283,
+     9.66
+    ],
+    [
+     12.246,
+     9.806
+    ],
+    [
+     12.218,
+     9.952
+    ],
+    [
+     12.209,
+     10.102
+    ],
+    [
+     12.155,
+     10.249
+    ],
+    [
+     12.095,
+     10.395
+    ],
+    [
+     12.001,
+     10.512
+    ],
+    [
+     11.883,
+     10.606
+    ],
+    [
+     11.755,
+     10.678
+    ],
+    [
+     11.614,
+     10.718
+    ],
+    [
+     11.467,
+     10.746
+    ],
+    [
+     11.315,
+     10.764
+    ],
+    [
+     11.162,
+     10.775
+    ],
+    [
+     11.009,
+     10.783
+    ],
+    [
+     10.859,
+     10.788
+    ],
+    [
+     10.703,
+     10.793
+    ],
+    [
+     10.552,
+     10.796
+    ],
+    [
+     10.397,
+     10.799
+    ],
+    [
+     10.242,
+     10.799
+    ],
+    [
+     10.092,
+     10.799
+    ],
+    [
+     9.942,
+     10.8
+    ],
+    [
+     9.788,
+     10.799
+    ],
+    [
+     9.634,
+     10.792
+    ],
+    [
+     9.487,
+     10.8
+    ],
+    [
+     9.335,
+     10.787
+    ],
+    [
+     9.202,
+     10.721
+    ],
+    [
+     9.063,
+     10.67
+    ],
+    [
+     8.931,
+     10.604
+    ],
+    [
+     8.8,
+     10.534
+    ],
+    [
+     8.678,
+     10.434
+    ],
+    [
+     8.56,
+     10.34
+    ],
+    [
+     8.436,
+     10.256
+    ],
+    [
+     8.391,
+     10.231
+    ]
+   ],
+   "arrival": [
+    8.362,
+    10.213,
+    -178.0
+   ],
+   "pos_err_m": 0.037,
+   "heading_err_deg": 2.0,
+   "located_as": "Khu Làm việc",
+   "located": {
+    "zone_id": "Khu_Lam_Viec",
+    "display_name": "Khu Làm việc",
+    "relation": "inside"
+   },
+   "zone_ok": true,
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Khu_Vuc_Cafe",
+   "requested": "default",
+   "placement": "inside",
+   "start": [
+    16.899,
+    7.187
+   ],
+   "target": [
+    19.3,
+    16.22
+   ],
+   "target_heading_deg": -0.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 80.7,
+   "path_len_m": 14.81,
+   "min_wall_clearance_m": 0.383,
+   "traj": [
+    [
+     16.899,
+     7.187
+    ],
+    [
+     16.897,
+     7.322
+    ],
+    [
+     16.899,
+     7.474
+    ],
+    [
+     16.905,
+     7.622
+    ],
+    [
+     16.91,
+     7.776
+    ],
+    [
+     16.915,
+     7.927
+    ],
+    [
+     16.917,
+     8.08
+    ],
+    [
+     16.926,
+     8.232
+    ],
+    [
+     16.915,
+     8.382
+    ],
+    [
+     16.872,
+     8.524
+    ],
+    [
+     16.819,
+     8.67
+    ],
+    [
+     16.741,
+     8.8
+    ],
+    [
+     16.646,
+     8.918
+    ],
+    [
+     16.512,
+     8.99
+    ],
+    [
+     16.374,
+     9.05
+    ],
+    [
+     16.228,
+     9.087
+    ],
+    [
+     16.08,
+     9.126
+    ],
+    [
+     15.929,
+     9.154
+    ],
+    [
+     15.789,
+     9.193
+    ],
+    [
+     15.639,
+     9.191
+    ],
+    [
+     15.489,
+     9.167
+    ],
+    [
+     15.338,
+     9.156
+    ],
+    [
+     15.185,
+     9.165
+    ],
+    [
+     15.031,
+     9.192
+    ],
+    [
+     14.887,
+     9.213
+    ],
+    [
+     14.735,
+     9.231
+    ],
+    [
+     14.695,
+     9.373
+    ],
+    [
+     14.686,
+     9.521
+    ],
+    [
+     14.715,
+     9.67
+    ],
+    [
+     14.756,
+     9.816
+    ],
+    [
+     14.79,
+     9.97
+    ],
+    [
+     14.81,
+     10.121
+    ],
+    [
+     14.82,
+     10.273
+    ],
+    [
+     14.828,
+     10.423
+    ],
+    [
+     14.834,
+     10.577
+    ],
+    [
+     14.835,
+     10.732
+    ],
+    [
+     14.834,
+     10.882
+    ],
+    [
+     14.829,
+     11.039
+    ],
+    [
+     14.828,
+     11.19
+    ],
+    [
+     14.825,
+     11.344
+    ],
+    [
+     14.823,
+     11.494
+    ],
+    [
+     14.823,
+     11.649
+    ],
+    [
+     14.825,
+     11.808
+    ],
+    [
+     14.826,
+     11.962
+    ],
+    [
+     14.829,
+     12.117
+    ],
+    [
+     14.831,
+     12.268
+    ],
+    [
+     14.833,
+     12.419
+    ],
+    [
+     14.836,
+     12.576
+    ],
+    [
+     14.839,
+     12.732
+    ],
+    [
+     14.839,
+     12.887
+    ],
+    [
+     14.839,
+     13.041
+    ],
+    [
+     14.839,
+     13.191
+    ],
+    [
+     14.838,
+     13.346
+    ],
+    [
+     14.836,
+     13.502
+    ],
+    [
+     14.83,
+     13.658
+    ],
+    [
+     14.826,
+     13.813
+    ],
+    [
+     14.825,
+     13.964
+    ],
+    [
+     14.823,
+     14.114
+    ],
+    [
+     14.823,
+     14.269
+    ],
+    [
+     14.825,
+     14.428
+    ],
+    [
+     14.826,
+     14.582
+    ],
+    [
+     14.839,
+     14.732
+    ],
+    [
+     14.837,
+     14.886
+    ],
+    [
+     14.854,
+     15.038
+    ],
+    [
+     14.905,
+     15.181
+    ],
+    [
+     14.98,
+     15.313
+    ],
+    [
+     15.077,
+     15.428
+    ],
+    [
+     15.208,
+     15.498
+    ],
+    [
+     15.35,
+     15.553
+    ],
+    [
+     15.501,
+     15.602
+    ],
+    [
+     15.652,
+     15.627
+    ],
+    [
+     15.803,
+     15.642
+    ],
+    [
+     15.955,
+     15.655
+    ],
+    [
+     16.11,
+     15.66
+    ],
+    [
+     16.263,
+     15.659
+    ],
+    [
+     16.417,
+     15.661
+    ],
+    [
+     16.568,
+     15.661
+    ],
+    [
+     16.719,
+     15.66
+    ],
+    [
+     16.869,
+     15.66
+    ],
+    [
+     17.024,
+     15.661
+    ],
+    [
+     17.179,
+     15.664
+    ],
+    [
+     17.335,
+     15.67
+    ],
+    [
+     17.486,
+     15.673
+    ],
+    [
+     17.637,
+     15.674
+    ],
+    [
+     17.787,
+     15.676
+    ],
+    [
+     17.937,
+     15.677
+    ],
+    [
+     18.092,
+     15.671
+    ],
+    [
+     18.24,
+     15.673
+    ],
+    [
+     18.39,
+     15.678
+    ],
+    [
+     18.534,
+     15.718
+    ],
+    [
+     18.68,
+     15.765
+    ],
+    [
+     18.812,
+     15.835
+    ],
+    [
+     18.934,
+     15.927
+    ],
+    [
+     19.065,
+     15.999
+    ],
+    [
+     19.187,
+     16.089
+    ],
+    [
+     19.32,
+     16.164
+    ],
+    [
+     19.32,
+     16.164
+    ]
+   ],
+   "arrival": [
+    19.33,
+    16.183,
+    2.1
+   ],
+   "pos_err_m": 0.048,
+   "heading_err_deg": 2.1,
+   "located_as": "Khu vực Cafe",
+   "located": {
+    "zone_id": "Khu_Vuc_Cafe",
+    "display_name": "Khu vực Cafe",
+    "relation": "inside"
+   },
+   "zone_ok": true,
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Phong_Phu",
+   "requested": "default",
+   "placement": "outside_door",
+   "start": [
+    16.899,
+    7.187
+   ],
+   "target": [
+    10.65,
+    21.74
+   ],
+   "target_heading_deg": -180.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 99.3,
+   "path_len_m": 20.64,
+   "min_wall_clearance_m": 0.383,
+   "traj": [
+    [
+     16.899,
+     7.187
+    ],
+    [
+     16.897,
+     7.322
+    ],
+    [
+     16.899,
+     7.474
+    ],
+    [
+     16.905,
+     7.622
+    ],
+    [
+     16.91,
+     7.776
+    ],
+    [
+     16.915,
+     7.927
+    ],
+    [
+     16.917,
+     8.08
+    ],
+    [
+     16.926,
+     8.232
+    ],
+    [
+     16.915,
+     8.382
+    ],
+    [
+     16.872,
+     8.524
+    ],
+    [
+     16.819,
+     8.67
+    ],
+    [
+     16.741,
+     8.8
+    ],
+    [
+     16.646,
+     8.918
+    ],
+    [
+     16.512,
+     8.99
+    ],
+    [
+     16.374,
+     9.05
+    ],
+    [
+     16.228,
+     9.087
+    ],
+    [
+     16.08,
+     9.126
+    ],
+    [
+     15.929,
+     9.154
+    ],
+    [
+     15.789,
+     9.193
+    ],
+    [
+     15.639,
+     9.191
+    ],
+    [
+     15.489,
+     9.167
+    ],
+    [
+     15.338,
+     9.156
+    ],
+    [
+     15.185,
+     9.164
+    ],
+    [
+     15.032,
+     9.173
+    ],
+    [
+     14.882,
+     9.188
+    ],
+    [
+     14.736,
+     9.218
+    ],
+    [
+     14.623,
+     9.289
+    ],
+    [
+     14.616,
+     9.437
+    ],
+    [
+     14.617,
+     9.588
+    ],
+    [
+     14.72,
+     9.693
+    ],
+    [
+     14.743,
+     9.85
+    ],
+    [
+     14.781,
+     9.997
+    ],
+    [
+     14.805,
+     10.144
+    ],
+    [
+     14.819,
+     10.297
+    ],
+    [
+     14.826,
+     10.45
+    ],
+    [
+     14.831,
+     10.601
+    ],
+    [
+     14.836,
+     10.757
+    ],
+    [
+     14.838,
+     10.916
+    ],
+    [
+     14.839,
+     11.065
+    ],
+    [
+     14.838,
+     11.22
+    ],
+    [
+     14.835,
+     11.376
+    ],
+    [
+     14.83,
+     11.533
+    ],
+    [
+     14.826,
+     11.688
+    ],
+    [
+     14.825,
+     11.838
+    ],
+    [
+     14.824,
+     11.988
+    ],
+    [
+     14.823,
+     12.143
+    ],
+    [
+     14.824,
+     12.301
+    ],
+    [
+     14.826,
+     12.456
+    ],
+    [
+     14.829,
+     12.611
+    ],
+    [
+     14.83,
+     12.762
+    ],
+    [
+     14.833,
+     12.913
+    ],
+    [
+     14.837,
+     13.069
+    ],
+    [
+     14.839,
+     13.225
+    ],
+    [
+     14.838,
+     13.38
+    ],
+    [
+     14.839,
+     13.53
+    ],
+    [
+     14.839,
+     13.68
+    ],
+    [
+     14.839,
+     13.83
+    ],
+    [
+     14.838,
+     13.985
+    ],
+    [
+     14.835,
+     14.14
+    ],
+    [
+     14.83,
+     14.297
+    ],
+    [
+     14.826,
+     14.452
+    ],
+    [
+     14.824,
+     14.602
+    ],
+    [
+     14.824,
+     14.752
+    ],
+    [
+     14.823,
+     14.907
+    ],
+    [
+     14.824,
+     15.066
+    ],
+    [
+     14.826,
+     15.22
+    ],
+    [
+     14.829,
+     15.376
+    ],
+    [
+     14.83,
+     15.526
+    ],
+    [
+     14.832,
+     15.678
+    ],
+    [
+     14.837,
+     15.835
+    ],
+    [
+     14.839,
+     15.99
+    ],
+    [
+     14.839,
+     16.145
+    ],
+    [
+     14.839,
+     16.295
+    ],
+    [
+     14.839,
+     16.445
+    ],
+    [
+     14.839,
+     16.595
+    ],
+    [
+     14.838,
+     16.75
+    ],
+    [
+     14.836,
+     16.905
+    ],
+    [
+     14.83,
+     17.062
+    ],
+    [
+     14.825,
+     17.217
+    ],
+    [
+     14.824,
+     17.367
+    ],
+    [
+     14.823,
+     17.517
+    ],
+    [
+     14.823,
+     17.672
+    ],
+    [
+     14.824,
+     17.83
+    ],
+    [
+     14.826,
+     17.984
+    ],
+    [
+     14.828,
+     18.14
+    ],
+    [
+     14.83,
+     18.29
+    ],
+    [
+     14.832,
+     18.442
+    ],
+    [
+     14.837,
+     18.599
+    ],
+    [
+     14.839,
+     18.754
+    ],
+    [
+     14.839,
+     18.909
+    ],
+    [
+     14.839,
+     19.059
+    ],
+    [
+     14.839,
+     19.209
+    ],
+    [
+     14.839,
+     19.359
+    ],
+    [
+     14.838,
+     19.514
+    ],
+    [
+     14.836,
+     19.67
+    ],
+    [
+     14.83,
+     19.826
+    ],
+    [
+     14.827,
+     19.977
+    ],
+    [
+     14.825,
+     20.127
+    ],
+    [
+     14.824,
+     20.278
+    ],
+    [
+     14.824,
+     20.428
+    ],
+    [
+     14.823,
+     20.582
+    ],
+    [
+     14.839,
+     20.742
+    ],
+    [
+     14.828,
+     20.885
+    ],
+    [
+     14.817,
+     21.036
+    ],
+    [
+     14.786,
+     21.182
+    ],
+    [
+     14.731,
+     21.324
+    ],
+    [
+     14.643,
+     21.449
+    ],
+    [
+     14.521,
+     21.536
+    ],
+    [
+     14.389,
+     21.6
+    ],
+    [
+     14.248,
+     21.646
+    ],
+    [
+     14.1,
+     21.68
+    ],
+    [
+     13.946,
+     21.719
+    ],
+    [
+     13.799,
+     21.753
+    ],
+    [
+     13.648,
+     21.77
+    ],
+    [
+     13.491,
+     21.787
+    ],
+    [
+     13.342,
+     21.787
+    ],
+    [
+     13.19,
+     21.783
+    ],
+    [
+     13.034,
+     21.768
+    ],
+    [
+     12.884,
+     21.758
+    ],
+    [
+     12.734,
+     21.751
+    ],
+    [
+     12.578,
+     21.748
+    ],
+    [
+     12.422,
+     21.747
+    ],
+    [
+     12.263,
+     21.75
+    ],
+    [
+     12.111,
+     21.754
+    ],
+    [
+     11.96,
+     21.752
+    ],
+    [
+     11.806,
+     21.752
+    ],
+    [
+     11.652,
+     21.754
+    ],
+    [
+     11.495,
+     21.757
+    ],
+    [
+     11.339,
+     21.758
+    ],
+    [
+     11.184,
+     21.759
+    ],
+    [
+     11.033,
+     21.743
+    ],
+    [
+     10.882,
+     21.742
+    ],
+    [
+     10.734,
+     21.736
+    ],
+    [
+     10.734,
+     21.736
+    ]
+   ],
+   "arrival": [
+    10.739,
+    21.724,
+    -178.3
+   ],
+   "pos_err_m": 0.09,
+   "heading_err_deg": 1.7,
+   "located_as": "Hành lang (trước cửa Phòng trống)",
+   "located": {
+    "zone_id": "Hanh_Lang",
+    "display_name": "Hành lang (trước cửa Phòng trống)",
+    "near_room": "Phong_Phu",
+    "relation": "outside_door"
+   },
+   "zone_ok": true,
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Phong_Phu",
+   "requested": "inside",
+   "placement": "inside",
+   "start": [
+    16.899,
+    7.187
+   ],
+   "target": [
+    7.9,
+    21.74
+   ],
+   "target_heading_deg": -180.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 111.5,
+   "path_len_m": 23.43,
+   "min_wall_clearance_m": 0.383,
+   "traj": [
+    [
+     16.899,
+     7.187
+    ],
+    [
+     16.897,
+     7.322
+    ],
+    [
+     16.899,
+     7.474
+    ],
+    [
+     16.905,
+     7.622
+    ],
+    [
+     16.91,
+     7.776
+    ],
+    [
+     16.915,
+     7.927
+    ],
+    [
+     16.917,
+     8.08
+    ],
+    [
+     16.926,
+     8.232
+    ],
+    [
+     16.915,
+     8.382
+    ],
+    [
+     16.872,
+     8.524
+    ],
+    [
+     16.819,
+     8.67
+    ],
+    [
+     16.741,
+     8.8
+    ],
+    [
+     16.646,
+     8.918
+    ],
+    [
+     16.512,
+     8.99
+    ],
+    [
+     16.374,
+     9.05
+    ],
+    [
+     16.228,
+     9.087
+    ],
+    [
+     16.08,
+     9.126
+    ],
+    [
+     15.929,
+     9.154
+    ],
+    [
+     15.789,
+     9.193
+    ],
+    [
+     15.639,
+     9.191
+    ],
+    [
+     15.489,
+     9.167
+    ],
+    [
+     15.338,
+     9.156
+    ],
+    [
+     15.185,
+     9.164
+    ],
+    [
+     15.03,
+     9.173
+    ],
+    [
+     14.88,
+     9.188
+    ],
+    [
+     14.732,
+     9.219
+    ],
+    [
+     14.627,
+     9.285
+    ],
+    [
+     14.618,
+     9.434
+    ],
+    [
+     14.622,
+     9.586
+    ],
+    [
+     14.722,
+     9.701
+    ],
+    [
+     14.755,
+     9.85
+    ],
+    [
+     14.79,
+     10.001
+    ],
+    [
+     14.81,
+     10.152
+    ],
+    [
+     14.822,
+     10.306
+    ],
+    [
+     14.829,
+     10.459
+    ],
+    [
+     14.832,
+     10.611
+    ],
+    [
+     14.835,
+     10.763
+    ],
+    [
+     14.837,
+     10.918
+    ],
+    [
+     14.835,
+     11.073
+    ],
+    [
+     14.83,
+     11.229
+    ],
+    [
+     14.828,
+     11.379
+    ],
+    [
+     14.825,
+     11.534
+    ],
+    [
+     14.823,
+     11.689
+    ],
+    [
+     14.823,
+     11.843
+    ],
+    [
+     14.824,
+     11.997
+    ],
+    [
+     14.826,
+     12.152
+    ],
+    [
+     14.826,
+     12.302
+    ],
+    [
+     14.828,
+     12.453
+    ],
+    [
+     14.831,
+     12.604
+    ],
+    [
+     14.834,
+     12.76
+    ],
+    [
+     14.837,
+     12.911
+    ],
+    [
+     14.839,
+     13.067
+    ],
+    [
+     14.839,
+     13.222
+    ],
+    [
+     14.839,
+     13.376
+    ],
+    [
+     14.84,
+     13.526
+    ],
+    [
+     14.839,
+     13.681
+    ],
+    [
+     14.835,
+     13.836
+    ],
+    [
+     14.829,
+     13.993
+    ],
+    [
+     14.827,
+     14.144
+    ],
+    [
+     14.825,
+     14.298
+    ],
+    [
+     14.823,
+     14.449
+    ],
+    [
+     14.823,
+     14.604
+    ],
+    [
+     14.824,
+     14.762
+    ],
+    [
+     14.826,
+     14.916
+    ],
+    [
+     14.826,
+     15.067
+    ],
+    [
+     14.828,
+     15.218
+    ],
+    [
+     14.831,
+     15.369
+    ],
+    [
+     14.833,
+     15.52
+    ],
+    [
+     14.837,
+     15.676
+    ],
+    [
+     14.839,
+     15.832
+    ],
+    [
+     14.839,
+     15.987
+    ],
+    [
+     14.839,
+     16.137
+    ],
+    [
+     14.84,
+     16.287
+    ],
+    [
+     14.84,
+     16.437
+    ],
+    [
+     14.838,
+     16.592
+    ],
+    [
+     14.835,
+     16.748
+    ],
+    [
+     14.83,
+     16.904
+    ],
+    [
+     14.826,
+     17.059
+    ],
+    [
+     14.824,
+     17.21
+    ],
+    [
+     14.823,
+     17.36
+    ],
+    [
+     14.823,
+     17.515
+    ],
+    [
+     14.824,
+     17.673
+    ],
+    [
+     14.826,
+     17.828
+    ],
+    [
+     14.829,
+     17.983
+    ],
+    [
+     14.83,
+     18.134
+    ],
+    [
+     14.832,
+     18.285
+    ],
+    [
+     14.837,
+     18.442
+    ],
+    [
+     14.839,
+     18.598
+    ],
+    [
+     14.839,
+     18.752
+    ],
+    [
+     14.839,
+     18.903
+    ],
+    [
+     14.84,
+     19.053
+    ],
+    [
+     14.839,
+     19.207
+    ],
+    [
+     14.837,
+     19.362
+    ],
+    [
+     14.835,
+     19.513
+    ],
+    [
+     14.83,
+     19.67
+    ],
+    [
+     14.826,
+     19.825
+    ],
+    [
+     14.824,
+     19.975
+    ],
+    [
+     14.823,
+     20.125
+    ],
+    [
+     14.823,
+     20.28
+    ],
+    [
+     14.824,
+     20.439
+    ],
+    [
+     14.826,
+     20.593
+    ],
+    [
+     14.836,
+     20.748
+    ],
+    [
+     14.824,
+     20.896
+    ],
+    [
+     14.821,
+     21.048
+    ],
+    [
+     14.752,
+     21.184
+    ],
+    [
+     14.699,
+     21.324
+    ],
+    [
+     14.625,
+     21.455
+    ],
+    [
+     14.54,
+     21.572
+    ],
+    [
+     14.409,
+     21.648
+    ],
+    [
+     14.266,
+     21.697
+    ],
+    [
+     14.11,
+     21.727
+    ],
+    [
+     13.954,
+     21.752
+    ],
+    [
+     13.804,
+     21.764
+    ],
+    [
+     13.648,
+     21.766
+    ],
+    [
+     13.495,
+     21.768
+    ],
+    [
+     13.341,
+     21.767
+    ],
+    [
+     13.183,
+     21.767
+    ],
+    [
+     13.028,
+     21.77
+    ],
+    [
+     12.874,
+     21.772
+    ],
+    [
+     12.719,
+     21.774
+    ],
+    [
+     12.568,
+     21.775
+    ],
+    [
+     12.418,
+     21.777
+    ],
+    [
+     12.261,
+     21.78
+    ],
+    [
+     12.105,
+     21.781
+    ],
+    [
+     11.95,
+     21.781
+    ],
+    [
+     11.796,
+     21.78
+    ],
+    [
+     11.642,
+     21.779
+    ],
+    [
+     11.487,
+     21.776
+    ],
+    [
+     11.336,
+     21.773
+    ],
+    [
+     11.18,
+     21.767
+    ],
+    [
+     11.025,
+     21.762
+    ],
+    [
+     10.874,
+     21.759
+    ],
+    [
+     10.724,
+     21.758
+    ],
+    [
+     10.569,
+     21.757
+    ],
+    [
+     10.411,
+     21.757
+    ],
+    [
+     10.256,
+     21.758
+    ],
+    [
+     10.101,
+     21.76
+    ],
+    [
+     9.951,
+     21.761
+    ],
+    [
+     9.799,
+     21.762
+    ],
+    [
+     9.642,
+     21.766
+    ],
+    [
+     9.486,
+     21.767
+    ],
+    [
+     9.332,
+     21.766
+    ],
+    [
+     9.182,
+     21.765
+    ],
+    [
+     9.032,
+     21.765
+    ],
+    [
+     8.882,
+     21.765
+    ],
+    [
+     8.727,
+     21.762
+    ],
+    [
+     8.571,
+     21.759
+    ],
+    [
+     8.415,
+     21.753
+    ],
+    [
+     8.258,
+     21.754
+    ],
+    [
+     8.111,
+     21.753
+    ],
+    [
+     8.007,
+     21.751
+    ]
+   ],
+   "arrival": [
+    7.997,
+    21.751,
+    -179.2
+   ],
+   "pos_err_m": 0.098,
+   "heading_err_deg": 0.8,
+   "located_as": "Phòng trống",
+   "located": {
+    "zone_id": "Phong_Phu",
+    "display_name": "Phòng trống",
+    "relation": "inside"
+   },
+   "zone_ok": true,
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Phong_Hop_3",
+   "requested": "inside",
+   "placement": "inside",
+   "start": [
+    16.899,
+    7.187
+   ],
+   "target": [
+    6.06,
+    28.74
+   ],
+   "target_heading_deg": 90.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 158.7,
+   "path_len_m": 32.34,
+   "min_wall_clearance_m": 0.376,
+   "traj": [
+    [
+     16.899,
+     7.187
+    ],
+    [
+     16.897,
+     7.322
+    ],
+    [
+     16.899,
+     7.474
+    ],
+    [
+     16.905,
+     7.622
+    ],
+    [
+     16.91,
+     7.776
+    ],
+    [
+     16.915,
+     7.927
+    ],
+    [
+     16.917,
+     8.08
+    ],
+    [
+     16.926,
+     8.232
+    ],
+    [
+     16.915,
+     8.382
+    ],
+    [
+     16.872,
+     8.524
+    ],
+    [
+     16.819,
+     8.67
+    ],
+    [
+     16.741,
+     8.8
+    ],
+    [
+     16.646,
+     8.918
+    ],
+    [
+     16.512,
+     8.99
+    ],
+    [
+     16.374,
+     9.05
+    ],
+    [
+     16.228,
+     9.087
+    ],
+    [
+     16.08,
+     9.126
+    ],
+    [
+     15.929,
+     9.154
+    ],
+    [
+     15.789,
+     9.193
+    ],
+    [
+     15.639,
+     9.191
+    ],
+    [
+     15.489,
+     9.167
+    ],
+    [
+     15.338,
+     9.156
+    ],
+    [
+     15.185,
+     9.164
+    ],
+    [
+     15.031,
+     9.176
+    ],
+    [
+     14.881,
+     9.193
+    ],
+    [
+     14.733,
+     9.219
+    ],
+    [
+     14.634,
+     9.291
+    ],
+    [
+     14.629,
+     9.439
+    ],
+    [
+     14.622,
+     9.587
+    ],
+    [
+     14.722,
+     9.701
+    ],
+    [
+     14.76,
+     9.849
+    ],
+    [
+     14.795,
+     9.997
+    ],
+    [
+     14.819,
+     10.15
+    ],
+    [
+     14.83,
+     10.3
+    ],
+    [
+     14.841,
+     10.446
+    ],
+    [
+     14.848,
+     10.604
+    ],
+    [
+     14.843,
+     10.746
+    ],
+    [
+     14.824,
+     10.905
+    ],
+    [
+     14.823,
+     11.062
+    ],
+    [
+     14.826,
+     11.215
+    ],
+    [
+     14.829,
+     11.367
+    ],
+    [
+     14.832,
+     11.521
+    ],
+    [
+     14.835,
+     11.674
+    ],
+    [
+     14.838,
+     11.83
+    ],
+    [
+     14.839,
+     11.985
+    ],
+    [
+     14.84,
+     12.139
+    ],
+    [
+     14.84,
+     12.289
+    ],
+    [
+     14.838,
+     12.444
+    ],
+    [
+     14.835,
+     12.599
+    ],
+    [
+     14.83,
+     12.756
+    ],
+    [
+     14.826,
+     12.911
+    ],
+    [
+     14.824,
+     13.061
+    ],
+    [
+     14.823,
+     13.211
+    ],
+    [
+     14.823,
+     13.366
+    ],
+    [
+     14.824,
+     13.524
+    ],
+    [
+     14.826,
+     13.678
+    ],
+    [
+     14.828,
+     13.834
+    ],
+    [
+     14.83,
+     13.985
+    ],
+    [
+     14.835,
+     14.141
+    ],
+    [
+     14.837,
+     14.292
+    ],
+    [
+     14.839,
+     14.448
+    ],
+    [
+     14.839,
+     14.602
+    ],
+    [
+     14.839,
+     14.752
+    ],
+    [
+     14.839,
+     14.902
+    ],
+    [
+     14.839,
+     15.052
+    ],
+    [
+     14.838,
+     15.207
+    ],
+    [
+     14.836,
+     15.362
+    ],
+    [
+     14.83,
+     15.519
+    ],
+    [
+     14.827,
+     15.669
+    ],
+    [
+     14.825,
+     15.82
+    ],
+    [
+     14.824,
+     15.97
+    ],
+    [
+     14.824,
+     16.12
+    ],
+    [
+     14.823,
+     16.275
+    ],
+    [
+     14.824,
+     16.434
+    ],
+    [
+     14.826,
+     16.588
+    ],
+    [
+     14.828,
+     16.744
+    ],
+    [
+     14.831,
+     16.894
+    ],
+    [
+     14.833,
+     17.045
+    ],
+    [
+     14.837,
+     17.202
+    ],
+    [
+     14.838,
+     17.358
+    ],
+    [
+     14.839,
+     17.513
+    ],
+    [
+     14.84,
+     17.667
+    ],
+    [
+     14.839,
+     17.817
+    ],
+    [
+     14.838,
+     17.972
+    ],
+    [
+     14.836,
+     18.128
+    ],
+    [
+     14.83,
+     18.284
+    ],
+    [
+     14.827,
+     18.435
+    ],
+    [
+     14.825,
+     18.585
+    ],
+    [
+     14.825,
+     18.735
+    ],
+    [
+     14.823,
+     18.885
+    ],
+    [
+     14.823,
+     19.04
+    ],
+    [
+     14.824,
+     19.199
+    ],
+    [
+     14.825,
+     19.353
+    ],
+    [
+     14.828,
+     19.508
+    ],
+    [
+     14.831,
+     19.659
+    ],
+    [
+     14.833,
+     19.81
+    ],
+    [
+     14.837,
+     19.966
+    ],
+    [
+     14.838,
+     20.122
+    ],
+    [
+     14.839,
+     20.277
+    ],
+    [
+     14.839,
+     20.427
+    ],
+    [
+     14.839,
+     20.577
+    ],
+    [
+     14.84,
+     20.727
+    ],
+    [
+     14.839,
+     20.881
+    ],
+    [
+     14.835,
+     21.037
+    ],
+    [
+     14.829,
+     21.194
+    ],
+    [
+     14.827,
+     21.345
+    ],
+    [
+     14.825,
+     21.499
+    ],
+    [
+     14.823,
+     21.649
+    ],
+    [
+     14.823,
+     21.805
+    ],
+    [
+     14.824,
+     21.963
+    ],
+    [
+     14.826,
+     22.117
+    ],
+    [
+     14.828,
+     22.273
+    ],
+    [
+     14.831,
+     22.423
+    ],
+    [
+     14.832,
+     22.575
+    ],
+    [
+     14.836,
+     22.732
+    ],
+    [
+     14.839,
+     22.888
+    ],
+    [
+     14.839,
+     23.042
+    ],
+    [
+     14.839,
+     23.196
+    ],
+    [
+     14.839,
+     23.346
+    ],
+    [
+     14.839,
+     23.501
+    ],
+    [
+     14.835,
+     23.656
+    ],
+    [
+     14.83,
+     23.813
+    ],
+    [
+     14.827,
+     23.963
+    ],
+    [
+     14.824,
+     24.118
+    ],
+    [
+     14.823,
+     24.268
+    ],
+    [
+     14.823,
+     24.423
+    ],
+    [
+     14.824,
+     24.581
+    ],
+    [
+     14.825,
+     24.736
+    ],
+    [
+     14.828,
+     24.891
+    ],
+    [
+     14.831,
+     25.042
+    ],
+    [
+     14.833,
+     25.193
+    ],
+    [
+     14.837,
+     25.348
+    ],
+    [
+     14.828,
+     25.498
+    ],
+    [
+     14.827,
+     25.646
+    ],
+    [
+     14.772,
+     25.779
+    ],
+    [
+     14.744,
+     25.925
+    ],
+    [
+     14.677,
+     26.062
+    ],
+    [
+     14.577,
+     26.178
+    ],
+    [
+     14.451,
+     26.261
+    ],
+    [
+     14.315,
+     26.318
+    ],
+    [
+     14.164,
+     26.348
+    ],
+    [
+     14.014,
+     26.384
+    ],
+    [
+     13.857,
+     26.405
+    ],
+    [
+     13.697,
+     26.417
+    ],
+    [
+     13.548,
+     26.425
+    ],
+    [
+     13.393,
+     26.432
+    ],
+    [
+     13.242,
+     26.436
+    ],
+    [
+     13.087,
+     26.438
+    ],
+    [
+     12.932,
+     26.438
+    ],
+    [
+     12.782,
+     26.439
+    ],
+    [
+     12.632,
+     26.44
+    ],
+    [
+     12.483,
+     26.439
+    ],
+    [
+     12.327,
+     26.438
+    ],
+    [
+     12.171,
+     26.436
+    ],
+    [
+     12.015,
+     26.43
+    ],
+    [
+     11.865,
+     26.427
+    ],
+    [
+     11.714,
+     26.425
+    ],
+    [
+     11.564,
+     26.424
+    ],
+    [
+     11.414,
+     26.424
+    ],
+    [
+     11.259,
+     26.423
+    ],
+    [
+     11.1,
+     26.424
+    ],
+    [
+     10.946,
+     26.426
+    ],
+    [
+     10.79,
+     26.428
+    ],
+    [
+     10.64,
+     26.431
+    ],
+    [
+     10.489,
+     26.433
+    ],
+    [
+     10.332,
+     26.437
+    ],
+    [
+     10.176,
+     26.438
+    ],
+    [
+     10.021,
+     26.439
+    ],
+    [
+     9.867,
+     26.44
+    ],
+    [
+     9.717,
+     26.439
+    ],
+    [
+     9.562,
+     26.438
+    ],
+    [
+     9.406,
+     26.436
+    ],
+    [
+     9.249,
+     26.43
+    ],
+    [
+     9.094,
+     26.425
+    ],
+    [
+     8.944,
+     26.424
+    ],
+    [
+     8.794,
+     26.423
+    ],
+    [
+     8.64,
+     26.423
+    ],
+    [
+     8.481,
+     26.424
+    ],
+    [
+     8.326,
+     26.426
+    ],
+    [
+     8.171,
+     26.429
+    ],
+    [
+     8.02,
+     26.43
+    ],
+    [
+     7.869,
+     26.432
+    ],
+    [
+     7.712,
+     26.437
+    ],
+    [
+     7.556,
+     26.439
+    ],
+    [
+     7.402,
+     26.439
+    ],
+    [
+     7.252,
+     26.439
+    ],
+    [
+     7.106,
+     26.431
+    ],
+    [
+     6.96,
+     26.448
+    ],
+    [
+     6.809,
+     26.464
+    ],
+    [
+     6.66,
+     26.508
+    ],
+    [
+     6.526,
+     26.575
+    ],
+    [
+     6.405,
+     26.67
+    ],
+    [
+     6.298,
+     26.696
+    ],
+    [
+     6.228,
+     26.725
+    ],
+    [
+     6.249,
+     26.88
+    ],
+    [
+     6.266,
+     27.03
+    ],
+    [
+     6.268,
+     27.176
+    ],
+    [
+     6.266,
+     27.32
+    ],
+    [
+     6.183,
+     27.417
+    ],
+    [
+     6.125,
+     27.56
+    ],
+    [
+     6.102,
+     27.71
+    ],
+    [
+     6.1,
+     27.86
+    ],
+    [
+     6.106,
+     28.017
+    ],
+    [
+     6.109,
+     28.175
+    ],
+    [
+     6.114,
+     28.324
+    ],
+    [
+     6.112,
+     28.47
+    ],
+    [
+     6.089,
+     28.617
+    ],
+    [
+     6.049,
+     28.705
+    ]
+   ],
+   "arrival": [
+    6.062,
+    28.705,
+    92.2
+   ],
+   "pos_err_m": 0.035,
+   "heading_err_deg": 2.2,
+   "located_as": "Phòng họp 3",
+   "located": {
+    "zone_id": "Phong_Hop_3",
+    "display_name": "Phòng họp 3",
+    "relation": "inside"
+   },
+   "zone_ok": true,
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Sanh_Chinh",
+   "requested": "default",
+   "placement": "outside_door",
+   "start": [
+    14.521,
+    20.013
+   ],
+   "target": [
+    17.4,
+    8.83
+   ],
+   "target_heading_deg": 180.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 114.3,
+   "path_len_m": 24.19,
+   "min_wall_clearance_m": 0.423,
+   "traj": [
+    [
+     14.521,
+     20.013
+    ],
+    [
+     14.461,
+     19.967
+    ],
+    [
+     14.31,
+     19.983
+    ],
+    [
+     14.157,
+     20.01
+    ],
+    [
+     14.011,
+     20.028
+    ],
+    [
+     13.859,
+     20.052
+    ],
+    [
+     13.706,
+     20.061
+    ],
+    [
+     13.555,
+     20.066
+    ],
+    [
+     13.402,
+     20.06
+    ],
+    [
+     13.244,
+     20.041
+    ],
+    [
+     13.091,
+     20.036
+    ],
+    [
+     12.936,
+     20.03
+    ],
+    [
+     12.781,
+     20.024
+    ],
+    [
+     12.623,
+     20.017
+    ],
+    [
+     12.473,
+     20.017
+    ],
+    [
+     12.323,
+     20.016
+    ],
+    [
+     12.172,
+     20.015
+    ],
+    [
+     12.017,
+     20.015
+    ],
+    [
+     11.859,
+     20.017
+    ],
+    [
+     11.705,
+     20.018
+    ],
+    [
+     11.549,
+     20.021
+    ],
+    [
+     11.398,
+     20.028
+    ],
+    [
+     11.249,
+     20.018
+    ],
+    [
+     11.104,
+     20.021
+    ],
+    [
+     10.984,
+     19.955
+    ],
+    [
+     10.842,
+     19.897
+    ],
+    [
+     10.711,
+     19.832
+    ],
+    [
+     10.585,
+     19.755
+    ],
+    [
+     10.498,
+     19.631
+    ],
+    [
+     10.446,
+     19.487
+    ],
+    [
+     10.416,
+     19.333
+    ],
+    [
+     10.387,
+     19.182
+    ],
+    [
+     10.373,
+     19.035
+    ],
+    [
+     10.366,
+     18.879
+    ],
+    [
+     10.363,
+     18.726
+    ],
+    [
+     10.362,
+     18.574
+    ],
+    [
+     10.358,
+     18.419
+    ],
+    [
+     10.353,
+     18.26
+    ],
+    [
+     10.351,
+     18.109
+    ],
+    [
+     10.348,
+     17.958
+    ],
+    [
+     10.343,
+     17.802
+    ],
+    [
+     10.341,
+     17.646
+    ],
+    [
+     10.341,
+     17.491
+    ],
+    [
+     10.341,
+     17.341
+    ],
+    [
+     10.341,
+     17.191
+    ],
+    [
+     10.341,
+     17.041
+    ],
+    [
+     10.342,
+     16.886
+    ],
+    [
+     10.345,
+     16.73
+    ],
+    [
+     10.35,
+     16.574
+    ],
+    [
+     10.353,
+     16.423
+    ],
+    [
+     10.355,
+     16.273
+    ],
+    [
+     10.356,
+     16.122
+    ],
+    [
+     10.356,
+     15.972
+    ],
+    [
+     10.357,
+     15.817
+    ],
+    [
+     10.355,
+     15.659
+    ],
+    [
+     10.354,
+     15.505
+    ],
+    [
+     10.352,
+     15.349
+    ],
+    [
+     10.349,
+     15.199
+    ],
+    [
+     10.347,
+     15.048
+    ],
+    [
+     10.343,
+     14.891
+    ],
+    [
+     10.342,
+     14.735
+    ],
+    [
+     10.341,
+     14.58
+    ],
+    [
+     10.34,
+     14.426
+    ],
+    [
+     10.341,
+     14.276
+    ],
+    [
+     10.342,
+     14.121
+    ],
+    [
+     10.345,
+     13.965
+    ],
+    [
+     10.35,
+     13.809
+    ],
+    [
+     10.353,
+     13.658
+    ],
+    [
+     10.354,
+     13.508
+    ],
+    [
+     10.355,
+     13.357
+    ],
+    [
+     10.357,
+     13.203
+    ],
+    [
+     10.357,
+     13.049
+    ],
+    [
+     10.356,
+     12.894
+    ],
+    [
+     10.355,
+     12.74
+    ],
+    [
+     10.352,
+     12.585
+    ],
+    [
+     10.349,
+     12.434
+    ],
+    [
+     10.347,
+     12.283
+    ],
+    [
+     10.344,
+     12.126
+    ],
+    [
+     10.342,
+     11.97
+    ],
+    [
+     10.341,
+     11.815
+    ],
+    [
+     10.341,
+     11.661
+    ],
+    [
+     10.341,
+     11.511
+    ],
+    [
+     10.342,
+     11.357
+    ],
+    [
+     10.344,
+     11.201
+    ],
+    [
+     10.35,
+     11.045
+    ],
+    [
+     10.353,
+     10.894
+    ],
+    [
+     10.354,
+     10.743
+    ],
+    [
+     10.356,
+     10.593
+    ],
+    [
+     10.357,
+     10.443
+    ],
+    [
+     10.357,
+     10.289
+    ],
+    [
+     10.356,
+     10.13
+    ],
+    [
+     10.355,
+     9.976
+    ],
+    [
+     10.353,
+     9.826
+    ],
+    [
+     10.352,
+     9.675
+    ],
+    [
+     10.349,
+     9.524
+    ],
+    [
+     10.347,
+     9.373
+    ],
+    [
+     10.343,
+     9.217
+    ],
+    [
+     10.341,
+     9.061
+    ],
+    [
+     10.341,
+     8.906
+    ],
+    [
+     10.341,
+     8.756
+    ],
+    [
+     10.35,
+     8.611
+    ],
+    [
+     10.35,
+     8.463
+    ],
+    [
+     10.385,
+     8.321
+    ],
+    [
+     10.457,
+     8.18
+    ],
+    [
+     10.519,
+     8.043
+    ],
+    [
+     10.609,
+     7.927
+    ],
+    [
+     10.729,
+     7.832
+    ],
+    [
+     10.864,
+     7.766
+    ],
+    [
+     11.013,
+     7.718
+    ],
+    [
+     11.159,
+     7.687
+    ],
+    [
+     11.311,
+     7.674
+    ],
+    [
+     11.461,
+     7.672
+    ],
+    [
+     11.61,
+     7.673
+    ],
+    [
+     11.765,
+     7.675
+    ],
+    [
+     11.919,
+     7.675
+    ],
+    [
+     12.073,
+     7.674
+    ],
+    [
+     12.227,
+     7.674
+    ],
+    [
+     12.378,
+     7.673
+    ],
+    [
+     12.529,
+     7.672
+    ],
+    [
+     12.679,
+     7.669
+    ],
+    [
+     12.83,
+     7.667
+    ],
+    [
+     12.987,
+     7.664
+    ],
+    [
+     13.143,
+     7.661
+    ],
+    [
+     13.298,
+     7.661
+    ],
+    [
+     13.452,
+     7.661
+    ],
+    [
+     13.602,
+     7.661
+    ],
+    [
+     13.757,
+     7.662
+    ],
+    [
+     13.912,
+     7.665
+    ],
+    [
+     14.068,
+     7.67
+    ],
+    [
+     14.219,
+     7.673
+    ],
+    [
+     14.374,
+     7.676
+    ],
+    [
+     14.524,
+     7.677
+    ],
+    [
+     14.679,
+     7.678
+    ],
+    [
+     14.838,
+     7.676
+    ],
+    [
+     14.992,
+     7.674
+    ],
+    [
+     15.142,
+     7.674
+    ],
+    [
+     15.293,
+     7.672
+    ],
+    [
+     15.444,
+     7.67
+    ],
+    [
+     15.595,
+     7.667
+    ],
+    [
+     15.752,
+     7.664
+    ],
+    [
+     15.908,
+     7.662
+    ],
+    [
+     16.063,
+     7.661
+    ],
+    [
+     16.217,
+     7.661
+    ],
+    [
+     16.369,
+     7.661
+    ],
+    [
+     16.518,
+     7.659
+    ],
+    [
+     16.667,
+     7.663
+    ],
+    [
+     16.791,
+     7.714
+    ],
+    [
+     16.936,
+     7.762
+    ],
+    [
+     17.07,
+     7.846
+    ],
+    [
+     17.178,
+     7.953
+    ],
+    [
+     17.258,
+     8.076
+    ],
+    [
+     17.313,
+     8.217
+    ],
+    [
+     17.35,
+     8.368
+    ],
+    [
+     17.388,
+     8.516
+    ],
+    [
+     17.366,
+     8.66
+    ],
+    [
+     17.344,
+     8.759
+    ]
+   ],
+   "arrival": [
+    17.315,
+    8.792,
+    178.0
+   ],
+   "pos_err_m": 0.093,
+   "heading_err_deg": 2.0,
+   "located_as": "Hành lang",
+   "located": {
+    "zone_id": "Hanh_Lang",
+    "display_name": "Hành lang",
+    "relation": "corridor"
+   },
+   "zone_ok": true,
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Thang_May",
+   "requested": "default",
+   "placement": "outside_door",
+   "start": [
+    14.521,
+    26.193
+   ],
+   "target": [
+    16.9,
+    7.2
+   ],
+   "target_heading_deg": 90.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 135.3,
+   "path_len_m": 29.07,
+   "min_wall_clearance_m": 0.383,
+   "traj": [
+    [
+     14.521,
+     26.193
+    ],
+    [
+     14.525,
+     26.059
+    ],
+    [
+     14.523,
+     25.909
+    ],
+    [
+     14.528,
+     25.754
+    ],
+    [
+     14.524,
+     25.605
+    ],
+    [
+     14.5,
+     25.456
+    ],
+    [
+     14.463,
+     25.308
+    ],
+    [
+     14.393,
+     25.175
+    ],
+    [
+     14.297,
+     25.057
+    ],
+    [
+     14.169,
+     24.98
+    ],
+    [
+     14.029,
+     24.925
+    ],
+    [
+     13.886,
+     24.883
+    ],
+    [
+     13.736,
+     24.864
+    ],
+    [
+     13.584,
+     24.842
+    ],
+    [
+     13.427,
+     24.832
+    ],
+    [
+     13.276,
+     24.827
+    ],
+    [
+     13.124,
+     24.825
+    ],
+    [
+     12.969,
+     24.823
+    ],
+    [
+     12.814,
+     24.818
+    ],
+    [
+     12.657,
+     24.811
+    ],
+    [
+     12.502,
+     24.806
+    ],
+    [
+     12.352,
+     24.805
+    ],
+    [
+     12.201,
+     24.804
+    ],
+    [
+     12.046,
+     24.803
+    ],
+    [
+     11.888,
+     24.804
+    ],
+    [
+     11.733,
+     24.806
+    ],
+    [
+     11.578,
+     24.809
+    ],
+    [
+     11.424,
+     24.813
+    ],
+    [
+     11.272,
+     24.8
+    ],
+    [
+     11.125,
+     24.807
+    ],
+    [
+     11.001,
+     24.753
+    ],
+    [
+     10.848,
+     24.716
+    ],
+    [
+     10.718,
+     24.638
+    ],
+    [
+     10.608,
+     24.537
+    ],
+    [
+     10.522,
+     24.418
+    ],
+    [
+     10.464,
+     24.279
+    ],
+    [
+     10.408,
+     24.138
+    ],
+    [
+     10.364,
+     23.993
+    ],
+    [
+     10.345,
+     23.839
+    ],
+    [
+     10.343,
+     23.686
+    ],
+    [
+     10.333,
+     23.535
+    ],
+    [
+     10.335,
+     23.382
+    ],
+    [
+     10.335,
+     23.23
+    ],
+    [
+     10.333,
+     23.077
+    ],
+    [
+     10.33,
+     22.919
+    ],
+    [
+     10.321,
+     22.769
+    ],
+    [
+     10.306,
+     22.614
+    ],
+    [
+     10.323,
+     22.465
+    ],
+    [
+     10.333,
+     22.313
+    ],
+    [
+     10.343,
+     22.159
+    ],
+    [
+     10.344,
+     22.007
+    ],
+    [
+     10.344,
+     21.853
+    ],
+    [
+     10.344,
+     21.697
+    ],
+    [
+     10.345,
+     21.541
+    ],
+    [
+     10.351,
+     21.385
+    ],
+    [
+     10.355,
+     21.23
+    ],
+    [
+     10.356,
+     21.08
+    ],
+    [
+     10.356,
+     20.929
+    ],
+    [
+     10.357,
+     20.775
+    ],
+    [
+     10.356,
+     20.616
+    ],
+    [
+     10.354,
+     20.461
+    ],
+    [
+     10.352,
+     20.306
+    ],
+    [
+     10.35,
+     20.155
+    ],
+    [
+     10.347,
+     20.004
+    ],
+    [
+     10.343,
+     19.847
+    ],
+    [
+     10.342,
+     19.691
+    ],
+    [
+     10.341,
+     19.536
+    ],
+    [
+     10.34,
+     19.382
+    ],
+    [
+     10.341,
+     19.228
+    ],
+    [
+     10.343,
+     19.073
+    ],
+    [
+     10.345,
+     18.922
+    ],
+    [
+     10.351,
+     18.766
+    ],
+    [
+     10.355,
+     18.611
+    ],
+    [
+     10.356,
+     18.461
+    ],
+    [
+     10.356,
+     18.31
+    ],
+    [
+     10.357,
+     18.156
+    ],
+    [
+     10.356,
+     17.997
+    ],
+    [
+     10.355,
+     17.843
+    ],
+    [
+     10.352,
+     17.687
+    ],
+    [
+     10.35,
+     17.537
+    ],
+    [
+     10.347,
+     17.385
+    ],
+    [
+     10.343,
+     17.229
+    ],
+    [
+     10.341,
+     17.073
+    ],
+    [
+     10.341,
+     16.918
+    ],
+    [
+     10.341,
+     16.768
+    ],
+    [
+     10.34,
+     16.618
+    ],
+    [
+     10.341,
+     16.468
+    ],
+    [
+     10.342,
+     16.313
+    ],
+    [
+     10.344,
+     16.157
+    ],
+    [
+     10.35,
+     16.001
+    ],
+    [
+     10.353,
+     15.85
+    ],
+    [
+     10.355,
+     15.7
+    ],
+    [
+     10.355,
+     15.55
+    ],
+    [
+     10.356,
+     15.4
+    ],
+    [
+     10.357,
+     15.245
+    ],
+    [
+     10.356,
+     15.087
+    ],
+    [
+     10.354,
+     14.932
+    ],
+    [
+     10.352,
+     14.777
+    ],
+    [
+     10.349,
+     14.626
+    ],
+    [
+     10.347,
+     14.475
+    ],
+    [
+     10.344,
+     14.318
+    ],
+    [
+     10.342,
+     14.162
+    ],
+    [
+     10.341,
+     14.007
+    ],
+    [
+     10.341,
+     13.853
+    ],
+    [
+     10.341,
+     13.703
+    ],
+    [
+     10.342,
+     13.549
+    ],
+    [
+     10.344,
+     13.393
+    ],
+    [
+     10.35,
+     13.237
+    ],
+    [
+     10.353,
+     13.086
+    ],
+    [
+     10.354,
+     12.935
+    ],
+    [
+     10.356,
+     12.785
+    ],
+    [
+     10.357,
+     12.635
+    ],
+    [
+     10.357,
+     12.481
+    ],
+    [
+     10.356,
+     12.322
+    ],
+    [
+     10.355,
+     12.168
+    ],
+    [
+     10.353,
+     12.018
+    ],
+    [
+     10.352,
+     11.867
+    ],
+    [
+     10.349,
+     11.716
+    ],
+    [
+     10.347,
+     11.565
+    ],
+    [
+     10.343,
+     11.409
+    ],
+    [
+     10.341,
+     11.253
+    ],
+    [
+     10.341,
+     11.098
+    ],
+    [
+     10.341,
+     10.948
+    ],
+    [
+     10.34,
+     10.798
+    ],
+    [
+     10.34,
+     10.648
+    ],
+    [
+     10.342,
+     10.493
+    ],
+    [
+     10.345,
+     10.337
+    ],
+    [
+     10.35,
+     10.181
+    ],
+    [
+     10.354,
+     10.026
+    ],
+    [
+     10.356,
+     9.875
+    ],
+    [
+     10.357,
+     9.725
+    ],
+    [
+     10.357,
+     9.571
+    ],
+    [
+     10.356,
+     9.413
+    ],
+    [
+     10.354,
+     9.258
+    ],
+    [
+     10.352,
+     9.103
+    ],
+    [
+     10.35,
+     8.952
+    ],
+    [
+     10.347,
+     8.801
+    ],
+    [
+     10.345,
+     8.648
+    ],
+    [
+     10.346,
+     8.5
+    ],
+    [
+     10.36,
+     8.345
+    ],
+    [
+     10.416,
+     8.203
+    ],
+    [
+     10.489,
+     8.064
+    ],
+    [
+     10.588,
+     7.945
+    ],
+    [
+     10.716,
+     7.873
+    ],
+    [
+     10.848,
+     7.815
+    ],
+    [
+     10.986,
+     7.755
+    ],
+    [
+     11.136,
+     7.714
+    ],
+    [
+     11.286,
+     7.691
+    ],
+    [
+     11.438,
+     7.677
+    ],
+    [
+     11.593,
+     7.672
+    ],
+    [
+     11.749,
+     7.673
+    ],
+    [
+     11.903,
+     7.673
+    ],
+    [
+     12.057,
+     7.672
+    ],
+    [
+     12.207,
+     7.672
+    ],
+    [
+     12.358,
+     7.671
+    ],
+    [
+     12.509,
+     7.669
+    ],
+    [
+     12.66,
+     7.667
+    ],
+    [
+     12.817,
+     7.664
+    ],
+    [
+     12.973,
+     7.661
+    ],
+    [
+     13.127,
+     7.661
+    ],
+    [
+     13.281,
+     7.66
+    ],
+    [
+     13.431,
+     7.66
+    ],
+    [
+     13.586,
+     7.661
+    ],
+    [
+     13.741,
+     7.664
+    ],
+    [
+     13.898,
+     7.67
+    ],
+    [
+     14.049,
+     7.673
+    ],
+    [
+     14.199,
+     7.675
+    ],
+    [
+     14.349,
+     7.676
+    ],
+    [
+     14.499,
+     7.677
+    ],
+    [
+     14.653,
+     7.677
+    ],
+    [
+     14.812,
+     7.676
+    ],
+    [
+     14.966,
+     7.675
+    ],
+    [
+     15.117,
+     7.673
+    ],
+    [
+     15.267,
+     7.672
+    ],
+    [
+     15.418,
+     7.67
+    ],
+    [
+     15.569,
+     7.667
+    ],
+    [
+     15.726,
+     7.663
+    ],
+    [
+     15.882,
+     7.661
+    ],
+    [
+     16.037,
+     7.661
+    ],
+    [
+     16.187,
+     7.661
+    ],
+    [
+     16.336,
+     7.66
+    ],
+    [
+     16.492,
+     7.675
+    ],
+    [
+     16.643,
+     7.684
+    ],
+    [
+     16.792,
+     7.687
+    ],
+    [
+     16.889,
+     7.57
+    ],
+    [
+     16.932,
+     7.42
+    ],
+    [
+     16.931,
+     7.317
+    ]
+   ],
+   "arrival": [
+    16.931,
+    7.304,
+    88.3
+   ],
+   "pos_err_m": 0.109,
+   "heading_err_deg": 1.7,
+   "located_as": "Hành lang",
+   "located": {
+    "zone_id": "Hanh_Lang",
+    "display_name": "Hành lang",
+    "relation": "corridor"
+   },
+   "zone_ok": true,
+   "ok": true,
+   "arrival_ok": true
+  },
+  {
+   "location_id": "Hanh_Lang",
+   "requested": "corridor",
+   "placement": "outside_door",
+   "start": [
+    7.887,
+    21.741
+   ],
+   "target": [
+    10.65,
+    21.74
+   ],
+   "target_heading_deg": -180.0,
+   "arrived": true,
+   "end_state": "ARRIVED",
+   "time_s": 20.3,
+   "path_len_m": 3.02,
+   "min_wall_clearance_m": 0.463,
+   "traj": [
+    [
+     7.887,
+     21.741
+    ],
+    [
+     8.022,
+     21.743
+    ],
+    [
+     8.174,
+     21.741
+    ],
+    [
+     8.322,
+     21.735
+    ],
+    [
+     8.476,
+     21.73
+    ],
+    [
+     8.628,
+     21.725
+    ],
+    [
+     8.784,
+     21.729
+    ],
+    [
+     8.941,
+     21.73
+    ],
+    [
+     9.092,
+     21.73
+    ],
+    [
+     9.247,
+     21.734
+    ],
+    [
+     9.403,
+     21.737
+    ],
+    [
+     9.558,
+     21.739
+    ],
+    [
+     9.713,
+     21.74
+    ],
+    [
+     9.867,
+     21.74
+    ],
+    [
+     10.021,
+     21.737
+    ],
+    [
+     10.176,
+     21.735
+    ],
+    [
+     10.322,
+     21.745
+    ],
+    [
+     10.473,
+     21.745
+    ],
+    [
+     10.613,
+     21.781
+    ],
+    [
+     10.604,
+     21.816
+    ],
+    [
+     10.589,
+     21.766
+    ]
+   ],
+   "arrival": [
+    10.583,
+    21.769,
+    -178.5
+   ],
+   "pos_err_m": 0.073,
+   "heading_err_deg": 1.5,
+   "located_as": "Hành lang (trước cửa Phòng trống)",
+   "located": {
+    "zone_id": "Hanh_Lang",
+    "display_name": "Hành lang (trước cửa Phòng trống)",
+    "near_room": "Phong_Phu",
+    "relation": "outside_door"
+   },
+   "zone_ok": true,
+   "ok": true,
+   "arrival_ok": true
+  }
+ ]
+}

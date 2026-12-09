@@ -37,6 +37,7 @@ FIELDS = {
         'Đi tới địa điểm được yêu cầu (Phong_Hop_1…Phong_Hop_5, Phong_Debug, Khu_Lam_Viec, Khu_Vuc_Cafe, Phong_Phu, Hanh_Lang, Sanh_Chinh, Thang_May). '
         'Truyền placement="outside_door" khi người dùng bảo đứng TRƯỚC CỬA / NGOÀI CỬA phòng; '
         'truyền placement="inside" khi người dùng bảo ĐI VÀO TRONG phòng; '
+        'dẫn/đưa khách tới phòng họp thì KHÔNG truyền "inside" (robot đứng ngoài cửa mời khách vào); '
         'truyền placement="corridor" (hoặc location_id="Hanh_Lang") khi bảo đi ra hành lang/bên ngoài.',
         {'location_id': LOCATIONS},
     ),

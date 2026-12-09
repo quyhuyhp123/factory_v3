@@ -1,6 +1,6 @@
 """Actual G1 PhysX patrol tests plus measured braking calibration; no robot pose writes."""
 from pathlib import Path
-import sys,json,math,time,argparse,statistics
+import sys,json,math,argparse
 ROOT=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 
 

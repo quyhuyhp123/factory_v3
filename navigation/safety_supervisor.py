@@ -112,8 +112,6 @@ class SafetySupervisor:
         for o in obstacles:
             extra=self.config['human_extra_m'] if o['kind']=='human' else 0
             d=box_distance(p,o['bounds'])-grid.map.radius
-            lo,hi=o['bounds']
-            nearest=[max(lo[i],min(hi[i],p[i])) for i in [0,1]]
             # "Toward" = the next half metre of travel actually closes the gap,
             # not merely a slightly positive dot product while walking past.
             norm=math.hypot(*travel)

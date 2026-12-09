@@ -576,7 +576,7 @@ class MultiRouteController(PatrolController):
                 self.greeted[('yield',o.get('id'))]=self.sim_time; self.notify('YIELD_MOVING',label=o.get('label'))
         self.avoid_mode='EVADE'; self.reason='Local avoidance: EVADE (moving person approaching)'
         # Body-frame command for the policy.
-        yaw=p[2]; vx,vy=cmd[0],cmd[1]
+        vx,vy=cmd[0],cmd[1]
         return [vx,vy,0.]
     def apply_avoidance(self,p,velocity,desired,goal):
         """Local avoidance on the path follower's command (see navigation/local_avoidance.py)."""

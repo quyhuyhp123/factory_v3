@@ -21,6 +21,11 @@ logs/locomotion_runs/
 logs/patrol_runs/
 logs/g1_backups/
 logs/agent_runs/
+logs/mujoco_runs/
+logs/yolo_runs/
+
+# Office lock files (created while a .pptx/.docx/.xlsx is open)
+~$*
 
 # OS / Editor
 .DS_Store

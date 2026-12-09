@@ -1,6 +1,6 @@
 """Scene builder extracted from the validated flat-test setup; no runtime motion."""
 from pathlib import Path
-import asyncio,json,math,re,shutil
+import asyncio,math,re,shutil
 from datetime import datetime
 PROJECT_ROOT=Path(__file__).resolve().parents[1]
 

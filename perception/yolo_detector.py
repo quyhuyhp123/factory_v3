@@ -10,7 +10,7 @@ alone; USD semantic labels are never used.
 from pathlib import Path
 import json,threading,time
 import numpy as np
-from perception.yolo_config import load_config,verify_model,ROOT
+from perception.yolo_config import verify_model,ROOT
 
 PALETTE=[(255,56,56),(72,249,10),(0,194,255),(255,178,29),(207,210,49),(146,204,23),(61,219,134),(26,147,52),(0,212,187),(255,149,200),(132,56,255),(82,0,133)]
 

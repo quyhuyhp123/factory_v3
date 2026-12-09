@@ -11,7 +11,6 @@ Only what the sensors could physically observe is reported:
 Robot links (geom groups 2-3) are never seen by either sensor.
 """
 import math
-import time
 
 import mujoco
 import numpy as np

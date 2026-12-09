@@ -3,7 +3,7 @@ from collections import deque
 from pathlib import Path
 import hashlib,json,time
 import numpy as np
-from controllers.g1_joint_targets import G1JointTargets,as_numpy
+from controllers.g1_joint_targets import G1JointTargets
 
 PROJECT_ROOT=Path(__file__).resolve().parents[1]
 

@@ -9,7 +9,6 @@ G1_SOURCE_XML = ROOT / "checkpoints/unitree_g1_mjlab_velocity_v0/g1_source.xml"
 DEPLOY_JSON = ROOT / "checkpoints/unitree_g1_mjlab_velocity_v0/deploy.json"
 LOCO_CFG = ROOT / "configs/locomotion_mjlab.yaml"
 FACTORY_CFG = ROOT / "configs/factory_v2.json"
-ROUTES_CFG = ROOT / "configs/patrol_routes.json"
 BLOCKER_CFG = ROOT / "configs/blocker_humans.json"
 OUT_DIR = ROOT / "assets/robot/mujoco_g1"
 SCENE_XML = OUT_DIR / "office_g1.xml"
@@ -320,7 +319,6 @@ def build_office_scene(output_path: Path = SCENE_XML) -> Path:
     deploy = json.loads(DEPLOY_JSON.read_text(encoding="utf-8"))
     loco_cfg = json.loads(LOCO_CFG.read_text(encoding="utf-8"))
     factory_cfg = json.loads(FACTORY_CFG.read_text(encoding="utf-8"))
-    routes = json.loads(ROUTES_CFG.read_text(encoding="utf-8"))
     blocker_cfg = json.loads(BLOCKER_CFG.read_text(encoding="utf-8"))
 
     joint_names = list(loco_cfg["policy_joint_names"])

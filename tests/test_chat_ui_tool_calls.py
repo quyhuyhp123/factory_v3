@@ -1,4 +1,5 @@
 """Tool-call robustness and the five patrol routes exposed to the model/UI."""
+import json
 import tempfile
 import threading
 import unittest
@@ -11,7 +12,7 @@ from agent.tools import FIELDS,ROUTES,SCHEMAS
 
 
 class ToolCallTests(unittest.TestCase):
-    def run_turn(self,calls):
+    def run_turn(self,calls,text='x'):
         tools=Mock()
         tools.call.return_value={'status':'SUCCESS'}
         agent=LLMAgent(settings(),tools)
@@ -22,7 +23,7 @@ class ToolCallTests(unittest.TestCase):
             return {'content':'Xong.'},'m'
         provider=Mock(model='m'); provider.name='ollama'; provider.reply.side_effect=reply
         with tempfile.TemporaryDirectory() as tmp,patch('agent.llm_agent.ROOT',Path(tmp)):
-            result=agent.chat('x',provider,'r','t',threading.Event())
+            result=agent.chat(text,provider,'r','t',threading.Event())
         return result,seen,tools
 
     def test_malformed_arguments_fail_only_that_call(self):
@@ -41,6 +42,37 @@ class ToolCallTests(unittest.TestCase):
         self.assertTrue(result['success'])
         self.assertEqual(len([m for m in seen[1] if m['role']=='tool']),len(calls))
         self.assertEqual(tools.call.call_count,MAX_CALLS_PER_STEP)
+
+    def test_leading_guests_to_meeting_room_stays_outside_door(self):
+        def placement_sent(text,location='Phong_Hop_3',model=('inside',None,'outside_door')):
+            sent=set()
+            for p in model:   # whatever the model chose, the user's words decide
+                args={'location_id':location,**({'placement':p} if p else {})}
+                calls=[{'id':'a','function':{'name':'navigate_to_location','arguments':json.dumps(args)}}]
+                sent.add(self.run_turn(calls,text)[2].call.call_args.args[1].get('placement'))
+            self.assertEqual(len(sent),1,(text,sent))
+            return sent.pop()
+        for text in ['dẫn mọi người đến phòng họp số 3','đưa khách vào phòng họp 3','dan moi nguoi den phong hop 3',
+                     'đi tới phòng họp 3','đi vào phòng họp 3','đứng ngoài cửa phòng họp 3, đừng vào trong',
+                     'không vào trong, dẫn khách tới phòng họp 3','dẫn khách tới phòng họp 3 rồi mời khách vào trong',
+                     'dẫn khách đang ngồi trong phòng chờ tới phòng họp 3']:
+            self.assertEqual(placement_sent(text),'outside_door',text)
+        for text in ['đi vào trong phòng họp 3','vào bên trong phòng họp 3','VÀO TRONG PHÒNG HỌP 3','di vao trong phong hop 3',
+                     'dẫn mọi người vào trong phòng họp 3','đứng vào trong phòng họp 3']:
+            self.assertEqual(placement_sent(text),'inside',text)
+        self.assertEqual(placement_sent('dẫn khách tới p3','phòng họp 3',('inside',)),'outside_door')   # alias, not ID
+        self.assertEqual(placement_sent('vào phòng Debug','Phong_Debug',('inside',)),'inside')        # not a meeting room
+        self.assertEqual(placement_sent('ra hành lang','Phong_Hop_3',('corridor',)),'corridor')
+
+    def test_point_goal_inside_meeting_room_needs_explicit_request(self):
+        calls=[{'id':'a','function':{'name':'navigate_to_point','arguments':'{"x":6.0,"y":28.7}'}}]   # inside Phòng họp 3
+        result,_,tools=self.run_turn(calls,'dẫn khách tới đó')
+        self.assertEqual(result['tool_calls_made'][0]['status'],'FAILED')
+        tools.call.assert_not_called()
+        result,_,tools=self.run_turn(calls,'đi vào trong phòng họp 3')
+        self.assertEqual(tools.call.call_count,1)
+        result,_,tools=self.run_turn([{'id':'a','function':{'name':'navigate_to_point','arguments':'{"x":6.2,"y":26.2}'}}],'x')
+        self.assertEqual(tools.call.call_count,1)   # corridor point: allowed
 
     def test_five_routes_in_schema(self):
         self.assertEqual(ROUTES,['room_1','room_2','room_3','room_4','room_5'])
