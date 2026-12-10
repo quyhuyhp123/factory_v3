@@ -13,17 +13,30 @@ import time
 import numpy as np
 import mujoco
 import mujoco.viewer
+from scipy import ndimage
 
 from agent.runtime_session import AgentSession
 from controllers.arrival_greeting import ArrivalGreeting
+from controllers.camera_smoothing import PoseSmoother, level_camera_axes
 from controllers.g1_mjlab_locomotion import G1MjlabLocomotion
 from controllers.locomotion_switch import LocomotionSwitch
-from controllers.mujoco_scene import SCENE_XML, build_office_scene
+from controllers.inspire_hand import (HAND_OPTIONS, apply_default_pose as apply_hand_pose,
+                                      load_hands_setting, save_hands_setting)
+from controllers.mujoco_scene import build_office_scene, load_scene_model, scene_xml
 from navigation.blocker_humans import IDLE_STATES, guidance_path, load_config as load_blocker_config, pick_pose
 from navigation.local_planner import pose
 from navigation.multi_route_controller import MultiRouteController
+from perception.local_costmap import LocalCostmap, load_config as load_costmap_config
+from perception.obstacle_tracker import ObstacleTracker
+from perception.sim_sensors import SimLidar, SimRgbdCamera, depth_points
+from perception.yolo_detector import annotate
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# MuJoCo viewer refresh (viewer.sync: ~3 ms, up to 16 ms while the viewer's render
+# thread is busy): after every control step while the simulation is on time, skipped
+# while it catches up, but never more than this apart.
+VIEWER_MAX_GAP_S = 1.0 / 30.0
 
 # GLFW keycodes for MuJoCo viewer callback
 GLFW_KEY_RIGHT = 262
@@ -41,8 +54,13 @@ def _poll_windows_drive_keys(fwd=0.35, back=0.25, strafe=0.20, yaw=0.45):
         hwnd = u32.GetForegroundWindow()
         if not hwnd:
             return None
+        # InternalGetWindowText reads the caption without a message. GetWindowTextW
+        # sends WM_GETTEXT when the window is ours (the MuJoCo viewer) and waits for
+        # the viewer's render thread to pump it: ~150 ms on every control step while
+        # the viewer had focus, i.e. the sim ran at ~1/8 of real time.
+        get_text = getattr(u32, "InternalGetWindowText", None) or u32.GetWindowTextW
         buf = ctypes.create_unicode_buffer(256)
-        u32.GetWindowTextW(hwnd, buf, 256)
+        get_text(hwnd, buf, 256)
         title = buf.value.lower()
         if "mujoco" not in title:
             return None
@@ -71,6 +89,44 @@ def _poll_windows_drive_keys(fwd=0.35, back=0.25, strafe=0.20, yaw=0.45):
         return (vx, vy, vyaw) if (vx or vy or vyaw) else None
     except Exception:
         return None
+
+
+class RealtimePacer:
+    """Real-time pacing of the fixed control step on an absolute schedule.
+
+    The lidar + camera scan for navigation runs in the simulation thread and takes ~0.1 s every
+    ~0.2 s, while a step has 20 ms. Sleeping "20 ms minus this step" never paid that back: the
+    simulation ran at ~0.8x real time, varying with the scan load (0.56-0.89x), so on screen the
+    robot looked slower than its set speed and faster / slower from one second to the next.
+    Here a slow step is made up by the following steps (no sleep until back on schedule); a debt
+    above `max_lag_s` (machine too slow, paused debugger) is dropped instead of raced after."""
+
+    def __init__(self, dt, max_lag_s=0.25, clock=time.perf_counter, sleep=time.sleep):
+        self.dt = float(dt)
+        self.max_lag_s = float(max_lag_s)
+        self.clock = clock
+        self.sleep = sleep
+        self.next_t = None
+
+    def reset(self):
+        self.next_t = self.clock()
+
+    def slack(self):
+        """Seconds left before the next step is due (negative: behind schedule)."""
+        if self.next_t is None:
+            return self.dt
+        return self.next_t + self.dt - self.clock()
+
+    def wait(self):
+        """Call once after each step: sleeps until the next step is due."""
+        now = self.clock()
+        if self.next_t is None:
+            self.next_t = now
+        self.next_t += self.dt
+        if self.next_t > now:
+            self.sleep(self.next_t - now)
+        elif now - self.next_t > self.max_lag_s:
+            self.next_t = now
 
 
 class _SimpleTimeline:
@@ -370,7 +426,6 @@ class PerceptionObstacleDetector:
     mode = "LIDAR + CAMERA"
 
     def __init__(self, runtime, config, pcfg):
-        from perception.sim_sensors import SimLidar
         self.runtime = runtime
         self.config = config
         self.pcfg = pcfg
@@ -388,13 +443,14 @@ class PerceptionObstacleDetector:
         self.costmap = None
         self.costmap_snapshot = None
         self.ground_truth = MujocoObstacleDetector(runtime, config)
+        self._view_wait = None     # steps until the panel camera view of the last scan is drawn
+        self._scan_pose = None     # camera pose of the last scan (its detection boxes)
+        self._view_smoother = PoseSmoother()   # panel view: stabilised head camera
+        self._view_step = None
 
     def update(self, now):
-        from perception.obstacle_tracker import ObstacleTracker
-        from perception.sim_sensors import SimRgbdCamera
         t0 = time.perf_counter()
         if self.tracker is None:
-            from perception.local_costmap import LocalCostmap, load_config as load_costmap_config
             free_space = self.runtime.scan_free_space(self.config)
             self.tracker = ObstacleTracker(self.pcfg["tracker"], free_space)
             ccfg = load_costmap_config()
@@ -415,8 +471,10 @@ class PerceptionObstacleDetector:
         rgb = None
         clouds = [(points, np.full(len(points), -1, dtype=np.int16), np.zeros(len(points), dtype=np.float32))]
         if self.camera is not None:
-            from perception.sim_sensors import depth_points
-            rgb, depth, seg, cam_pose = self.camera.capture()
+            # The colour image is only for the panel's camera view: drawn by publish_view()
+            # on the next step, so this step stays short (YOLO needs it here).
+            rgb, depth, seg, cam_pose = self.camera.capture(rgb=False)
+            self._scan_pose = cam_pose
             self.detections = self.camera.detect(rgb, depth, seg, cam_pose)
             clouds.append(depth_points(self.camera, depth, seg, cam_pose, self.detections))
         robot_xy = tuple(self.runtime.last_state["base_position_m"][:2])
@@ -436,7 +494,6 @@ class PerceptionObstacleDetector:
         # Costmap layer for local avoidance: occupied cells that are not part of a
         # moving track (those are checked at their predicted position instead),
         # people with extra clearance.
-        from scipy import ndimage
         occupied = snap["state"] == 2
         ox, oy = snap["origin_cell"]
         gx = (ox + np.arange(occupied.shape[0]) + 0.5) * res
@@ -456,9 +513,62 @@ class PerceptionObstacleDetector:
         self.timing_ms = (time.perf_counter() - t0) * 1000.0
         if rgb is not None:
             self.runtime.publish_perception_frame(rgb, self.detections, self.timing_ms)
+        elif self.camera is not None:
+            self._view_wait = 1
+
+    def publish_view(self):
+        """Call every control step. Panel camera view of the last scan: colour image (only
+        while the view is open) + its detections, drawn one control step after the scan.
+        The image is stabilised like a gimbal (camera_smoothing.py): walking turned the head
+        camera ±2-4° and rolled it ±1.5° between frames. Display only: navigation used the
+        real camera, and the detection boxes are moved into the stabilised view."""
+        if self.camera is None:
+            return
+        view = self._stabilised_view()
+        if self._view_wait is None:
+            return
+        if self._view_wait > 0:
+            self._view_wait -= 1
+            return
+        self._view_wait = None
+        rgb, detections = None, self.detections
+        if self.runtime.camera_view_open:
+            rgb = self.camera.capture_rgb(view)
+            detections = self._boxes_in_view(view)
+        self.runtime.publish_perception_frame(rgb, detections, self.timing_ms)
+
+    def _stabilised_view(self):
+        """(position, R) of the head camera with smoothed heading / pitch, no roll."""
+        position, R = self.camera.pose()
+        forward = -R[:, 2]
+        steps = self.runtime.steps
+        dt = 0.0 if self._view_step is None else (steps - self._view_step) * self.runtime.control_dt
+        self._view_step = steps
+        angles = (math.atan2(forward[1], forward[0]), math.asin(float(np.clip(forward[2], -1.0, 1.0))))
+        position, (yaw, pitch) = self._view_smoother.update(position, angles, dt)
+        return position, level_camera_axes(yaw, pitch)
+
+    def _boxes_in_view(self, view):
+        """The last scan's detections with their boxes re-projected into `view`."""
+        cam = self.camera
+        out = []
+        for det in self.detections:
+            x0, y0, x1, y1 = det["bbox_xyxy"]
+            corners = [cam.to_world(u, v, det["depth_m"], self._scan_pose) for u, v in ((x0, y0), (x1, y0), (x0, y1), (x1, y1))]
+            uv = cam.project(np.array(corners), view)
+            if np.isnan(uv).any():
+                continue
+            u0, v0 = np.clip(uv.min(axis=0), 0, [cam.width - 1, cam.height - 1])
+            u1, v1 = np.clip(uv.max(axis=0), 0, [cam.width - 1, cam.height - 1])
+            if u1 - u0 >= 2 and v1 - v0 >= 2:
+                out.append(dict(det, bbox_xyxy=[int(round(u0)), int(round(v0)), int(round(u1)), int(round(v1))]))
+        return out
 
     def reset(self):
         """Forget every observation (robot relocalised / reset)."""
+        self._view_wait = None
+        self._view_smoother.reset()
+        self._view_step = None
         if self.costmap is not None:
             self.costmap.reset()
         if self.tracker is not None:
@@ -479,7 +589,14 @@ class MujocoRuntime:
         bridge_port=8765,
         rebuild_scene=False,
         enable_perception=False,
+        hands=None,
     ):
+        # Robot hands: "inspire" (Inspire RH56DFTP, real robot) or "rubber" (original model).
+        # None = the saved setting (configs/robot_hands.json, changed from the control panel).
+        self.hands = hands if hands is not None else load_hands_setting()
+        if self.hands not in HAND_OPTIONS:
+            raise ValueError(f"Unknown hands {self.hands!r}")
+        self.restart_requested = False         # set when the hands are changed: the launcher restarts
         self.factory_cfg = json.loads((ROOT / "configs/factory_v2.json").read_text(encoding="utf-8-sig"))
         self.loco_cfg = json.loads((ROOT / self.factory_cfg["locomotion_config"]).read_text(encoding="utf-8-sig"))
         self.stage = None
@@ -491,6 +608,8 @@ class MujocoRuntime:
         self.last_inference_ms = 0.0
         self.gpu_samples = []
         self.camera_mode = "free"
+        self._follow_smoother = PoseSmoother()   # viewer follow camera
+        self._follow_step = None
         self._overview_pending = False
         self.status_message = "Ready (Camera: FREE — Space=Khóa/Bỏ khóa camera | WASD/Mũi tên=Lái)"
         self.ui_actions = queue.Queue()
@@ -506,16 +625,19 @@ class MujocoRuntime:
         self._yolo_worker = None
         self._last_cam_step = -999
         self.latest_head_rgb = None
+        self.camera_view_open = False     # set by the panel's camera window: draw colour images
         self.latest_detections = []
         self.perception_status = "OFF"
         self._frame_lock = threading.Lock()
         self.perception_cfg = json.loads((ROOT / "configs/perception.json").read_text(encoding="utf-8"))
 
-        scene_path = build_office_scene() if (rebuild_scene or not SCENE_XML.is_file()) else SCENE_XML
-        self.model = mujoco.MjModel.from_xml_path(str(scene_path))
+        scene_path = scene_xml(self.hands)
+        if rebuild_scene or not scene_path.is_file():
+            scene_path = build_office_scene(hands=self.hands)
+        self.model = load_scene_model(scene_path)
         if mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "blocker_box_0") < 0:
             # Scene generated before movable test boxes existed: rebuild once.
-            self.model = mujoco.MjModel.from_xml_path(str(build_office_scene()))
+            self.model = load_scene_model(build_office_scene(hands=self.hands))
         self.data = mujoco.MjData(self.model)
         self.physics_dt = float(self.model.opt.timestep)
         self.control_hz = int(self.loco_cfg["control_hz"])
@@ -578,7 +700,6 @@ class MujocoRuntime:
                     ms = res.get("timing", {}).get("inference_ms", 0.0)
                     footer = f"YOLO: {len(detections)} obj ({ms:.0f}ms)"
             if detections:
-                from perception.yolo_detector import annotate
                 annotated = annotate(rgb, detections, footer=footer)
             else:
                 annotated = rgb
@@ -628,14 +749,17 @@ class MujocoRuntime:
         return MujocoBlockerBoxes(self, nav)
 
     def publish_perception_frame(self, rgb, detections, timing_ms):
-        """Panel view of what the navigation camera saw (boxes + distance)."""
-        from perception.yolo_detector import annotate
+        """Panel view of what the navigation camera saw (boxes + distance). Without an
+        image (camera view closed) only the detections are updated."""
         ids = {"person": 0, "chair": 1, "table": 2, "box": 3}
         rows = [{"class_id": ids.get(d["label"], 0), "class_name": f"{d['label']} {d['depth_m']:.1f}m",
                  "confidence": d["confidence"], "bbox_xyxy": d["bbox_xyxy"]} for d in detections]
-        frame = annotate(rgb, rows, footer=f"Camera+Lidar: {len(detections)} obj ({timing_ms:.0f} ms)") if rows else rgb
+        frame = None
+        if rgb is not None:
+            frame = annotate(rgb, rows, footer=f"Camera+Lidar: {len(detections)} obj ({timing_ms:.0f} ms)") if rows else rgb
         with self._frame_lock:
-            self.latest_head_rgb = frame
+            if frame is not None:
+                self.latest_head_rgb = frame
             self.latest_detections = rows
         self.perception_status = f"Lidar+Camera ON ({timing_ms:.0f} ms)"
 
@@ -648,7 +772,8 @@ class MujocoRuntime:
         self.data.qpos[3:7] = [math.cos(yaw / 2.0), 0.0, 0.0, math.sin(yaw / 2.0)]
         self.data.qpos[self.articulation.qpos_adr] = self.policy.default
         self.data.qvel[:] = 0.0
-        self.data.ctrl[:] = self.policy.default
+        self.data.ctrl[self.articulation.act_ids] = self.policy.default
+        apply_hand_pose(self.model, self.data)              # Inspire fingers: relaxed hand
         mujoco.mj_forward(self.model, self.data)
         self.policy.reset()
         self.fault = None
@@ -769,8 +894,12 @@ class MujocoRuntime:
 
     def _update_viewer_camera(self, viewer):
         if self.camera_mode == "follow":
-            x, y, z = self.last_state["base_position_m"]
+            # Aimed from the smoothed pelvis pose: the raw one weaves with every step
+            # (camera_smoothing.py), which swung the whole view.
             _, _, yaw = pose(self.last_state)
+            dt = 0.0 if self._follow_step is None else (self.steps - self._follow_step) * self.control_dt
+            self._follow_step = self.steps
+            (x, y, z), (yaw,) = self._follow_smoother.update(self.last_state["base_position_m"], (yaw,), dt)
             viewer.cam.lookat[0] = x
             viewer.cam.lookat[1] = y
             viewer.cam.lookat[2] = max(0.75, z)
@@ -840,6 +969,9 @@ class MujocoRuntime:
                     self.patrol.refresh_obstacles()
                 except Exception as exc:
                     self.perception_status = f"Perception error: {exc}"
+            detector = self.patrol.detector
+            if isinstance(detector, PerceptionObstacleDetector):
+                detector.publish_view()
             if self.enable_perception:
                 self._update_perception()
         if self.agent_session:
@@ -877,6 +1009,46 @@ class MujocoRuntime:
             "behavior": getattr(self.patrol, "behavior", {}).get("state"),
             "avoidance": getattr(self.patrol, "avoid_mode", ""),
         }
+
+    def request_hands(self, kind):
+        """Switch Inspire <-> rubber hands: saves the choice and stops this run; the launcher
+        (scripts/run_mujoco_sim.py) starts the simulation again with the new robot model."""
+        if kind not in HAND_OPTIONS:
+            raise ValueError(f"Loại tay không hợp lệ: {kind!r}")
+        if kind == self.hands:
+            self.status_message = f"Robot đang dùng {HAND_OPTIONS[kind]}"
+            return False
+        save_hands_setting(kind)
+        self.status_message = f"Đổi sang {HAND_OPTIONS[kind]}: đang khởi động lại mô phỏng…"
+        self.restart_requested = True
+        self._stop_event.set()
+        return True
+
+    def operator_settings(self):
+        """Operator choices carried over a restart (hands switch): speed setting and controller."""
+        return {"speed": float(self.patrol.config["local"]["max_speed_m_s"]),
+                "controller": self.policy.active_name}
+
+    def restore_operator_settings(self, settings):
+        """Re-apply operator_settings() of the previous run (before run(), robot standing at spawn).
+        Without this the restart silently fell back to 0.22 m/s and RL Locomotion."""
+        notes = []
+        speed = (settings or {}).get("speed")
+        if speed is not None:
+            try:
+                self.patrol.set_speed(float(speed))
+            except ValueError as exc:
+                notes.append(str(exc))
+        name = (settings or {}).get("controller")
+        if name and name != self.policy.active_name:
+            try:
+                self.policy.select(name)
+            except ValueError as exc:
+                notes.append(str(exc))
+        speed_now = float(self.patrol.config["local"]["max_speed_m_s"])
+        self.status_message = (f"Giữ thiết lập cũ: tốc độ {speed_now:.2f} m/s, {self.policy.active_label}"
+                               + (" — " + "; ".join(notes) if notes else ""))
+        return not notes
 
     def close(self):
         self._stop_event.set()
@@ -940,21 +1112,24 @@ class MujocoRuntime:
                     viewer.cam.distance = 4.6
                     viewer.cam.elevation = -24.0
                     viewer.cam.azimuth = 35.0
+                    pacer = RealtimePacer(self.control_dt)
+                    pacer.reset()
+                    last_sync = -1.0
                     while viewer.is_running() and not self._stop_event.is_set():
-                        t0 = time.perf_counter()
                         self.step_once()
-                        self._update_viewer_camera(viewer)
-                        viewer.sync()
                         now = time.perf_counter()
+                        if pacer.slack() > 0.0 or now - last_sync >= VIEWER_MAX_GAP_S:
+                            last_sync = now
+                            self._update_viewer_camera(viewer)
+                            viewer.sync()
+                            now = time.perf_counter()
                         if now - fps_t0 >= 1.0:
                             self.fps = (self.steps - fps_steps0) / (now - fps_t0)
                             fps_t0 = now
                             fps_steps0 = self.steps
                         if duration_s > 0 and (now - start_wall) >= duration_s:
                             break
-                        remain = self.control_dt - (now - t0)
-                        if remain > 0:
-                            time.sleep(remain)
+                        pacer.wait()
         finally:
             self.close()
             if panel_thread is not None:

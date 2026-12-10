@@ -292,7 +292,11 @@ class MultiRouteController(PatrolController):
         for a,b in zip(route_path,route_path[1:]):
             count=max(1,math.ceil(math.dist(a,b)/.2))
             dense.extend([(a[0]+(b[0]-a[0])*j/count,a[1]+(b[1]-a[1])*j/count) for j in range(1,count+1)])
+        through=bool(self.local.config.get('pass_through',False))
         self.local.reset(dense); self.path=self.route_plan['path']; self.movement_started=self.now
+        # Arrived through a smooth joint: keep walking and steer onto this leg
+        # (the follower still stops to turn if the heading error is large).
+        if through and not holding: self.local.turning=False
         self.local.position_reached=holding
         self.progress_time=self.now; self.best_distance=math.dist(pose(state)[:2],self.edge['goal']); self.progress_yaw=pose(state)[2]
         self.planner_latency_ms=(time.perf_counter()-begin)*1000
@@ -462,6 +466,11 @@ class MultiRouteController(PatrolController):
         self.local.config['lookahead_m']=max(getattr(self,'base_lookahead',self.local.config.get('lookahead_m',.3)),1.5*self.local.config['max_speed_m_s'])
         self.local.config['max_yaw_rate']=turning.get('yaw_rate_rad_s',route['turn_speed_limit_rad_s']); self.local.config['position_tolerance_m']=route['waypoint_tolerance_m']
         self.local.config['hold_heading']=hold
+        # Smooth joint into the next leg of a free trip: walked through, not stopped at.
+        # On an arc the look-ahead point leads the body by up to ~40 deg: steer while walking
+        # instead of stopping on the curve to turn in place.
+        if self.edge.get('arc'): self.local.config['turn_stop_rad']=1.0
+        self.local.config['pass_through']=bool(rid=='FREE' and not final and not corner and hold is None and nxt is not None and nxt.get('hold_heading') is None)
         if self.edge.get('arc'):
             # Look ahead along the arc only so far that the target stays within
             # ~20 degrees of the heading (no stop-and-turn on the curve).

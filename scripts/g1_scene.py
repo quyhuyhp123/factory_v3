@@ -7,12 +7,10 @@ PROJECT_ROOT=Path(__file__).resolve().parents[1]
 def build_g1_scene(app,cfg,passive=False):
     source=PROJECT_ROOT/cfg['asset']
     output=PROJECT_ROOT/cfg['scene_output']
-    import numpy as np
     import carb,omni.usd,omni.timeline
     from pxr import Usd,UsdGeom,UsdPhysics,UsdShade,UsdLux,PhysxSchema,Gf,Sdf
     from isaacsim.core.simulation_manager import SimulationManager
     from isaacsim.core.experimental.prims import Articulation
-    from controllers.g1_joint_targets import G1JointTargets,as_numpy
     SimulationManager.switch_physics_engine('physx')
     SimulationManager.set_device('cpu')
     SimulationManager.enable_fabric(False)

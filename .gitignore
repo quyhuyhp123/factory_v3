@@ -38,3 +38,6 @@ graphify-out/cache/
 overview/cache/
 **/.graphify_python
 **/.graphify_root
+
+# Simplified robot display meshes, rebuilt automatically (controllers/mesh_lod.py)
+assets/robot/mujoco_g1/assets/lod/

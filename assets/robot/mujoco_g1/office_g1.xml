@@ -18,42 +18,102 @@
   <asset>
     <material name="silver" rgba="0.7 0.7 0.7 1" />
     <material name="black" rgba="0.2 0.2 0.2 1" />
-    <mesh name="pelvis" file="pelvis.STL" />
-    <mesh name="pelvis_contour_link" file="pelvis_contour_link.STL" />
+    <mesh name="pelvis" file="lod/pelvis.obj" />
+    <mesh name="pelvis_contour_link" file="lod/pelvis_contour_link.obj" />
     <mesh name="left_hip_pitch_link" file="left_hip_pitch_link.STL" />
     <mesh name="left_hip_roll_link" file="left_hip_roll_link.STL" />
-    <mesh name="left_hip_yaw_link" file="left_hip_yaw_link.STL" />
-    <mesh name="left_knee_link" file="left_knee_link.STL" />
+    <mesh name="left_hip_yaw_link" file="lod/left_hip_yaw_link.obj" />
+    <mesh name="left_knee_link" file="lod/left_knee_link.obj" />
     <mesh name="left_ankle_pitch_link" file="left_ankle_pitch_link.STL" />
-    <mesh name="left_ankle_roll_link" file="left_ankle_roll_link.STL" />
+    <mesh name="left_ankle_roll_link" file="lod/left_ankle_roll_link.obj" />
     <mesh name="right_hip_pitch_link" file="right_hip_pitch_link.STL" />
     <mesh name="right_hip_roll_link" file="right_hip_roll_link.STL" />
-    <mesh name="right_hip_yaw_link" file="right_hip_yaw_link.STL" />
-    <mesh name="right_knee_link" file="right_knee_link.STL" />
+    <mesh name="right_hip_yaw_link" file="lod/right_hip_yaw_link.obj" />
+    <mesh name="right_knee_link" file="lod/right_knee_link.obj" />
     <mesh name="right_ankle_pitch_link" file="right_ankle_pitch_link.STL" />
-    <mesh name="right_ankle_roll_link" file="right_ankle_roll_link.STL" />
-    <mesh name="waist_yaw_link" file="waist_yaw_link_rev_1_0.STL" />
+    <mesh name="right_ankle_roll_link" file="lod/right_ankle_roll_link.obj" />
+    <mesh name="waist_yaw_link" file="lod/waist_yaw_link_rev_1_0.obj" />
     <mesh name="waist_roll_link" file="waist_roll_link_rev_1_0.STL" />
-    <mesh name="torso_link" file="torso_link_rev_1_0.STL" />
-    <mesh name="logo_link" file="logo_link.STL" />
-    <mesh name="head_link" file="head_link.STL" />
+    <mesh name="torso_link" file="lod/torso_link_rev_1_0.obj" />
+    <mesh name="logo_link" file="lod/logo_link.obj" />
+    <mesh name="head_link" file="lod/head_link.obj" />
     <mesh name="left_shoulder_pitch_link" file="left_shoulder_pitch_link.STL" />
-    <mesh name="left_shoulder_roll_link" file="left_shoulder_roll_link.STL" />
-    <mesh name="left_shoulder_yaw_link" file="left_shoulder_yaw_link.STL" />
+    <mesh name="left_shoulder_roll_link" file="lod/left_shoulder_roll_link.obj" />
+    <mesh name="left_shoulder_yaw_link" file="lod/left_shoulder_yaw_link.obj" />
     <mesh name="left_elbow_link" file="left_elbow_link.STL" />
-    <mesh name="left_wrist_roll_link" file="left_wrist_roll_link.STL" />
+    <mesh name="left_wrist_roll_link" file="lod/left_wrist_roll_link.obj" />
     <mesh name="left_wrist_pitch_link" file="left_wrist_pitch_link.STL" />
-    <mesh name="left_wrist_yaw_link" file="left_wrist_yaw_link.STL" />
-    <mesh name="left_rubber_hand" file="left_rubber_hand.STL" />
+    <mesh name="left_wrist_yaw_link" file="lod/left_wrist_yaw_link.obj" />
     <mesh name="right_shoulder_pitch_link" file="right_shoulder_pitch_link.STL" />
-    <mesh name="right_shoulder_roll_link" file="right_shoulder_roll_link.STL" />
-    <mesh name="right_shoulder_yaw_link" file="right_shoulder_yaw_link.STL" />
+    <mesh name="right_shoulder_roll_link" file="lod/right_shoulder_roll_link.obj" />
+    <mesh name="right_shoulder_yaw_link" file="lod/right_shoulder_yaw_link.obj" />
     <mesh name="right_elbow_link" file="right_elbow_link.STL" />
-    <mesh name="right_wrist_roll_link" file="right_wrist_roll_link.STL" />
+    <mesh name="right_wrist_roll_link" file="lod/right_wrist_roll_link.obj" />
     <mesh name="right_wrist_pitch_link" file="right_wrist_pitch_link.STL" />
-    <mesh name="right_wrist_yaw_link" file="right_wrist_yaw_link.STL" />
-    <mesh name="right_rubber_hand" file="right_rubber_hand.STL" />
+    <mesh name="right_wrist_yaw_link" file="lod/right_wrist_yaw_link.obj" />
     <texture name="skybox" type="skybox" builtin="gradient" rgb1="0.78 0.86 0.94" rgb2="0.93 0.95 0.98" width="256" height="256" />
+    <material name="inspire_shell" rgba="0.79 0.82 0.93 1" />
+    <material name="inspire_pad" rgba="0.41 0.41 0.41 1" />
+    <mesh name="left_base_link" file="lod/left_base_link.obj" />
+    <mesh name="left_palm_force_sensor" file="lod/left_palm_force_sensor.obj" />
+    <mesh name="left_thumb_1" file="left_thumb_1.STL" />
+    <mesh name="left_thumb_2" file="lod/left_thumb_2.obj" />
+    <mesh name="left_thumb_force_sensor_1" file="lod/left_thumb_force_sensor_1.obj" />
+    <mesh name="left_thumb_3" file="lod/left_thumb_3.obj" />
+    <mesh name="left_thumb_force_sensor_2" file="left_thumb_force_sensor_2.STL" />
+    <mesh name="left_thumb_4" file="lod/left_thumb_4.obj" />
+    <mesh name="left_thumb_force_sensor_3" file="lod/left_thumb_force_sensor_3.obj" />
+    <mesh name="left_thumb_force_sensor_4" file="left_thumb_force_sensor_4.STL" />
+    <mesh name="left_index_1" file="lod/left_index_1.obj" />
+    <mesh name="left_index_force_sensor_1" file="lod/left_index_force_sensor_1.obj" />
+    <mesh name="left_index_2" file="lod/left_index_2.obj" />
+    <mesh name="left_index_force_sensor_2" file="lod/left_index_force_sensor_2.obj" />
+    <mesh name="left_index_force_sensor_3" file="left_index_force_sensor_3.STL" />
+    <mesh name="left_middle_1" file="lod/left_middle_1.obj" />
+    <mesh name="left_middle_force_sensor_1" file="lod/left_middle_force_sensor_1.obj" />
+    <mesh name="left_middle_2" file="lod/left_middle_2.obj" />
+    <mesh name="left_middle_force_sensor_2" file="lod/left_middle_force_sensor_2.obj" />
+    <mesh name="left_middle_force_sensor_3" file="left_middle_force_sensor_3.STL" />
+    <mesh name="left_ring_1" file="lod/left_ring_1.obj" />
+    <mesh name="left_ring_force_sensor_1" file="lod/left_ring_force_sensor_1.obj" />
+    <mesh name="left_ring_2" file="lod/left_ring_2.obj" />
+    <mesh name="left_ring_force_sensor_2" file="lod/left_ring_force_sensor_2.obj" />
+    <mesh name="left_ring_force_sensor_3" file="left_ring_force_sensor_3.STL" />
+    <mesh name="left_little_1" file="lod/left_little_1.obj" />
+    <mesh name="left_little_force_sensor_1" file="lod/left_little_force_sensor_1.obj" />
+    <mesh name="left_little_2" file="lod/left_little_2.obj" />
+    <mesh name="left_little_force_sensor_2" file="lod/left_little_force_sensor_2.obj" />
+    <mesh name="left_little_force_sensor_3" file="left_little_force_sensor_3.STL" />
+    <mesh name="right_base_link" file="lod/right_base_link.obj" />
+    <mesh name="right_palm_force_sensor" file="lod/right_palm_force_sensor.obj" />
+    <mesh name="right_thumb_1" file="right_thumb_1.STL" />
+    <mesh name="right_thumb_2" file="lod/right_thumb_2.obj" />
+    <mesh name="right_thumb_3" file="lod/right_thumb_3.obj" />
+    <mesh name="right_thumb_force_sensor_2" file="right_thumb_force_sensor_2.STL" />
+    <mesh name="right_thumb_4" file="lod/right_thumb_4.obj" />
+    <mesh name="right_thumb_force_sensor_3" file="lod/right_thumb_force_sensor_3.obj" />
+    <mesh name="right_thumb_force_sensor_4" file="right_thumb_force_sensor_4.STL" />
+    <mesh name="right_thumb_force_sensor_1" file="lod/right_thumb_force_sensor_1.obj" />
+    <mesh name="right_index_1" file="lod/right_index_1.obj" />
+    <mesh name="right_index_2" file="lod/right_index_2.obj" />
+    <mesh name="right_index_force_sensor_2" file="lod/right_index_force_sensor_2.obj" />
+    <mesh name="right_index_force_sensor_3" file="right_index_force_sensor_3.STL" />
+    <mesh name="right_index_force_sensor_1" file="lod/right_index_force_sensor_1.obj" />
+    <mesh name="right_middle_1" file="lod/right_middle_1.obj" />
+    <mesh name="right_middle_2" file="lod/right_middle_2.obj" />
+    <mesh name="right_middle_force_sensor_2" file="lod/right_middle_force_sensor_2.obj" />
+    <mesh name="right_middle_force_sensor_3" file="right_middle_force_sensor_3.STL" />
+    <mesh name="right_middle_force_sensor_1" file="lod/right_middle_force_sensor_1.obj" />
+    <mesh name="right_ring_1" file="lod/right_ring_1.obj" />
+    <mesh name="right_ring_2" file="lod/right_ring_2.obj" />
+    <mesh name="right_ring_force_sensor_2" file="lod/right_ring_force_sensor_2.obj" />
+    <mesh name="right_ring_force_sensor_3" file="right_ring_force_sensor_3.STL" />
+    <mesh name="right_ring_force_sensor_1" file="lod/right_ring_force_sensor_1.obj" />
+    <mesh name="right_little_1" file="lod/right_little_1.obj" />
+    <mesh name="right_little_2" file="lod/right_little_2.obj" />
+    <mesh name="right_little_force_sensor_2" file="lod/right_little_force_sensor_2.obj" />
+    <mesh name="right_little_force_sensor_3" file="right_little_force_sensor_3.STL" />
+    <mesh name="right_little_force_sensor_1" file="lod/right_little_force_sensor_1.obj" />
   </asset>
   <worldbody>
     <body name="pelvis" pos="10.600 1.400 0.800" childclass="g1" quat="1.000000 0 0 0.000000">
@@ -194,12 +254,143 @@
                         <geom class="visual" mesh="left_wrist_pitch_link" />
                         <geom name="left_wrist_collision" class="collision" size="0.035" fromto="-0.01 0 0 0.06 0 0" contype="0" conaffinity="1" condim="1" />
                         <body name="left_wrist_yaw_link" pos="0.046 0 0">
-                          <inertial pos="0.0708244 0.000191745 0.00161742" quat="0.510571 0.526295 0.468078 0.493188" mass="0.254576" diaginertia="0.000646113 0.000559993 0.000147566" />
+                          <inertial pos="0.0220038157 0.00049485096 0.00053861123" mass="0.08457647" fullinertia="4.92912883e-05 5.97333813e-05 3.92808383e-05 -4.5735494e-07 4.45867591e-06 4.3217198e-07" />
                           <joint name="left_wrist_yaw_joint" axis="0 0 1" range="-1.61443 1.61443" armature="0.000007" />
                           <geom class="visual" mesh="left_wrist_yaw_link" />
-                          <geom pos="0.0415 0.003 0" quat="1 0 0 0" class="visual" mesh="left_rubber_hand" material="black" />
                           <site name="left_palm" pos="0.08 0 0" size="0.01" />
-                          <geom name="left_hand_collision" class="collision" size="0.035" rgba=".2 .6 .2 .2" fromto="0.07 0 0 0.15 -0.02 0" contype="0" conaffinity="1" condim="1" />
+                          <geom name="left_hand_collision" class="collision" size="0.04" rgba=".2 .6 .2 .2" fromto="0.07 -0.008 0.01 0.23 -0.02 0.005" contype="0" conaffinity="1" condim="1" />
+                          <body name="left_base_link" pos="0.0415 0 0" quat="3.17466848e-11 0.707106781 -3.17466848e-11 0.707106781">
+                            <inertial pos="-0.000129826517 -0.0037320982 0.0826860454" mass="0.62266" fullinertia="0.000221307824 0.000265134548 0.000132311386 1.16490748e-06 -5.80325306e-07 1.55187521e-05" />
+                            <geom class="visual" mesh="left_base_link" material="inspire_shell" />
+                            <body name="left_palm_force_sensor" pos="0.00036819 0.012296 0.1196" quat="-2.59734347e-06 -2.59735301e-06 0.70710808 0.707105483">
+                              <inertial pos="-0.000120093335 0.000717297414 -0.00069288907" mass="0.001" fullinertia="1.79237847e-07 5.01887325e-07 6.80017238e-07 -3.62335251e-10 2.0683883e-10 -4.23537058e-10" />
+                              <geom class="visual" mesh="left_palm_force_sensor" material="inspire_pad" />
+                            </body>
+                            <body name="left_thumb_1" pos="0.0269 0.02101 0.0689" quat="1 0 0 0">
+                              <inertial pos="0.000892587009 0.000344904925 0.00159994422" mass="0.00746" fullinertia="1.29835199e-07 1.11222049e-07 7.034006e-08 5.71160209e-09 -1.48758984e-08 -2.10520898e-09" />
+                              <joint name="left_thumb_1_joint" axis="0 0 1" range="0 1.1641" armature="0.001" damping="0.01" />
+                              <geom class="visual" mesh="left_thumb_1" material="inspire_shell" />
+                              <body name="left_thumb_2" pos="0.0073431 0.011232 0.0052" quat="0.0922934256 0.0922937646 -0.701058983 -0.701056408">
+                                <inertial pos="-0.0138338557 0.0119064253 -0.00884568683" mass="0.04264" fullinertia="1.06992621e-06 9.94179896e-07 1.3509537e-06 7.73895282e-08 -1.82300078e-09 -2.14768595e-09" />
+                                <joint name="left_thumb_2_joint" axis="0 0 -1" range="0 0.5864" armature="0.001" damping="0.01" />
+                                <geom class="visual" mesh="left_thumb_2" material="inspire_shell" />
+                                <body name="left_thumb_force_sensor_1" pos="-0.0087121 0.026305 -0.0089605" quat="0.405917046 -0.578993254 -0.405915558 -0.578991125">
+                                  <inertial pos="1.66858233e-05 -1.15630712e-05 -0.00107124648" mass="0.001" fullinertia="9.01122066e-09 4.94557964e-09 1.35651343e-08 2.06673401e-14 -2.31198473e-12 -1.17892304e-11" />
+                                  <geom class="visual" mesh="left_thumb_force_sensor_1" material="inspire_pad" />
+                                </body>
+                                <body name="left_thumb_3" pos="-0.031403 0.021069 -0.001299" quat="1 0 0 0">
+                                  <inertial pos="-0.0108800192 0.00425952831 -0.00765017123" mass="0.01501" fullinertia="5.19553148e-07 5.03386725e-07 5.33624333e-07 1.00409056e-07 -1.22260512e-10 2.62527192e-11" />
+                                  <joint name="left_thumb_3_joint" axis="0 0 -1" range="0 0.5" armature="0.001" damping="0.01" />
+                                  <geom class="visual" mesh="left_thumb_3" material="inspire_shell" />
+                                  <body name="left_thumb_force_sensor_2" pos="-0.011771 0.01699 -0.0077514" quat="0.428302328 -0.562765741 -0.42817543 -0.562599003">
+                                    <inertial pos="2.43332411e-05 -5.44992473e-05 -0.0010913731" mass="0.001" fullinertia="3.34748296e-10 3.35821649e-10 5.8857847e-10 3.77358736e-14 -3.52273723e-13 -1.08964939e-12" />
+                                    <geom class="visual" mesh="left_thumb_force_sensor_2" material="inspire_pad" />
+                                  </body>
+                                  <body name="left_thumb_4" pos="-0.021903 0.012816 -0.0003" quat="1 0 0 0">
+                                    <inertial pos="-0.0163213563 0.00521928642 -0.00735104436" mass="0.00972" fullinertia="5.94897206e-07 7.79202349e-07 8.9982419e-07 2.54251362e-07 5.54085992e-11 8.8965112e-11" />
+                                    <joint name="left_thumb_4_joint" axis="0 0 -1" range="0 3.14" armature="0.001" damping="0.01" />
+                                    <geom class="visual" mesh="left_thumb_4" material="inspire_shell" />
+                                    <body name="left_thumb_force_sensor_3" pos="-0.014598 0.014721 -0.0073103" quat="0.348432041 -0.615301822 -0.348432881 -0.615299364">
+                                      <inertial pos="-1.23189697e-05 0.000195538976 -0.000792005365" mass="0.001" fullinertia="5.4117349e-09 2.5589608e-09 7.82764625e-09 -4.87700448e-13 6.30024679e-13 -3.82351468e-11" />
+                                      <geom class="visual" mesh="left_thumb_force_sensor_3" material="inspire_pad" />
+                                    </body>
+                                    <body name="left_thumb_force_sensor_4" pos="-0.028987 0.017301 -0.0073513" quat="-0.356218147 0.610826972 -0.35621555 -0.610826917">
+                                      <inertial pos="-8.78777579e-07 -0.00027013063 -0.00100448285" mass="0.001" fullinertia="8.13578899e-11 1.70778531e-10 2.11644262e-10 -2.5551632e-14 -2.01520896e-14 3.77224273e-12" />
+                                      <geom class="visual" mesh="left_thumb_force_sensor_4" material="inspire_pad" />
+                                    </body>
+                                  </body>
+                                </body>
+                              </body>
+                            </body>
+                            <body name="left_index_1" pos="0.038679 0.00056467 0.1564" quat="0.508646597 0.491199351 -0.491201155 -0.508648466">
+                              <inertial pos="-0.00219464982 0.0127400599 0.00664960433" mass="0.02841" fullinertia="1.13152959e-06 5.50274101e-07 1.1747443e-06 7.34320815e-08 -7.01592855e-12 -5.17537868e-11" />
+                              <joint name="left_index_1_joint" axis="0 0 1" range="0 1.4381" armature="0.001" damping="0.01" />
+                              <geom class="visual" mesh="left_index_1" material="inspire_shell" />
+                              <body name="left_index_force_sensor_1" pos="-0.012046 0.019649 0.006651" quat="0.701686363 -0.062287287 -0.704358119 -0.0873852539">
+                                <inertial pos="-4.39980863e-06 0.00011649243 -0.000567426248" mass="0.001" fullinertia="3.38062499e-09 1.96425205e-09 5.28129594e-09 5.06878021e-11 2.18895974e-13 -5.52626409e-12" />
+                                <geom class="visual" mesh="left_index_force_sensor_1" material="inspire_pad" />
+                              </body>
+                              <body name="left_index_2" pos="-0.0034259 0.032596 0.00055" quat="1 0 0 0">
+                                <inertial pos="0.00053323396 0.0253408355 0.00609265194" mass="0.01218" fullinertia="2.11152231e-06 3.70467679e-07 2.14356972e-06 3.7837859e-07 4.18043983e-10 -2.78705793e-09" />
+                                <joint name="left_index_2_joint" axis="0 0 1" range="0 3.14" armature="0.001" damping="0.01" />
+                                <geom class="visual" mesh="left_index_2" material="inspire_shell" />
+                                <body name="left_index_force_sensor_2" pos="-0.0081655 0.037446 0.0060795" quat="0.698536363 0.135589982 -0.693985176 0.109758285">
+                                  <inertial pos="-3.92383751e-06 0.00020646973 -0.000722888602" mass="0.001" fullinertia="4.79877682e-09 2.43957954e-09 7.12568464e-09 8.64189585e-11 1.50421803e-12 -3.05164405e-11" />
+                                  <geom class="visual" mesh="left_index_force_sensor_2" material="inspire_pad" />
+                                </body>
+                                <body name="left_index_force_sensor_3" pos="-0.0086237 0.052572 0.0060954" quat="0.658742685 -0.226724563 -0.669773138 -0.257017492">
+                                  <inertial pos="2.48712002e-05 -0.000345284177 -0.00133798868" mass="0.001" fullinertia="1.31976082e-10 2.53434471e-10 2.80536897e-10 -5.6509799e-12 -7.80109915e-13 9.12174625e-12" />
+                                  <geom class="visual" mesh="left_index_force_sensor_3" material="inspire_pad" />
+                                </body>
+                              </body>
+                            </body>
+                            <body name="left_middle_1" pos="0.0171 0.00056467 0.157" quat="0.499998163 0.5 -0.500001837 -0.5">
+                              <inertial pos="-0.00219464962 0.01274006 0.00664960428" mass="0.02841" fullinertia="1.13152961e-06 5.50274107e-07 1.17474433e-06 7.34320803e-08 -7.00900732e-12 -5.17466675e-11" />
+                              <joint name="left_middle_1_joint" axis="0 0 1" range="0 1.4381" armature="0.001" damping="0.01" />
+                              <geom class="visual" mesh="left_middle_1" material="inspire_shell" />
+                              <body name="left_middle_force_sensor_1" pos="-0.012046 0.019649 0.006651" quat="0.70313374 -0.0748456439 -0.703135472 -0.0748437085">
+                                <inertial pos="-2.38805233e-07 0.000116575254 -0.000567426157" mass="0.001" fullinertia="3.38243622e-09 1.96244128e-09 5.28129637e-09 2.84614711e-14 2.15581663e-14 -5.53035967e-12" />
+                                <geom class="visual" mesh="left_middle_force_sensor_1" material="inspire_pad" />
+                              </body>
+                              <body name="left_middle_2" pos="-0.0034259 0.032596 0.00055" quat="1 0 0 0">
+                                <inertial pos="-9.24135365e-05 0.0270345153 0.00610059049" mass="0.01561" fullinertia="2.58658046e-06 4.10327347e-07 2.6295429e-06 4.5326271e-07 5.55107506e-12 -8.43741266e-12" />
+                                <joint name="left_middle_2_joint" axis="0 0 1" range="0 3.14" armature="0.001" damping="0.01" />
+                                <geom class="visual" mesh="left_middle_2" material="inspire_shell" />
+                                <body name="left_middle_force_sensor_2" pos="-0.009086 0.040962 0.0061003" quat="0.694858287 0.131041484 -0.694857932 0.131044057">
+                                  <inertial pos="6.77351601e-07 2.94313229e-05 -0.000722425777" mass="0.001" fullinertia="5.04148766e-09 2.56777988e-09 7.49457837e-09 1.87053181e-13 -1.921984e-14 3.471506e-12" />
+                                  <geom class="visual" mesh="left_middle_force_sensor_2" material="inspire_pad" />
+                                </body>
+                                <body name="left_middle_force_sensor_3" pos="-0.0098294 0.056051 0.0061006" quat="0.667287723 -0.233938033 -0.667288703 -0.233935628">
+                                  <inertial pos="-8.06940799e-08 -0.000365444699 -0.00127684015" mass="0.001" fullinertia="1.27227716e-10 2.43691021e-10 2.75875029e-10 -8.96643676e-15 -8.77104799e-15 7.61276541e-12" />
+                                  <geom class="visual" mesh="left_middle_force_sensor_3" material="inspire_pad" />
+                                </body>
+                              </body>
+                            </body>
+                            <body name="left_ring_1" pos="-0.0045302 0.00056467 0.15683" quat="0.486728063 0.512926853 -0.512928737 -0.48672985">
+                              <inertial pos="-0.00219465071 0.0127400599 0.00664960489" mass="0.02841" fullinertia="1.13152931e-06 5.50274093e-07 1.17474397e-06 7.34320394e-08 -7.09830398e-12 -5.18112002e-11" />
+                              <joint name="left_ring_1_joint" axis="0 0 1" range="0 1.4381" armature="0.001" damping="0.01" />
+                              <geom class="visual" mesh="left_ring_1" material="inspire_shell" />
+                              <body name="left_ring_force_sensor_1" pos="-0.012046 0.019649 0.006651" quat="0.704887257 -0.0936617759 -0.700876287 -0.0559808595">
+                                <inertial pos="6.00203523e-06 0.00011642139 -0.000567426346" mass="0.001" fullinertia="3.37837011e-09 1.96650618e-09 5.28129522e-09 -7.5878753e-11 -2.74580425e-13 -5.52393138e-12" />
+                                <geom class="visual" mesh="left_ring_force_sensor_1" material="inspire_pad" />
+                              </body>
+                              <body name="left_ring_2" pos="-0.0034259 0.032596 0.00055" quat="1 0 0 0">
+                                <inertial pos="0.0005332299 0.0253408208 0.00609266035" mass="0.01281" fullinertia="2.11152335e-06 3.70467946e-07 2.14357085e-06 3.78378773e-07 4.17646102e-10 -2.78928238e-09" />
+                                <joint name="left_ring_2_joint" axis="0 0 1" range="0 3.14" armature="0.001" damping="0.01" />
+                                <geom class="visual" mesh="left_ring_2" material="inspire_shell" />
+                                <body name="left_ring_force_sensor_2" pos="-0.0081655 0.037446 0.0060795" quat="0.692694078 0.103257265 -0.699527011 0.142038066">
+                                  <inertial pos="1.52347834e-05 0.000205944196 -0.000722888366" mass="0.001" fullinertia="4.79445247e-09 2.44390357e-09 7.1256842e-09 -1.32856442e-10 -1.33138093e-12 -3.05245098e-11" />
+                                  <geom class="visual" mesh="left_ring_force_sensor_2" material="inspire_pad" />
+                                </body>
+                                <body name="left_ring_force_sensor_3" pos="-0.0086237 0.052572 0.0060954" quat="0.67229984 -0.264487394 -0.655779341 -0.219118232">
+                                  <inertial pos="-1.45503931e-05 -0.000345866634 -0.00133798468" mass="0.001" fullinertia="1.32269554e-10 2.53144227e-10 2.80539792e-10 8.21009755e-12 2.62881722e-13 9.15096948e-12" />
+                                  <geom class="visual" mesh="left_ring_force_sensor_3" material="inspire_pad" />
+                                </body>
+                              </body>
+                            </body>
+                            <body name="left_little_1" pos="-0.025916 0.00056467 0.15365" quat="0.473150146 0.525477976 -0.525479906 -0.473151884">
+                              <inertial pos="-0.00219465216 0.0127400596 0.00664960557" mass="0.02841" fullinertia="1.13152896e-06 5.50274069e-07 1.17474354e-06 7.34320009e-08 -7.1996331e-12 -5.18880134e-11" />
+                              <joint name="left_little_1_joint" axis="0 0 1" range="0 1.4381" armature="0.001" damping="0.01" />
+                              <geom class="visual" mesh="left_little_1" material="inspire_shell" />
+                              <body name="left_little_force_sensor_1" pos="-0.012046 0.019649 0.006651" quat="0.706132317 -0.112374478 -0.698120457 -0.0371073371">
+                                <inertial pos="1.22242689e-05 0.000115932853 -0.000567426208" mass="0.001" fullinertia="3.3662161e-09 1.97866156e-09 5.28129655e-09 -1.50896082e-10 -5.69773688e-13 -5.50105752e-12" />
+                                <geom class="visual" mesh="left_little_force_sensor_1" material="inspire_pad" />
+                              </body>
+                              <body name="left_little_2" pos="-0.0034259 0.032596 0.00055" quat="1 0 0 0">
+                                <inertial pos="0.00142964314 0.0206393899 0.0060997995" mass="0.00957" fullinertia="1.14691428e-06 2.66171127e-07 1.15054233e-06 2.2223633e-07 -2.32987903e-11 2.7789342e-11" />
+                                <joint name="left_little_2_joint" axis="0 0 1" range="0 3.14" armature="0.001" damping="0.01" />
+                                <geom class="visual" mesh="left_little_2" material="inspire_shell" />
+                                <body name="left_little_force_sensor_2" pos="-0.0064514 0.027683 0.0061172" quat="0.689046258 0.081420444 -0.702403669 0.158792479">
+                                  <inertial pos="-1.8061703e-05 -0.000118388091 -0.000773722865" mass="0.001" fullinertia="5.36044739e-09 2.78880843e-09 8.00957474e-09 -2.90383767e-10 4.2125047e-12 3.60559684e-11" />
+                                  <geom class="visual" mesh="left_little_force_sensor_2" material="inspire_pad" />
+                                </body>
+                                <body name="left_little_force_sensor_3" pos="-0.0063973 0.042707 0.0061154" quat="0.678772284 -0.28913267 -0.645292608 -0.198161388">
+                                  <inertial pos="-6.37037929e-05 -0.000437210532 -0.00112816117" mass="0.001" fullinertia="1.11591596e-10 2.17206535e-10 2.52052305e-10 1.48923287e-11 1.18294492e-12 8.07883571e-12" />
+                                  <geom class="visual" mesh="left_little_force_sensor_3" material="inspire_pad" />
+                                </body>
+                              </body>
+                            </body>
+                          </body>
                         </body>
                       </body>
                     </body>
@@ -235,12 +426,143 @@
                         <geom class="visual" mesh="right_wrist_pitch_link" />
                         <geom name="right_wrist_collision" class="collision" size="0.035" fromto="-0.01 0 0 0.06 0 0" contype="0" conaffinity="1" condim="1" />
                         <body name="right_wrist_yaw_link" pos="0.046 0 0">
-                          <inertial pos="0.0708244 -0.000191745 0.00161742" quat="0.493188 0.468078 0.526295 0.510571" mass="0.254576" diaginertia="0.000646113 0.000559993 0.000147566" />
+                          <inertial pos="0.0220038157 -0.00049485096 0.00053861123" mass="0.08457647" fullinertia="4.92912883e-05 5.97333813e-05 3.92808383e-05 4.5735494e-07 4.45867591e-06 -4.3217198e-07" />
                           <joint name="right_wrist_yaw_joint" axis="0 0 1" range="-1.61443 1.61443" armature="0.000007" />
                           <geom class="visual" mesh="right_wrist_yaw_link" />
-                          <geom pos="0.0415 -0.003 0" quat="1 0 0 0" class="visual" mesh="right_rubber_hand" material="black" />
                           <site name="right_palm" pos="0.08 0 0" size="0.01" />
-                          <geom name="right_hand_collision" class="collision" size="0.035" rgba=".2 .6 .2 .2" fromto="0.07 0 0 0.15 0.02 0" contype="0" conaffinity="1" condim="1" />
+                          <geom name="right_hand_collision" class="collision" size="0.04" rgba=".2 .6 .2 .2" fromto="0.07 0.008 0.01 0.23 0.02 0.005" contype="0" conaffinity="1" condim="1" />
+                          <body name="right_base_link" pos="0.0415 0 0" quat="0.707106781 0 0.707106781 0">
+                            <inertial pos="4.56066703e-05 -0.00310624465 0.0721752785" mass="0.62266" fullinertia="0.000238088631 0.000282104066 0.000154836898 -1.16726666e-06 5.77609125e-07 1.55368684e-05" />
+                            <geom class="visual" mesh="right_base_link" material="inspire_shell" />
+                            <body name="right_palm_force_sensor" pos="-0.00036819 0.012296 0.1196" quat="-2.59734347e-06 -2.59735301e-06 -0.70710808 -0.707105483">
+                              <inertial pos="0.000120426871 0.000717269583 -0.0006928935" mass="0.001" fullinertia="1.79240985e-07 5.01925281e-07 6.80058307e-07 3.52978743e-10 -2.06007908e-10 -4.2331081e-10" />
+                              <geom class="visual" mesh="right_palm_force_sensor" material="inspire_pad" />
+                            </body>
+                            <body name="right_thumb_1" pos="-0.0269 0.02101 0.0689" quat="1 0 0 0">
+                              <inertial pos="-0.000892586816 0.000344905601 0.00159994422" mass="0.00746" fullinertia="1.29835195e-07 1.11222051e-07 7.03400602e-08 -5.71160731e-09 1.48758957e-08 -2.10521827e-09" />
+                              <joint name="right_thumb_1_joint" axis="0 0 -1" range="0 1.1641" armature="0.001" damping="0.01" />
+                              <geom class="visual" mesh="right_thumb_1" material="inspire_shell" />
+                              <body name="right_thumb_2" pos="-0.0079252 0.0090599 0.0052" quat="0.0922934256 0.0922937646 0.701058983 0.701056408">
+                                <inertial pos="0.0138310185 0.0119153041 -0.00660407876" mass="0.04264" fullinertia="1.0708682e-06 9.94898904e-07 1.35184011e-06 -7.72811129e-08 1.64923561e-09 -1.7251945e-09" />
+                                <joint name="right_thumb_2_joint" axis="0 0 1" range="0 0.5864" armature="0.001" damping="0.01" />
+                                <geom class="visual" mesh="right_thumb_2" material="inspire_shell" />
+                                <body name="right_thumb_3" pos="0.031403 0.021069 0.00095" quat="1 0 0 0">
+                                  <inertial pos="0.0108798354 0.0042597052 -0.00764637402" mass="0.01501" fullinertia="5.19560132e-07 5.03378984e-07 5.3361873e-07 -1.00415069e-07 -9.80140513e-11 -1.59532488e-10" />
+                                  <joint name="right_thumb_3_joint" axis="0 0 1" range="0 0.5" armature="0.001" damping="0.01" />
+                                  <geom class="visual" mesh="right_thumb_3" material="inspire_shell" />
+                                  <body name="right_thumb_force_sensor_2" pos="0.011771 0.01699 -0.0077514" quat="-0.562600576 0.428173363 0.562767313 0.428300262">
+                                    <inertial pos="2.43300295e-05 5.45016031e-05 -0.0010913767" mass="0.001" fullinertia="3.34747183e-10 3.35820792e-10 5.88577123e-10 -3.83618672e-14 -3.52155404e-13 1.08928108e-12" />
+                                    <geom class="visual" mesh="right_thumb_force_sensor_2" material="inspire_pad" />
+                                  </body>
+                                  <body name="right_thumb_4" pos="0.021903 0.012816 -0.0003" quat="1 0 0 0">
+                                    <inertial pos="0.0163213286 0.00521948647 -0.00735105907" mass="0.00972" fullinertia="5.9489817e-07 7.79213727e-07 8.9983724e-07 -2.54243319e-07 -3.8527948e-11 1.05044609e-10" />
+                                    <joint name="right_thumb_4_joint" axis="0 0 1" range="0 3.14" armature="0.001" damping="0.01" />
+                                    <geom class="visual" mesh="right_thumb_4" material="inspire_shell" />
+                                    <body name="right_thumb_force_sensor_3" pos="0.014598 0.01472 -0.0073103" quat="0.615658375 -0.34779809 -0.615660852 -0.34779731">
+                                      <inertial pos="-1.2377506e-05 -0.000195169653 -0.000791740559" mass="0.001" fullinertia="5.41310691e-09 2.5591179e-09 7.82908816e-09 6.87296172e-13 6.30644149e-13 3.82480948e-11" />
+                                      <geom class="visual" mesh="right_thumb_force_sensor_3" material="inspire_pad" />
+                                    </body>
+                                    <body name="right_thumb_force_sensor_4" pos="0.028987 0.017301 -0.0073512" quat="0.609148081 -0.359082594 0.609146527 0.359080512">
+                                      <inertial pos="-7.92360954e-07 0.000270176676 -0.0010044943" mass="0.001" fullinertia="8.1357108e-11 1.70774917e-10 2.11640709e-10 2.5869351e-14 -1.9698428e-14 -3.7721418e-12" />
+                                      <geom class="visual" mesh="right_thumb_force_sensor_4" material="inspire_pad" />
+                                    </body>
+                                  </body>
+                                </body>
+                                <body name="right_thumb_force_sensor_1" pos="0.0087121 0.026305 -0.0067115" quat="0.579326669 -0.405436661 -0.579328154 -0.405438792">
+                                  <inertial pos="1.67085981e-05 1.1591524e-05 -0.00107125254" mass="0.001" fullinertia="9.01126285e-09 4.9455444e-09 1.35651458e-08 -2.19183766e-15 -2.32024612e-12 1.17775922e-11" />
+                                  <geom class="visual" mesh="right_thumb_force_sensor_1" material="inspire_pad" />
+                                </body>
+                              </body>
+                            </body>
+                            <body name="right_index_1" pos="-0.038679 0.00056467 0.1564" quat="0.491197483 0.508648401 -0.50865027 -0.491199287">
+                              <inertial pos="-0.00219417483 0.0127409367 -0.006649412" mass="0.02841" fullinertia="1.13161497e-06 5.5029797e-07 1.17483803e-06 7.33862739e-08 1.02122976e-11 2.4658935e-11" />
+                              <joint name="right_index_1_joint" axis="0 0 1" range="0 1.4381" armature="0.001" damping="0.01" />
+                              <geom class="visual" mesh="right_index_1" material="inspire_shell" />
+                              <body name="right_index_2" pos="-0.0034259 0.032596 -0.00055" quat="1 0 0 0">
+                                <inertial pos="0.000532826744 0.0253434851 -0.00609291472" mass="0.01218" fullinertia="2.11107718e-06 3.70485167e-07 2.14315437e-06 3.78350674e-07 -4.27563148e-10 2.82151425e-09" />
+                                <joint name="right_index_2_joint" axis="0 0 1" range="0 3.14" armature="0.001" damping="0.01" />
+                                <geom class="visual" mesh="right_index_2" material="inspire_shell" />
+                                <body name="right_index_force_sensor_2" pos="-0.0081655 0.037446 -0.0060795" quat="0.693985081 0.109758302 -0.698536458 0.135589965">
+                                  <inertial pos="3.9110579e-06 0.000206428507 -0.000722888657" mass="0.001" fullinertia="4.79878645e-09 2.43958893e-09 7.12570335e-09 -8.64076408e-11 -1.50330115e-12 -3.05132449e-11" />
+                                  <geom class="visual" mesh="right_index_force_sensor_2" material="inspire_pad" />
+                                </body>
+                                <body name="right_index_force_sensor_3" pos="-0.0086237 0.052572 -0.0060954" quat="0.669769626 -0.257027413 -0.658738941 -0.226734569">
+                                  <inertial pos="-2.48722058e-05 -0.000345285689 -0.00133800038" mass="0.001" fullinertia="1.31974821e-10 2.53430135e-10 2.80533518e-10 5.65060068e-12 7.79117122e-13 9.12198063e-12" />
+                                  <geom class="visual" mesh="right_index_force_sensor_3" material="inspire_pad" />
+                                </body>
+                              </body>
+                              <body name="right_index_force_sensor_1" pos="-0.012046 0.019649 -0.006651" quat="0.704358027 -0.0873852638 -0.701686455 -0.0622872772">
+                                <inertial pos="4.50639917e-06 0.000116571661 -0.000567443127" mass="0.001" fullinertia="3.38028799e-09 1.96412699e-09 5.28079733e-09 -5.04640339e-11 -2.15701714e-13 -5.48195334e-12" />
+                                <geom class="visual" mesh="right_index_force_sensor_1" material="inspire_pad" />
+                              </body>
+                            </body>
+                            <body name="right_middle_1" pos="-0.0171 0.00056467 0.157" quat="0.499998163 0.5 -0.500001837 -0.5">
+                              <inertial pos="-0.00219417479 0.0127409366 -0.00664941208" mass="0.02841" fullinertia="1.13161496e-06 5.5029797e-07 1.17483803e-06 7.33862744e-08 1.02132031e-11 2.46615052e-11" />
+                              <joint name="right_middle_1_joint" axis="0 0 1" range="0 1.4381" armature="0.001" damping="0.01" />
+                              <geom class="visual" mesh="right_middle_1" material="inspire_shell" />
+                              <body name="right_middle_2" pos="-0.0034259 0.032596 -0.00055" quat="1 0 0 0">
+                                <inertial pos="-9.21583804e-05 0.0270332759 -0.00610054154" mass="0.01561" fullinertia="2.58635806e-06 4.10296162e-07 2.62934431e-06 4.5323118e-07 -7.60066681e-12 7.98220547e-11" />
+                                <joint name="right_middle_2_joint" axis="0 0 1" range="0 3.14" armature="0.001" damping="0.01" />
+                                <geom class="visual" mesh="right_middle_2" material="inspire_shell" />
+                                <body name="right_middle_force_sensor_2" pos="-0.0090859 0.040963 -0.0061003" quat="-0.695008494 -0.130248015 0.695006291 -0.130249391">
+                                  <inertial pos="-3.55652628e-07 2.88666331e-05 -0.00072223549" mass="0.001" fullinertia="5.04226063e-09 2.56807851e-09 7.49563436e-09 3.96627459e-13 -3.26041479e-14 3.53736209e-12" />
+                                  <geom class="visual" mesh="right_middle_force_sensor_2" material="inspire_pad" />
+                                </body>
+                                <body name="right_middle_force_sensor_3" pos="-0.0098294 0.056051 -0.0061006" quat="-0.667101454 0.234472785 0.667099002 0.234471928">
+                                  <inertial pos="6.04731044e-08 -0.000365445346 -0.00127683946" mass="0.001" fullinertia="1.27227765e-10 2.43691164e-10 2.75875171e-10 1.00476591e-14 8.57880628e-15 7.61272996e-12" />
+                                  <geom class="visual" mesh="right_middle_force_sensor_3" material="inspire_pad" />
+                                </body>
+                              </body>
+                              <body name="right_middle_force_sensor_1" pos="-0.012046 0.019649 -0.006651" quat="-0.703075974 0.0754056466 0.703073391 0.0754053737">
+                                <inertial pos="3.42843697e-07 0.00011665751 -0.000567442696" mass="0.001" fullinertia="3.38208411e-09 1.96233205e-09 5.2807984e-09 1.87569574e-13 -1.99647221e-14 -5.48580562e-12" />
+                                <geom class="visual" mesh="right_middle_force_sensor_1" material="inspire_pad" />
+                              </body>
+                            </body>
+                            <body name="right_ring_1" pos="0.0045302 0.00056467 0.15683" quat="0.512925065 0.486729947 -0.486731734 -0.512926949">
+                              <inertial pos="-0.00219417465 0.0127409362 -0.00664941135" mass="0.02841" fullinertia="1.13161521e-06 5.50298018e-07 1.17483821e-06 7.33862977e-08 1.02299251e-11 2.46423373e-11" />
+                              <joint name="right_ring_1_joint" axis="0 0 1" range="0 1.4381" armature="0.001" damping="0.01" />
+                              <geom class="visual" mesh="right_ring_1" material="inspire_shell" />
+                              <body name="right_ring_2" pos="-0.0034259 0.032596 -0.00055" quat="1 0 0 0">
+                                <inertial pos="0.000532825578 0.0253434661 -0.00609293344" mass="0.01281" fullinertia="2.11107711e-06 3.7048509e-07 2.1431537e-06 3.78350047e-07 -4.27359495e-10 2.82233623e-09" />
+                                <joint name="right_ring_2_joint" axis="0 0 1" range="0 3.14" armature="0.001" damping="0.01" />
+                                <geom class="visual" mesh="right_ring_2" material="inspire_shell" />
+                                <body name="right_ring_force_sensor_2" pos="-0.00816549212 0.0374457611 -0.00607949057" quat="0.699529242 0.14203032 -0.69269574 0.103241655">
+                                  <inertial pos="-1.52436836e-05 0.000205901967 -0.000722888421" mass="0.001" fullinertia="4.79446001e-09 2.44391505e-09 7.12570291e-09 1.32867587e-10 1.33199695e-12 -3.05212434e-11" />
+                                  <geom class="visual" mesh="right_ring_force_sensor_2" material="inspire_pad" />
+                                </body>
+                                <body name="right_ring_force_sensor_3" pos="-0.00862372786 0.0525719273 -0.00609538761" quat="0.655775436 -0.219109254 -0.672302859 -0.264496838">
+                                  <inertial pos="1.4548009e-05 -0.000345868489 -0.00133799623" mass="0.001" fullinertia="1.32268381e-10 2.5313974e-10 2.8053624e-10 -8.21005558e-12 -2.63863504e-13 9.15106267e-12" />
+                                  <geom class="visual" mesh="right_ring_force_sensor_3" material="inspire_pad" />
+                                </body>
+                              </body>
+                              <body name="right_ring_force_sensor_1" pos="-0.0120461582 0.0196485472 -0.00665098452" quat="0.700878573 -0.0559903649 -0.704886572 -0.0936441425">
+                                <inertial pos="-5.90327958e-06 0.000116509446 -0.00056744326" mass="0.001" fullinertia="3.3779954e-09 1.96641958e-09 5.28079736e-09 7.60796092e-11 2.73854398e-13 -5.47947431e-12" />
+                                <geom class="visual" mesh="right_ring_force_sensor_1" material="inspire_pad" />
+                              </body>
+                            </body>
+                            <body name="right_little_1" pos="0.025916 0.00056467 0.15365" quat="0.525476238 0.473152076 -0.473153814 -0.525478168">
+                              <inertial pos="-0.00219418424 0.0127409392 -0.0066494001" mass="0.02841" fullinertia="1.13161477e-06 5.50297119e-07 1.17483809e-06 7.33861803e-08 9.70201263e-12 2.47668324e-11" />
+                              <joint name="right_little_1_joint" axis="0 0 1" range="0 1.4381" armature="0.001" damping="0.01" />
+                              <geom class="visual" mesh="right_little_1" material="inspire_shell" />
+                              <body name="right_little_2" pos="-0.0034259 0.032596 -0.00055" quat="1 0 0 0">
+                                <inertial pos="0.00142962323 0.0206390061 -0.00609937272" mass="0.00957" fullinertia="1.14693863e-06 2.66181841e-07 1.15056369e-06 2.22234008e-07 3.68343779e-11 -2.04892275e-11" />
+                                <joint name="right_little_2_joint" axis="0 0 1" range="0 3.14" armature="0.001" damping="0.01" />
+                                <geom class="visual" mesh="right_little_2" material="inspire_shell" />
+                                <body name="right_little_force_sensor_2" pos="-0.00645123763 0.0276833479 -0.00611719353" quat="0.702403442 0.158797417 -0.689045267 0.0814211597">
+                                  <inertial pos="1.83850808e-05 -0.0001187925 -0.00077353664" mass="0.001" fullinertia="5.36105565e-09 2.78924634e-09 8.01055297e-09 2.90871024e-10 -4.2370444e-12 3.60734546e-11" />
+                                  <geom class="visual" mesh="right_little_force_sensor_2" material="inspire_pad" />
+                                </body>
+                                <body name="right_little_force_sensor_3" pos="-0.00639723214 0.0427069219 -0.00611537168" quat="0.645296399 -0.198170312 -0.678769864 -0.289123774">
+                                  <inertial pos="6.36863054e-05 -0.000437236774 -0.00112814037" mass="0.001" fullinertia="1.11592356e-10 2.17209113e-10 2.52055535e-10 -1.4892548e-11 -1.18387482e-12 8.07880136e-12" />
+                                  <geom class="visual" mesh="right_little_force_sensor_3" material="inspire_pad" />
+                                </body>
+                              </body>
+                              <body name="right_little_force_sensor_1" pos="-0.0120461582 0.0196485472 -0.00665098452" quat="0.698120666 -0.0371012859 -0.706132774 -0.11237231">
+                                <inertial pos="-1.2130081e-05 0.000116026903 -0.000567442994" mass="0.001" fullinertia="3.36581996e-09 1.97859528e-09 5.28079756e-09 1.51080971e-10 5.666571e-13 -5.45672949e-12" />
+                                <geom class="visual" mesh="right_little_force_sensor_1" material="inspire_pad" />
+                              </body>
+                            </body>
+                          </body>
                         </body>
                       </body>
                     </body>
@@ -798,7 +1120,33 @@
     <headlight diffuse="0.72 0.72 0.72" ambient="0.48 0.48 0.48" specular="0.12 0.12 0.12" />
     <global offwidth="960" offheight="640" />
   </visual>
+  <equality>
+    <joint name="left_thumb_3_joint_coupling" joint1="left_thumb_3_joint" joint2="left_thumb_2_joint" polycoef="0 0.8024 0 0 0" />
+    <joint name="left_thumb_4_joint_coupling" joint1="left_thumb_4_joint" joint2="left_thumb_3_joint" polycoef="0 0.9487 0 0 0" />
+    <joint name="left_index_2_joint_coupling" joint1="left_index_2_joint" joint2="left_index_1_joint" polycoef="0 1.0843 0 0 0" />
+    <joint name="left_middle_2_joint_coupling" joint1="left_middle_2_joint" joint2="left_middle_1_joint" polycoef="0 1.0843 0 0 0" />
+    <joint name="left_ring_2_joint_coupling" joint1="left_ring_2_joint" joint2="left_ring_1_joint" polycoef="0 1.0843 0 0 0" />
+    <joint name="left_little_2_joint_coupling" joint1="left_little_2_joint" joint2="left_little_1_joint" polycoef="0 1.0843 0 0 0" />
+    <joint name="right_thumb_3_joint_coupling" joint1="right_thumb_3_joint" joint2="right_thumb_2_joint" polycoef="0 0.8024 0 0 0" />
+    <joint name="right_thumb_4_joint_coupling" joint1="right_thumb_4_joint" joint2="right_thumb_3_joint" polycoef="0 0.9487 0 0 0" />
+    <joint name="right_index_2_joint_coupling" joint1="right_index_2_joint" joint2="right_index_1_joint" polycoef="0 1.0843 0 0 0" />
+    <joint name="right_middle_2_joint_coupling" joint1="right_middle_2_joint" joint2="right_middle_1_joint" polycoef="0 1.0843 0 0 0" />
+    <joint name="right_ring_2_joint_coupling" joint1="right_ring_2_joint" joint2="right_ring_1_joint" polycoef="0 1.0843 0 0 0" />
+    <joint name="right_little_2_joint_coupling" joint1="right_little_2_joint" joint2="right_little_1_joint" polycoef="0 1.0843 0 0 0" />
+  </equality>
   <actuator>
+    <position name="left_thumb_1_joint" joint="left_thumb_1_joint" kp="1" kv="0.05" forcerange="-1 1" />
+    <position name="left_thumb_2_joint" joint="left_thumb_2_joint" kp="1" kv="0.05" forcerange="-1 1" />
+    <position name="left_index_1_joint" joint="left_index_1_joint" kp="1" kv="0.05" forcerange="-1 1" />
+    <position name="left_middle_1_joint" joint="left_middle_1_joint" kp="1" kv="0.05" forcerange="-1 1" />
+    <position name="left_ring_1_joint" joint="left_ring_1_joint" kp="1" kv="0.05" forcerange="-1 1" />
+    <position name="left_little_1_joint" joint="left_little_1_joint" kp="1" kv="0.05" forcerange="-1 1" />
+    <position name="right_thumb_1_joint" joint="right_thumb_1_joint" kp="1" kv="0.05" forcerange="-1 1" />
+    <position name="right_thumb_2_joint" joint="right_thumb_2_joint" kp="1" kv="0.05" forcerange="-1 1" />
+    <position name="right_index_1_joint" joint="right_index_1_joint" kp="1" kv="0.05" forcerange="-1 1" />
+    <position name="right_middle_1_joint" joint="right_middle_1_joint" kp="1" kv="0.05" forcerange="-1 1" />
+    <position name="right_ring_1_joint" joint="right_ring_1_joint" kp="1" kv="0.05" forcerange="-1 1" />
+    <position name="right_little_1_joint" joint="right_little_1_joint" kp="1" kv="0.05" forcerange="-1 1" />
     <position name="left_hip_pitch_joint" joint="left_hip_pitch_joint" kp="40.200" kv="2.600" forcerange="-88.00 88.00" />
     <position name="left_hip_roll_joint" joint="left_hip_roll_joint" kp="99.100" kv="6.300" forcerange="-139.00 139.00" />
     <position name="left_hip_yaw_joint" joint="left_hip_yaw_joint" kp="40.200" kv="2.600" forcerange="-88.00 88.00" />

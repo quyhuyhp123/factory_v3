@@ -275,7 +275,6 @@ Hệ thống sử dụng YOLO11n tinh chỉnh cho 4 lớp **person, chair, table
 | `ObstacleTracker.clusters(points)` ([perception/obstacle_tracker.py](perception/obstacle_tracker.py)) | Gom các điểm Lidar không thuộc tường/nội thất tĩnh thành từng cụm vật cản theo lưới 10 cm |
 | `ObstacleTracker.update(now, lidar_points, detections, robot_xy)` | Ghép cụm Lidar với nhãn từ camera (người hay thùng), theo dõi liên tục để tính vận tốc; vật di chuyển > 0.25 m/s được gắn cờ là vật cản động |
 | `LocalCostmap.update / _build / latest` ([perception/local_costmap.py](perception/local_costmap.py)) | Bản đồ vật cản cục bộ 10×10 m (ô 10 cm) luôn bám quanh robot; lưu dấu vết người trong 2 s và đồ vật trong 3 s rồi tự xóa |
-| `ObstacleLocalizer.process(frame, detections)` ([perception/obstacle_localizer.py](perception/obstacle_localizer.py)) | Tách nền trong khung YOLO kết hợp ảnh RGB-D để lấy khoảng cách gần nhất, vị trí và kích thước 3D của vật thể |
 
 ### 5.4 Cơ chế tránh vật cản động (3 tầng từ xa đến gần)
 

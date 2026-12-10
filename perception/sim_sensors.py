@@ -84,15 +84,71 @@ class SimRgbdCamera:
         local=np.array([(u-self.width/2)/self.f*depth,-(v-self.height/2)/self.f*depth,-depth])
         return p+R@local
 
-    def capture(self):
+    def capture(self,rgb=True):
+        """(rgb, depth, seg, pose). rgb is only drawn when asked for (panel camera view)
+        or needed (YOLO); seg is None with YOLO.
+
+        GPU cost matters: the viewer shares the GPU, so each draw here waited for it.
+          * no shadow / reflection passes: the 4096 px shadow map more than doubled
+            the RGB draw; depth and segmentation are bit-identical without them;
+          * depth is read from the segmentation draw: mujoco.Renderer draws its depth
+            image with the segmentation flags anyway, so one draw gives both images
+            (bit-identical to two separate draws)."""
         r=self.renderer
-        r.update_scene(self.data,camera=self.camera,scene_option=self.scene_option)  # once for all three images
-        rgb=r.render().copy()
-        r.enable_depth_rendering(); depth=r.render().copy(); r.disable_depth_rendering()
-        seg=None
-        if self.yolo is None:
-            r.enable_segmentation_rendering(); seg=r.render().copy(); r.disable_segmentation_rendering()
-        return rgb,depth,seg,self.pose()
+        r.update_scene(self.data,camera=self.camera,scene_option=self.scene_option)  # once for all images
+        r.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW]=0
+        r.scene.flags[mujoco.mjtRndFlag.mjRND_REFLECTION]=0
+        image=r.render().copy() if (rgb or self.yolo is not None) else None
+        r.enable_segmentation_rendering()
+        try:
+            seg=r.render().copy()
+            depth=self._depth_of_last_draw()
+        finally:
+            r.disable_segmentation_rendering()
+        return image,depth,(seg if self.yolo is None else None),self.pose()
+
+    def capture_rgb(self,view=None):
+        """Colour image only (panel camera view). `view` = (position, R) draws it from that
+        pose instead (a stabilised view), with this camera's lens."""
+        r=self.renderer
+        r.update_scene(self.data,camera=self.camera,scene_option=self.scene_option)
+        r.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW]=0
+        r.scene.flags[mujoco.mjtRndFlag.mjRND_REFLECTION]=0
+        if view is not None:
+            p,R=view
+            for gl in r.scene.camera:          # left/right eye (same in mono)
+                gl.pos[:]=p; gl.forward[:]=-R[:,2]; gl.up[:]=R[:,1]
+        return r.render().copy()
+
+    def project(self,world,pose):
+        """Pixel (u, v) of world points (n, 3) in a camera at `pose`; nan behind it."""
+        p,R=pose
+        local=(np.asarray(world,dtype=float)-p)@R
+        depth=-local[:,2]
+        with np.errstate(divide='ignore',invalid='ignore'):
+            u=self.width/2+self.f*local[:,0]/depth; v=self.height/2-self.f*local[:,1]/depth
+        u[depth<=1e-3]=np.nan; v[depth<=1e-3]=np.nan
+        return np.column_stack([u,v])
+
+    def _depth_of_last_draw(self):
+        """Metric depth (m) of the frame just drawn: mujoco.Renderer's depth conversion
+        (reversed-Z perspective, float32 constants) without drawing again."""
+        r=self.renderer
+        rect=getattr(r,'_rect',None); context=getattr(r,'_mjr_context',None)
+        if rect is None or context is None or r.scene.camera[0].orthographic:   # other MuJoCo build: draw again
+            r.disable_segmentation_rendering(); r.enable_depth_rendering()
+            try: return r.render().copy()
+            finally: r.disable_depth_rendering(); r.enable_segmentation_rendering()
+        raw=np.empty((self.height,self.width),dtype=np.float32)
+        mujoco.mjr_readPixels(None,raw,rect,context)
+        extent=self.model.stat.extent
+        znear=np.float32(self.model.vis.map.znear*extent); zfar=np.float32(self.model.vis.map.zfar*extent)
+        c_coef=np.float32(-0.5)*(-(zfar+znear)/(zfar-znear))-np.float32(0.5)
+        d_coef=np.float32(-0.5)*(-(np.float32(2)*zfar*znear)/(zfar-znear))
+        depth=(d_coef/(raw.astype(np.float64)+c_coef)).astype(np.float32)
+        if getattr(r,'_gl_context',None) is not None:   # GL images come bottom-up, as in Renderer.render
+            depth=np.ascontiguousarray(np.flipud(depth))
+        return depth
 
     def detect(self,rgb,depth,seg,pose):
         """Detections with world position from the depth image."""

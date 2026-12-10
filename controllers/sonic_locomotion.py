@@ -19,7 +19,6 @@ Differences from the official deploy, kept deliberately small:
     from the measured joint angles.
   - The idle end-of-plan lower-body adaptation is not ported.
 """
-import hashlib
 import json
 import math
 import time
@@ -96,10 +95,40 @@ YAW_RATE_SMOOTH_S = 0.3        # low-pass of the yaw-rate command for the "turni
 TURNING_RAD_S = 0.25           # above this yaw rate the robot is really turning: replan at 10 Hz
 FACING_REPLAN_RAD = 0.05       # heading-target change that triggers a replan
 SLOW_WALK_RANGE = (0.2, 0.8)   # m/s, as the official gamepad / keyboard handlers clamp slowWalk
-# Measured sim2sim gap in this MuJoCo scene (Unitree mjlab G1 model, not NVIDIA's): the robot walks
-# about 0.11 m/s slower than the planner reference (reference 0.21 -> robot 0.09, 0.37 -> 0.26 m/s).
-# The requested planner speed is raised by this offset so the robot moves at the commanded speed.
+# Measured sim2sim gap in this MuJoCo scene (Unitree mjlab G1 model, not NVIDIA's): at low speed the
+# robot walks about 0.11 m/s slower than the planner reference (reference 0.21 -> robot 0.09,
+# 0.37 -> 0.26 m/s), so the requested planner speed is raised by this offset there.
 SPEED_OFFSET = 0.11
+# From ~0.5 m/s on the gap closes and turns over (straight corridor, stride-averaged, Inspire hands:
+# reference 0.51 -> 0.50, 0.61 -> 0.65, 0.71 -> 0.78, 0.81 -> 0.84, 1.01 -> 1.14 m/s). A constant
+# +0.11 made the robot overshoot there (0.6 -> 0.71-0.78, 1.0 -> 1.05-1.15 m/s, stride peaks up to
+# 1.31 m/s next to the 1.3 m/s envelope), and the overspeed trim below, always fighting that offset,
+# made the walk surge 0.54 <-> 1.10 m/s on a straight corridor at 0.8 m/s.
+# Following a navigation path (steering, replans) it walks ~0.05 m/s slower than on a straight
+# corridor, hence +0.05 in the middle; at 1.0 m/s any offset lets the walk run away (1.40 m/s peaks).
+# Offset per commanded speed (m/s -> m/s), linear in between, constant beyond the ends. Measured with
+# it, stride-averaged mean: straight corridor (Inspire / rubber hands) 0.6 -> 0.63 / 0.70,
+# 0.8 -> 0.84 / 0.81, 1.0 -> 1.02 / 1.00 m/s; cruising on navigation trips 0.6 -> 0.63,
+# 0.8 -> 0.79, 1.0 -> 0.92 m/s (constant +0.11: 0.66, 0.84, 1.04).
+SPEED_OFFSET_TABLE = ((0.30, SPEED_OFFSET), (0.50, 0.05), (0.85, 0.05), (1.00, 0.0))
+
+
+def speed_offset(speed):
+    """Planner reference minus commanded speed that makes the robot walk at `speed`."""
+    xs, ys = zip(*SPEED_OFFSET_TABLE)
+    return float(np.interp(speed, xs, ys))
+
+
+# Overspeed trim (safety net): with heavier arms (Inspire hands, +0.7 kg each) and the constant offset
+# SONIC's walk ran away above ~1 m/s (stride-averaged 1.3+ m/s for a 1.0 m/s command, body dipping). When the robot's
+# stride-averaged speed exceeds the command, the requested planner speed is lowered by the excess
+# (never raised). Same averaging window as navigation's velocity envelope (~one stride).
+# The trim follows the excess slowly: the stride average lags ~0.6 s, and a fast, strong trim
+# made the walk surge and crawl in turn on straight corridors (0.4 <-> 0.9 m/s every ~5 s).
+SPEED_TRIM_GAIN = 1.0
+SPEED_TRIM_DEADBAND = 0.05     # m/s above the command before trimming
+SPEED_TRIM_MAX = 0.4           # m/s, largest reduction of the requested speed
+SPEED_TRIM_TAU_S = 1.5         # s, time constant of the trim
 
 
 # ------------------------------------------------------------------ quaternion helpers (wxyz)
@@ -295,6 +324,8 @@ class SonicLocomotion:
         self.last_yaw_rate = 0.0       # commanded yaw rate, low-passed (decides "really turning")
         self.heading_hist = deque(maxlen=int(round(HEADING_WINDOW_S / CONTROL_DT)))
         self.replan_counts = {}        # why the planner was re-run (diagnostics)
+        self.velocity_hist = deque(maxlen=VELOCITY_WINDOW_STEPS)  # measured planar velocity, one stride
+        self.speed_trim = 0.0          # current overspeed reduction of the requested speed (m/s)
         self.last_replan_t = 0.0
         self.clock = 0.0
 
@@ -395,8 +426,13 @@ class SonicLocomotion:
             ang = psi + math.atan2(vy, vx)
         else:
             ang = self.facing_target + math.atan2(vy, vx)        # straight drive: stable target, not the swaying body
-        wanted = speed + SPEED_OFFSET
-        mode = MODE_SLOW_WALK if wanted <= SLOW_WALK_RANGE[1] else MODE_WALK
+        vh = self.velocity_hist
+        measured = math.hypot(*np.mean(vh, axis=0)) if len(vh) == vh.maxlen else 0.0
+        excess = min(SPEED_TRIM_MAX, max(0.0, SPEED_TRIM_GAIN * (measured - speed - SPEED_TRIM_DEADBAND)))
+        self.speed_trim += (excess - self.speed_trim) * min(1.0, CONTROL_DT / SPEED_TRIM_TAU_S)
+        offset = speed_offset(speed)
+        mode = MODE_SLOW_WALK if speed + offset <= SLOW_WALK_RANGE[1] else MODE_WALK  # untrimmed: no mode flips
+        wanted = speed + offset - self.speed_trim
         target = (min(max(wanted, SLOW_WALK_RANGE[0]), SLOW_WALK_RANGE[1]) if mode == MODE_SLOW_WALK
                   else min(wanted, 1.5))
         return {"mode": mode, "speed": target, "move": np.array([math.cos(ang), math.sin(ang), 0.0]), "facing": facing}
@@ -506,6 +542,7 @@ class SonicLocomotion:
     def step(self, command):
         state = self.feedback.read_feedback()
         q, dq, quat, ang = self._measure()
+        self.velocity_hist.append(np.asarray(state["base_linear_velocity_world_m_s"][:2], dtype=np.float64))
         self._update_plan(command, quat)
         self.history.append({"ang": ang, "q": q[M2I] - DEFAULT[M2I], "dq": dq[M2I],
                              "act": self.last_action.copy(), "grav": rotate(qconj(quat), [0, 0, -1])})

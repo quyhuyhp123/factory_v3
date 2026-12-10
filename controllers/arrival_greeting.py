@@ -21,20 +21,40 @@ BOW_OBS_SHIFT_RAD = 0.22
 BOW_FF_SCALE = 0.40
 # Controllers that track the gesture in their reference motion (SONIC) bow from the hips (~14 deg torso).
 REFERENCE_BOW_PITCH_RAD = 0.28
+# The ~14 deg bow (+ inviting arm) is near the RL policy's balance limit: from some arrival states (e.g. right
+# after the 90 deg turn at Phong_Hop_2) a zero command let it tip into walking ~0.7 m and turning ~25 deg.
+# A closed-loop hold to the pose where the bow started keeps it in place (~3 cm) without shrinking the bow.
+BOW_HOLD_GAIN = 1.0           # (m/s)/m and (rad/s)/rad toward the bow-start pose
+BOW_HOLD_MAX_V = 0.3          # m/s
+BOW_HOLD_MAX_WZ = 0.4         # rad/s
+BOW_HOLD_YAW_GAIN = 1.5
 
 # Smooth upper-body targets (radians) applied during BOW_AND_INVITE, for the robot standing at the
 # RIGHT door edge (room interior on its right): the right arm invites, the left arm counterbalances.
 GREETING_UPPER_TARGETS = {
     "waist_yaw_joint": -0.08,            # slight torso turn toward doorway
     "right_shoulder_pitch_joint": -0.32, # lift right arm forward
-    "right_shoulder_roll_joint": -0.68,  # open right arm outward toward the room doorway (compensates arm gravity)
+    "right_shoulder_roll_joint": -0.78,  # open right arm outward toward the room doorway (compensates the
+                                         # gravity of the ~0.9 kg Inspire hand: reaches ~-0.54 rad)
     "right_shoulder_yaw_joint": -0.35,   # turn forearm open toward doorway
     "right_elbow_joint": 0.42,           # graceful extended forearm
     "right_wrist_roll_joint": 0.50,      # open palm upward ("mời vào")
-    "left_shoulder_pitch_joint": 0.55,   # tuck left arm slightly back to counterbalance CoM torque
+    "left_shoulder_pitch_joint": 0.80,   # tuck left arm back to counterbalance CoM torque (with the Inspire
+                                         # hands, 0.55 let bow + invite tip RL into walking ~0.7 m forward)
     "left_shoulder_roll_joint": 0.16,
     "left_elbow_joint": 0.92,
 }
+
+
+# The original rubber hands are ~0.7 kg lighter each: the arm needs less counterbalance and less
+# extra roll (values tuned for that model).
+RUBBER_HAND_TARGETS = {**GREETING_UPPER_TARGETS, "right_shoulder_roll_joint": -0.68,
+                       "left_shoulder_pitch_joint": 0.55}
+
+
+def greeting_targets(hands="inspire"):
+    """Inviting-arm targets (robot at the RIGHT door edge) for the hands the robot wears."""
+    return RUBBER_HAND_TARGETS if hands == "rubber" else GREETING_UPPER_TARGETS
 
 
 def mirrored_targets(targets):
@@ -91,11 +111,13 @@ class ArrivalGreeting:
         self._was_arrived = False
         self._last_room_key = None
         self.side = "right"
-        self.targets = GREETING_UPPER_TARGETS
+        self.upper_targets = greeting_targets(getattr(runtime, "hands", "inspire"))
+        self.targets = self.upper_targets
         self.spot = None
         self.turn_yaw = None
         self.hold_yaw = None
         self.blocked = 0.0
+        self.bow_anchor = None
 
     @property
     def active(self) -> bool:
@@ -105,6 +127,7 @@ class ArrivalGreeting:
         self.phase = "IDLE"
         self.elapsed = 0.0
         self.message_sent = False
+        self.bow_anchor = None
         if hasattr(self.runtime, "articulation"):
             self.runtime.articulation.set_gesture_mask(None)
 
@@ -173,7 +196,7 @@ class ArrivalGreeting:
             self.phase = "STEP_SIDE"
             self.runtime.status_message = (f"Đã tới {room_name}: đang bước sang mép cửa "
                                            f"{'phải' if self.side == 'right' else 'trái'}...")
-        self.targets = GREETING_UPPER_TARGETS if self.side == "right" else mirrored_targets(GREETING_UPPER_TARGETS)
+        self.targets = self.upper_targets if self.side == "right" else mirrored_targets(self.upper_targets)
 
     def bow_greet(self, message: str | None = None, arm: bool = True):
         """Standalone in-place polite bow callable anytime from LLM/UI.
@@ -181,10 +204,11 @@ class ArrivalGreeting:
         arm=True: bow and wave the right arm. arm=False: bow only (waist), arms stay with the policy."""
         self.room_name = ""
         self.custom_message = message or ("Xin chào các bạn!" if arm else "Xin chào bạn!")
-        self.side = "right"; self.targets = GREETING_UPPER_TARGETS if arm else {}
+        self.side = "right"; self.targets = self.upper_targets if arm else {}
         self.phase = "BOW_AND_INVITE"
         self.elapsed = 0.0
         self.message_sent = False
+        self.bow_anchor = None
         self._emit_chat_greeting()
 
     def observe_navigation(self):
@@ -262,6 +286,7 @@ class ArrivalGreeting:
             if self.elapsed >= self.SETTLE_S:
                 self.phase = "BOW_AND_INVITE"
                 self.elapsed = 0.0
+                self.bow_anchor = None
                 self._emit_chat_greeting()
             return [0.0, 0.0, 0.0], 0.0
 
@@ -281,9 +306,27 @@ class ArrivalGreeting:
                     if room else "Đã cúi chào xong · Sẵn sàng nhận lệnh tiếp."
                 )
                 return [0.0, 0.0, 0.0], 0.0
-            return [0.0, 0.0, 0.0], weight
+            return self._bow_hold_command(x, y, yaw), weight
 
         return None, 0.0
+
+    def _bow_hold_command(self, x, y, yaw):
+        """Velocity command that keeps the robot on the pose where the bow started.
+
+        Only for policies bowing via the observation shift (RL); a reference-tracking controller (SONIC)
+        bows from its own motion and would start a walking plan on any correction, so it gets zeros."""
+        if not getattr(self.runtime.policy, "uses_gesture_mask", False):
+            return [0.0, 0.0, 0.0]
+        if self.bow_anchor is None:
+            self.bow_anchor = (x, y, yaw)
+            return [0.0, 0.0, 0.0]
+        ax, ay, ayaw = self.bow_anchor
+        dx, dy = ax - x, ay - y
+        ex = math.cos(yaw) * dx + math.sin(yaw) * dy          # error in the body frame
+        ey = -math.sin(yaw) * dx + math.cos(yaw) * dy
+        lim = BOW_HOLD_MAX_V
+        return [max(-lim, min(lim, BOW_HOLD_GAIN * ex)), max(-lim, min(lim, BOW_HOLD_GAIN * ey)),
+                max(-BOW_HOLD_MAX_WZ, min(BOW_HOLD_MAX_WZ, BOW_HOLD_YAW_GAIN * wrap(ayaw - yaw)))]
 
     def gesture_targets(self):
         """Joint targets of the current gesture for reference-tracking controllers (SONIC)."""

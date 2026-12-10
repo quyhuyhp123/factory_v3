@@ -53,9 +53,12 @@ Phần này nhận câu lệnh từ người dùng, cho LLM chọn công cụ, r
 | Chương trình con | Tác dụng |
 |---|---|
 | `mujoco_runtime.py` | **Chương trình chính của bản MuJoCo.** Ghép robot, cảm biến, nhận diện, dẫn đường và cầu nối agent. **[MuJoCo]** |
-| `mujoco_scene.py` | Dựng cảnh MuJoCo gồm robot G1 29 bậc tự do và bản đồ văn phòng V10. **[MuJoCo]** |
+| `mujoco_scene.py` | Dựng cảnh MuJoCo gồm robot G1 Edu Ultimate C-U6 (thân 29 bậc tự do + 2 tay Inspire = 41 bậc) và bản đồ văn phòng V10. **[MuJoCo]** |
+| `inspire_hand.py` | Gắn 2 tay khéo léo Inspire RH56DFTP vào mô hình G1 từ URDF chính thức của Unitree: 6 động cơ mỗi tay, các khớp ngón liên động, khối lượng thật. Giữ ngón tay ở tư thế thả lỏng khi reset. Lưu lựa chọn tay Inspire / tay cao su (`configs/robot_hands.json`). **[MuJoCo]** |
+| `mesh_lod.py` | Tạo bản rút gọn của lưới 3D hiển thị trên robot (932 nghìn → 212 nghìn tam giác) để viewer vẽ mượt trên GPU tích hợp. Chỉ dùng cho phần hiển thị, không ảnh hưởng vật lý; tự sinh vào `assets/robot/mujoco_g1/assets/lod/` khi thiếu. **[MuJoCo]** |
+| `camera_smoothing.py` | Chống rung cho phần hiển thị (giống gimbal): làm mượt hướng nhìn và vị trí của camera đầu robot trên cửa sổ Camera & Lidar và của camera bám theo trong viewer, giữ chân trời nằm ngang. Dẫn đường vẫn dùng camera thật. **[MuJoCo]** |
 | `mujoco_panel.py` | Bảng điều khiển Tkinter: thông số, lái tay, chọn điểm đến, chỉnh tốc độ, ô chọn bộ điều khiển chuyển động (RL Locomotion / SONIC). **[MuJoCo]** |
-| `mujoco_camera_window.py` | Cửa sổ hiển thị camera đầu robot, khung nhận diện và bản đồ chi phí nhìn từ trên. **[MuJoCo]** |
+| `mujoco_camera_window.py` | Cửa sổ hiển thị camera đầu robot, khung nhận diện và bản đồ chi phí nhìn từ trên. Chỉ vẽ lại khi có ảnh mới; khi cửa sổ đóng thì camera dẫn đường không vẽ ảnh màu. **[MuJoCo]** |
 | `g1_mjlab_locomotion.py` | Chạy mô hình đi bộ ONNX chính thức của Unitree (Mjlab): nhận vận tốc, trả về góc khớp. Đây là bộ "RL Locomotion" mặc định. **[Chung]** |
 | `locomotion_switch.py` | **Adapter chuyển đổi RL Locomotion ↔ SONIC.** Là chủ duy nhất của góc khớp mục tiêu; khi đổi thì nạp SONIC (lần đầu), ghi lại hệ số PD, giới hạn lực, armature cho bộ được chọn. Chỉ cho đổi khi robot đứng yên, không lỗi, không đang dẫn đường hay cúi chào. Báo cho dẫn đường các thông số riêng của từng bộ (độ lắc khi bước, khoảng cách tới tường). **[MuJoCo]** |
 | `sonic_locomotion.py` | **Lõi SONIC (NVIDIA GEAR-SONIC) cho MuJoCo.** Đổi lệnh vận tốc thành yêu cầu cho planner (30 Hz) → quỹ đạo tham chiếu 50 Hz → encoder + decoder → góc khớp. Planner chạy luồng riêng; động tác cúi chào/mời khách được trộn vào quỹ đạo tham chiếu. Mô hình ONNX ở `checkpoints/sonic/`. **[MuJoCo]** |
@@ -131,11 +134,8 @@ Phần này chỉ đọc dữ liệu từ mô phỏng, không bao giờ ra lện
 | `sim_sensors.py` | Lidar 360° giả lập (thay cho Livox MID-360) và camera RGB-D giả lập trong MuJoCo. **[MuJoCo]** |
 | `local_costmap.py` | Bản đồ vật cản cục bộ 10 × 10 m quanh robot, cập nhật liên tục. **[Chung]** |
 | `obstacle_tracker.py` | Ghép điểm lidar với kết quả camera thành danh sách vật cản có theo dõi (người hay vật, đứng yên hay di chuyển). **[Chung]** |
-| `yolo_detector.py` | Nhận diện người, ghế, hộp bằng YOLO (ONNX Runtime, chạy luồng nền). **[Chung]** |
+| `yolo_detector.py` | Nhận diện người, ghế, hộp bằng YOLO (ONNX Runtime, chạy luồng nền). **[MuJoCo]** |
 | `yolo_config.py` | Đọc cấu hình YOLO và kiểm tra file mô hình. **[Chung]** |
-| `camera_stabilizer.py` | Giữ camera ổn định như gimbal ảo. **[Isaac]** |
-| `rgbd_camera.py`, `rgbd_config.py` | Camera RGB-D trên thân G1 trong Isaac Sim và cấu hình của nó. **[Isaac]** |
-| `obstacle_localizer.py` | Tính vị trí 3D của vật cản từ ảnh RGB-D và khung YOLO. **[Isaac]** |
 
 ---
 
@@ -164,7 +164,6 @@ Phần này chỉ đọc dữ liệu từ mô phỏng, không bao giờ ra lện
 | `environment.json` | Đường dẫn Blender, Isaac Sim trên máy. **[Isaac]** |
 | `factory_selector.json` | Chỉ còn bản đồ văn phòng v2. **[Isaac]** |
 | `g1_robot.yaml`, `g1_joint_indices.json`, `locomotion.yaml`, `keyboard.yaml` | Thông số robot, thứ tự khớp, mô hình đi bộ v0, phím bấm. **[Isaac]** |
-| `rgbd_camera.json`, `obstacle_localization.json` | Camera RGB-D và định vị vật cản trong Isaac Sim. **[Isaac]** |
 | `sonic.yaml` | Cấu hình SONIC (đang tắt). **[Isaac]** |
 
 ---
@@ -177,7 +176,6 @@ Phần này chỉ đọc dữ liệu từ mô phỏng, không bao giờ ra lện
 |---|---|
 | `run_mujoco_sim.py` | Chạy mô phỏng MuJoCo kèm bảng điều khiển, nhận diện và cầu nối agent. **[MuJoCo]** |
 | `run_factory_g1.py` | Chạy Isaac Sim với nhà máy, G1, mô hình ONNX và bàn phím. **[Isaac]** |
-| `run_company.py`, `office_drive.py`, `office_costmap.py`, `office_yolo.py` | Chạy và lái G1 trong văn phòng trên Isaac Sim (bản đầu). **[Isaac]** |
 | `run_sim.ps1`, `run_g1_flat.ps1`, `run_keyboard.ps1`, `run_locomotion.ps1`, `run_smoke_test.ps1` | Các lệnh PowerShell để khởi chạy Isaac Sim theo từng chế độ. **[Isaac]** |
 | `g1_scene.py`, `g1_flat_test.py` | Dựng cảnh G1, thử G1 trên sàn phẳng. **[Isaac]** |
 
@@ -185,16 +183,15 @@ Phần này chỉ đọc dữ liệu từ mô phỏng, không bao giờ ra lện
 
 | Chương trình con | Tác dụng |
 |---|---|
-| `build_company_map.py` | Dựng bản đồ văn phòng bản đầu (V01) trong Blender. |
-| `build_v02.py` … `build_v10.py` | Các phiên bản bản đồ tiếp theo; **V10** là bản đang dùng. |
+| `build_company_map.py` | Phần dựng chung của bản đồ văn phòng trong Blender (`build_v10.py` nạp lại file này). |
+| `build_v10.py` | Dựng bản đồ **V10** đang dùng. Các bản V01–V09 đã bỏ (vẫn còn trong lịch sử git). |
 | `export_office.py` | Xuất bản đồ văn phòng ra USD. |
-| `preview_map.py` | Xem trước bản đồ. |
 
 ### 7.3 Tải mô hình và tài nguyên
 
 | Chương trình con | Tác dụng |
 |---|---|
-| `download_mujoco_g1_meshes.py` | Tải mesh G1 chính thức cho MuJoCo. **[MuJoCo]** |
+| `download_mujoco_g1_meshes.py` | Tải mesh G1 chính thức cho MuJoCo, kèm mesh tay Inspire. **[MuJoCo]** |
 | `download_g1_assets.ps1`, `download_locomotion_policy.ps1`, `download_sonic.py` | Tải tài nguyên G1, mô hình đi bộ, SONIC. **[Isaac]** |
 | `export_yolo_onnx.py` | Đổi trọng số YOLO11 sang ONNX (chạy một lần). |
 
@@ -203,12 +200,12 @@ Phần này chỉ đọc dữ liệu từ mô phỏng, không bao giờ ra lện
 | Chương trình con | Tác dụng |
 |---|---|
 | `validate_semantic_zones.py` | Chứng minh độ chính xác của bản đồ semantic, xuất ảnh vào `overview/semantic_validation/`. **[Chung]** |
-| `test_yolo_images.py` | Kiểm tra YOLO trên ảnh có sẵn (không cần mô phỏng). |
+| `test_yolo_images.py` | Kiểm tra YOLO trên ảnh có sẵn (không cần mô phỏng). **[MuJoCo]** |
 | `check_locomotion_contract.py`, `verify_locomotion_policy.py`, `validate_sonic_models.py` | Kiểm tra mô hình đi bộ và SONIC. |
 | `check_route_geometry.py` | Dựng lưới bản đồ cho bài test `tests/test_multi_route.py`. |
 | `inspect_g1_asset.py`, `diagnose_v2_head_camera.py`, `probe_keyboard_input.py` | Các công cụ soi và chẩn đoán nhỏ. **[Isaac]** |
 | `smoke_test.py` | Thử khởi động Isaac Sim với cảnh rỗng. **[Isaac]** |
-| `test_*.py` (khoảng 20 file) | Bài thử chạy thật trong Isaac Sim: đi bộ, bàn phím, rẽ, tốc độ, camera, costmap, YOLO trực tiếp, giao diện. **[Isaac]** |
+| `test_*.py` (còn lại) | Bài thử chạy thật trong Isaac Sim: đi bộ, bàn phím, rẽ, tốc độ, camera đầu, giao diện. **[Isaac]** |
 
 ---
 
@@ -223,9 +220,13 @@ Chạy toàn bộ bằng `python -m unittest discover tests`. Không cần mở 
 | `test_navigation.py`, `test_multi_route.py`, `test_patrol_return_turn.py` | Khung điều khiển nền: máy trạng thái, đồ thị nút, quay đầu. |
 | `test_semantic_navigation.py`, `test_semantic_zone_accuracy.py` | Đi tới địa điểm theo tên và độ chính xác bản đồ semantic. |
 | `test_autonomy.py`, `test_blocker_humans.py` | Tự hành, né người chắn đường. |
-| `test_mujoco_runtime.py` | Chương trình chính của bản MuJoCo. |
-| `test_local_costmap.py`, `test_obstacle_localization.py`, `test_camera_stabilizer.py` | Phần nhận thức. |
-| `test_controller_*.py`, `test_factory_selector.py`, `test_sonic_*.py` | Chọn bộ điều khiển, nạp bản đồ văn phòng, SONIC. `test_sonic_locomotion.py` chạy SONIC thật trong MuJoCo: đổi bộ điều khiển, đứng, đi đúng tốc độ, dừng, cúi chào, đổi lại RL (tự bỏ qua nếu chưa tải mô hình). |
+| `test_mujoco_runtime.py` | Chương trình chính của bản MuJoCo; giữ đúng thời gian thực khi mở viewer (bù bước chậm, đọc phím không chặn khi cửa sổ MuJoCo được chọn). |
+| `test_mujoco_panel.py` | Khung tốc độ của bảng điều khiển: kéo thanh trượt là tự áp dụng, hiện tốc độ robot đang dùng, đi theo lệnh `set_speed` từ chat, báo khi không áp dụng được (FAULT). Cần màn hình Tk, không có thì tự bỏ qua. |
+| `test_inspire_hand.py` | Mô hình tay Inspire, bật/tắt tay, giữ tốc độ và bộ điều khiển khi khởi động lại vì đổi tay. |
+| `test_render_cost.py` | Các bước giảm tải vẽ không làm đổi dữ liệu dẫn đường: ảnh độ sâu/phân vùng của camera giống hệt từng bit; ảnh màu chỉ vẽ khi mở cửa sổ camera; lưới rút gọn chỉ dùng cho phần hiển thị, vỏ mỏng không bị dính hai mặt. |
+| `test_camera_smoothing.py` | Chống rung camera: lọc dao động theo nhịp bước mà khung nhìn không tụt lại sau robot; tạm dừng thì giữ nguyên, dịch chuyển tức thời thì bám ngay; ô nhận diện được chiếu đúng vào khung nhìn đã ổn định; camera follow lắc ít hơn hông robot. |
+| `test_local_costmap.py` | Bản đồ vật cản cục bộ. |
+| `test_controller_*.py`, `test_factory_selector.py`, `test_sonic_*.py` | Chọn bộ điều khiển, nạp bản đồ văn phòng, SONIC. `test_sonic_locomotion.py` chạy SONIC thật trong MuJoCo: đổi bộ điều khiển, đứng, đi đúng tốc độ, giữ 0,8 m/s trên hành lang thẳng không vọt tốc, dừng, cúi chào, đổi lại RL (tự bỏ qua nếu chưa tải mô hình). |
 
 ---
 
@@ -239,7 +240,7 @@ Chạy toàn bộ bằng `python -m unittest discover tests`. Không cần mở 
 | `checkpoints/yolo/` | Trọng số YOLO11n gốc (`.pt`). `scripts/export_yolo_onnx.py` đổi nó sang ONNX để làm mô hình dự phòng. |
 | `Training_model/runs/.../best_640.onnx` | **Mô hình YOLO tự huấn luyện** nhận diện người, ghế, hộp; đây là mô hình đang chạy. |
 | `assets/robot/mujoco_g1/` | Mô hình G1 dạng MJCF và mesh cho MuJoCo. |
-| `assets/robot/unitree_model/`, `assets/robot/upstream/`, `assets/robot/*.usd*` | Mô hình G1 dạng USD cho Isaac Sim và thông tin nguồn tải. |
+| `assets/robot/unitree_model/`, `assets/robot/upstream/`, `assets/robot/*.usd*` | Mô hình G1 dạng USD cho Isaac Sim và thông tin nguồn tải. `upstream/` có URDF G1 + tay Inspire FTP của Unitree (nguồn cho tay trong MuJoCo). |
 | `assets/office/` | Bản đồ văn phòng V10 (`map_v10.usdc`) và texture. |
 | `assets/humans/` | Hình thẻ đồng phục cho người thử nghiệm. |
 | `assets/perception/test_images/` | Ảnh mẫu để thử YOLO. |
@@ -252,10 +253,9 @@ Chạy toàn bộ bằng `python -m unittest discover tests`. Không cần mở 
 |---|---|
 | `overview/` | Tổng kết dự án (`TONG_KET_DU_AN.md`), báo cáo slide VN/EN, ảnh minh hoạ, đồ thị kiến trúc Graphify (`graph.html`), kết quả kiểm chứng bản đồ semantic. |
 | `docs/` | Tài liệu chi tiết từng phần kèm kết quả thử nghiệm (`.json`). Thư mục con: `navigation/` (dẫn đường), `perception/` (nhận thức), `sonic_integration/` (SONIC). Các file `chat_ui.md`, `agent_bridge.md` hướng dẫn Chat UI và cầu nối agent. |
-| `output/` | Kết quả dựng bản đồ văn phòng: file `.blend` V01–V10, mặt bằng `floorplan_v*.png`, ảnh chụp kịch bản người chắn đường. Xem `output/HUONG_DAN.txt`. |
+| `output/` | Bản đồ văn phòng V10 (`company_map_v10.blend`, mặt bằng `floorplan_v10.png`) và ảnh chụp kịch bản người chắn đường. Xem `output/HUONG_DAN.txt`. |
 | `logs/` | Nhật ký và kết quả các lần chạy. |
 | `references/` | Ảnh mặt bằng gốc dùng để dựng bản đồ. |
-| `backups/pre_original_runtime/` | Bản sao lưu vài file trước khi sửa runtime. |
 | `.agents/` | Quy tắc và quy trình cho công cụ Graphify. |
 
 ---

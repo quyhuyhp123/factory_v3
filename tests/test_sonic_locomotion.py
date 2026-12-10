@@ -35,6 +35,18 @@ class SonicUnitTests(unittest.TestCase):
     def test_backends_listed(self):
         self.assertEqual(set(BACKENDS), {"rl", "sonic"})
 
+    def test_speed_offset_depends_on_speed(self):
+        """+0.11 m/s at low speed (the robot walks slower than the planner reference), +0.05 from
+        0.5 m/s and none at 1.0 m/s (it walks as fast or faster): a constant +0.11 overshot there."""
+        self.assertAlmostEqual(S.speed_offset(0.1), S.SPEED_OFFSET)
+        self.assertAlmostEqual(S.speed_offset(0.3), S.SPEED_OFFSET)
+        self.assertAlmostEqual(S.speed_offset(0.5), 0.05)
+        self.assertAlmostEqual(S.speed_offset(0.8), 0.05)
+        self.assertAlmostEqual(S.speed_offset(1.0), 0.0)
+        self.assertAlmostEqual(S.speed_offset(1.5), 0.0)
+        requests = [v + S.speed_offset(v) for v in np.linspace(0.0, 1.2, 241)]
+        self.assertTrue(all(b > a for a, b in zip(requests, requests[1:])))  # faster command, faster reference
+
 
 @unittest.skipUnless(MODELS, "SONIC ONNX models not downloaded")
 class SonicClosedLoopTests(unittest.TestCase):
@@ -105,7 +117,7 @@ class SonicClosedLoopTests(unittest.TestCase):
         """Operator speed 1.0 m/s (walk mode): mean speed near command, balanced, stops in ~0.5 m."""
         rt = self.rt
         self.run_policy([0, 0, 0], 50)
-        self.run_policy([1.0, 0, 0], 50)                       # accelerate (spawn corridor: ~4 m free east)
+        self.run_policy([1.0, 0, 0], 75)                       # accelerate (spawn corridor: ~4 m free east)
         p0 = self.xy()
         zmin = self.run_policy([1.0, 0, 0], 75)              # 1.5 s steady
         speed = np.linalg.norm(self.xy() - p0) / 1.5
@@ -162,6 +174,55 @@ class SonicClosedLoopTests(unittest.TestCase):
             self.assertEqual(rt.policy.lane_extra_m, 0.0)
         finally:
             rt.select_controller("sonic")
+
+
+@unittest.skipUnless(MODELS, "SONIC ONNX models not downloaded")
+class SonicStraightSpeedTest(unittest.TestCase):
+    """0.8 m/s on a long straight corridor: the stride-averaged speed stays near the command, with no
+    runaway surge and no stall (constant +0.11 offset: 0.54 <-> 1.10 m/s, the overspeed trim fighting it)."""
+
+    def test_holds_0_8_m_s_on_a_straight_corridor(self):
+        import mujoco
+        from controllers.mujoco_runtime import MujocoRuntime
+        from navigation.local_planner import pose
+        rt = MujocoRuntime(agent_bridge=False)
+        spawn = dict(rt.factory_cfg["robot_spawn"])
+        try:
+            for _ in range(20):
+                rt.step_once()
+            rt.patrol.navigate_to_location("Phong_Hop_2")          # its longest leg: the 15 m corridor
+            leg = max(rt.patrol.route_plan["edges"], key=lambda e: math.dist(e["path"][0], e["path"][-1]))["path"]
+            rt.patrol.stop("speed test")
+            rt.patrol.selector.select("MANUAL")
+            a, b = leg[0], leg[-1]
+            self.assertGreater(math.dist(a, b), 12.0)
+            psi = math.atan2(b[1] - a[1], b[0] - a[0])
+            rt.policy.sonic_options = {"synchronous": True, "latency_frames": 4}
+            rt.select_controller("sonic")
+            self.assertEqual(rt.policy.active_name, "sonic")
+            rt.factory_cfg["robot_spawn"] = dict(spawn, position_from_marker_m=[a[0], a[1], 0.0], heading_deg=math.degrees(psi))
+            rt.reset_robot()
+            speeds, zmin = [], 9.0
+            for i in range(600):                                   # 12 s, ~9.5 m
+                x, y, yaw = pose(rt.last_state)
+                lateral = -(x - a[0]) * math.sin(psi) + (y - a[1]) * math.cos(psi)
+                wz = max(-0.4, min(0.4, -1.2 * math.remainder(yaw - psi, math.tau) - 0.8 * lateral))
+                rt.policy.step([0.8 * min(1.0, (i + 1) / 50), 0.0, wz])
+                for _ in range(rt.decimation):
+                    mujoco.mj_step(rt.model, rt.data)
+                rt.last_state = rt.policy.feedback.read_feedback()
+                speeds.append(math.hypot(*rt.last_state["base_linear_velocity_world_m_s"][:2]))
+                zmin = min(zmin, rt.last_state["base_position_m"][2])
+            stride = np.convolve(speeds, np.ones(50) / 50, mode="valid")[200:]    # 1 s averages, after 5 s
+            self.assertGreater(zmin, 0.65)
+            self.assertGreater(stride.mean(), 0.7)
+            self.assertLess(stride.mean(), 0.95)
+            self.assertGreater(stride.min(), 0.45)                 # SONIC still dips now and then, never stalls
+            self.assertLess(stride.max(), 1.08)                    # no runaway (constant offset: up to 1.10)
+            self.assertIsNone(rt.fault)
+        finally:
+            rt.factory_cfg["robot_spawn"] = spawn
+            rt.close()
 
 
 if __name__ == "__main__":

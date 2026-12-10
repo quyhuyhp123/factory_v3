@@ -4,6 +4,15 @@ import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+try:
+    from controllers.inspire_hand import DEFAULT_HANDS, HAND_OPTIONS, attach_inspire_hands
+    from controllers.mesh_lod import apply_visual_lod, ensure_lod_files
+except ModuleNotFoundError:                     # run as a script: python controllers/mujoco_scene.py
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from controllers.inspire_hand import DEFAULT_HANDS, HAND_OPTIONS, attach_inspire_hands
+    from controllers.mesh_lod import apply_visual_lod, ensure_lod_files
+
 ROOT = Path(__file__).resolve().parents[1]
 G1_SOURCE_XML = ROOT / "checkpoints/unitree_g1_mjlab_velocity_v0/g1_source.xml"
 DEPLOY_JSON = ROOT / "checkpoints/unitree_g1_mjlab_velocity_v0/deploy.json"
@@ -11,7 +20,8 @@ LOCO_CFG = ROOT / "configs/locomotion_mjlab.yaml"
 FACTORY_CFG = ROOT / "configs/factory_v2.json"
 BLOCKER_CFG = ROOT / "configs/blocker_humans.json"
 OUT_DIR = ROOT / "assets/robot/mujoco_g1"
-SCENE_XML = OUT_DIR / "office_g1.xml"
+SCENE_XML = OUT_DIR / "office_g1.xml"                       # Inspire hands (real robot)
+SCENE_XML_RUBBER = OUT_DIR / "office_g1_rubber_hands.xml"   # original rubber hands
 
 
 def _armature_and_effort(joint_name: str):
@@ -315,7 +325,15 @@ def _add_blocker_box(worldbody, idx: int):
                   rgba="0.85 0.80 0.62 1", contype="0", conaffinity="0", group="1")
 
 
-def build_office_scene(output_path: Path = SCENE_XML) -> Path:
+def scene_xml(hands: str = DEFAULT_HANDS) -> Path:
+    """Scene file for the chosen hands ("inspire" or "rubber")."""
+    if hands not in HAND_OPTIONS:
+        raise ValueError(f"Unknown hands {hands!r}")
+    return SCENE_XML if hands == "inspire" else SCENE_XML_RUBBER
+
+
+def build_office_scene(output_path: Path | None = None, hands: str = DEFAULT_HANDS) -> Path:
+    output_path = scene_xml(hands) if output_path is None else output_path
     deploy = json.loads(DEPLOY_JSON.read_text(encoding="utf-8"))
     loco_cfg = json.loads(LOCO_CFG.read_text(encoding="utf-8"))
     factory_cfg = json.loads(FACTORY_CFG.read_text(encoding="utf-8"))
@@ -349,6 +367,13 @@ def build_office_scene(output_path: Path = SCENE_XML) -> Path:
         asset, "texture", name="skybox", type="skybox", builtin="gradient",
         rgb1="0.78 0.86 0.94", rgb2="0.93 0.95 0.98", width="256", height="256",
     )
+
+    if hands == "inspire":
+        # G1 Edu Ultimate C-U6: two Inspire RH56DFTP hands instead of the rubber hands (41 DoF).
+        attach_inspire_hands(root)
+
+    # Display meshes: draw the simplified copies (controllers/mesh_lod.py); physics and sensors unchanged.
+    apply_visual_lod(root, output_path.parent / root.find("compiler").get("meshdir", ""))
 
     for joint in root.iter("joint"):
         jname = joint.get("name", "")
@@ -426,6 +451,15 @@ def build_office_scene(output_path: Path = SCENE_XML) -> Path:
     return output_path
 
 
+def load_scene_model(scene_path):
+    """MjModel of a generated scene; rebuilds missing simplified display meshes first
+    (they are git-ignored, so a fresh checkout has none)."""
+    import mujoco
+    ensure_lod_files(scene_path)
+    return mujoco.MjModel.from_xml_path(str(scene_path))
+
+
 if __name__ == "__main__":
-    p = build_office_scene()
-    print(f"Built exact Blender V10 MuJoCo scene: {p}")
+    for kind in HAND_OPTIONS:
+        p = build_office_scene(hands=kind)
+        print(f"Built exact Blender V10 MuJoCo scene ({kind} hands): {p}")

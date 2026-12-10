@@ -60,14 +60,19 @@ class LocalPlanner:
                 vx=(math.cos(yaw)*gx+math.sin(yaw)*gy)*scale
                 vy=(-math.sin(yaw)*gx+math.cos(yaw)*gy)*scale
         else:
-            if abs(err)>.65: self.turning=True
+            if abs(err)>c.get('turn_stop_rad',.65): self.turning=True
             elif abs(err)<c['heading_tolerance_rad']: self.turning=False
             vx=math.cos(yaw)*dx+math.sin(yaw)*dy; vy=-math.sin(yaw)*dx+math.cos(yaw)*dy
             length=math.hypot(vx,vy)
-            speed=min(c['max_speed_m_s'],max(.12,.7*length))
+            # Pass-through joint (the next leg continues smoothly, no stop/turn
+            # there): keep the leg speed up to the joint - the route controller
+            # already brakes for what comes next - instead of crawling the last
+            # 0.5 m of every leg at 0.10 m/s.
+            through=c.get('pass_through',False)
+            speed=min(c['max_speed_m_s'],max(.12,.7*(max(length,c['lookahead_m']) if through else length)))
             # Final approach is slow for a precise stop; a side-step below
             # ~0.15 m/s barely moves the gait sideways.
-            if final<.5: speed=min(speed,.10 if hold is None else .15)
+            if final<.5 and not through: speed=min(speed,.10 if hold is None else .15)
             # Side-step (hold_heading): sideways toward the target, facing the lane.
             vx,vy=(max(0.,vx/length*speed) if hold is None else vx/length*speed),vy/length*speed
             if self.turning or vx==0:

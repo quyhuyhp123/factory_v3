@@ -92,7 +92,7 @@ def validation(runtime):
     rows=advance(4)
     add('C',len(rows)==200 and not runtime.fault and max(r['tilt_deg'] for r in rows)<20,
         samples=len(rows),max_tilt_deg=max([r['tilt_deg'] for r in rows],default=180),floor_contact_points=runtime.contact_counts.get('floor',0),fault=runtime.fault)
-    motion('D',['W'],0,1); stop=motion('E',['S'],0,-1)
+    motion('D',['W'],0,1); motion('E',['S'],0,-1)
     final=runtime.last_state
     add('G',runtime.keys.command==[0,0,0] and not runtime.fault and np.linalg.norm(final['base_linear_velocity_world_m_s'])<.15,
         command=runtime.keys.command,measured_velocity_m_s=final['base_linear_velocity_world_m_s'])
@@ -104,7 +104,7 @@ def validation(runtime):
         runtime.inject('W'); trajectory=[]
         collision_seconds=80 if runtime.factory_cfg.get('factory_id')=='v2' else 40
         for _ in range(collision_seconds*runtime.loco_cfg['control_hz']):
-            runtime.app.update(); row=runtime.tick()
+            runtime.app.update(); runtime.tick()
             trajectory.append(runtime.last_state['base_position_m'])
             if runtime.fault: break
             if runtime.contact_counts.get('obstacle',0)>0:

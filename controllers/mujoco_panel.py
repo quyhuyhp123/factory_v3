@@ -1,9 +1,11 @@
 """Companion Tkinter Control Center for MuJoCo (HUD, driving, navigation, speed).
 The head camera / lidar view lives in its own window (controllers/mujoco_camera_window.py)."""
 import threading
+import time
 import tkinter as tk
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
+from controllers.inspire_hand import HAND_OPTIONS
 from controllers.locomotion_switch import BACKENDS
 from controllers.mujoco_camera_window import CameraWindow
 
@@ -86,6 +88,18 @@ class MujocoControlPanel:
         tk.Label(ctl, text="Chỉ đổi khi robot đứng yên. Đổi xong robot giữ nguyên tư thế rồi chạy bằng bộ điều khiển mới.",
                  bg="white", fg=MUTED, anchor="w", justify="left", wraplength=400).pack(fill="x", pady=(4, 0))
 
+        # 1c. Robot hands: Inspire RH56DFTP or the original rubber hands (rebuilds the robot model)
+        hnd = tk.LabelFrame(body, text="Bàn tay robot", bg="white", fg=INK, padx=8, pady=6)
+        hnd.pack(fill="x", padx=10, pady=4)
+        self.hand_ids = {label: key for key, label in HAND_OPTIONS.items()}
+        self.hand_var = tk.StringVar(value=HAND_OPTIONS[getattr(runtime, "hands", "inspire")])
+        self.hand_combo = ttk.Combobox(hnd, textvariable=self.hand_var, values=list(HAND_OPTIONS.values()),
+                                       state="readonly", width=24)
+        self.hand_combo.pack(anchor="w")
+        self.hand_combo.bind("<<ComboboxSelected>>", lambda _e: self._select_hands())
+        tk.Label(hnd, text="Đổi tay sẽ khởi động lại mô phỏng: robot về vị trí xuất phát, chuyến đi đang chạy bị hủy.",
+                 bg="white", fg=MUTED, anchor="w", justify="left", wraplength=400).pack(fill="x", pady=(4, 0))
+
         # 2. Camera Controls
         cam = tk.LabelFrame(body, text="Camera (MuJoCo 3D — Space: Khóa/Bỏ khóa)", bg="white", fg=INK, padx=8, pady=5)
         cam.pack(fill="x", padx=10, pady=4)
@@ -99,18 +113,26 @@ class MujocoControlPanel:
         spd = tk.LabelFrame(body, text=f"Tốc độ di chuyển tự động (0.12 – {limit:.2f} m/s)", bg="white", fg=INK, padx=8, pady=6)
         spd.pack(fill="x", padx=10, pady=4)
         self.speed_var = tk.DoubleVar(value=float(runtime.patrol.config["local"]["max_speed_m_s"]))
+        # The slider applies itself shortly after it stops moving: a value that was only dragged
+        # (without "Áp dụng") used to leave the robot at its old speed (0.22 m/s after start-up).
+        self._speed_job = None             # pending auto-apply (after id)
+        self._speed_sent_v = None          # value sent to the robot, until the robot reports it
+        self._speed_sent_t = 0.0           # when it was sent
+        self._speed_seen = float(self.speed_var.get())   # robot's speed setting at the last poll
         srow = tk.Frame(spd, bg="white")
         srow.pack(fill="x")
         tk.Scale(srow, from_=0.12, to=limit, resolution=0.01, orient="horizontal", variable=self.speed_var,
-                 bg="white", highlightthickness=0, length=300, command=lambda _v: self._speed_hint()).pack(side="left", fill="x", expand=True)
+                 bg="white", highlightthickness=0, length=300, command=self._speed_changed).pack(side="left", fill="x", expand=True)
         ttk.Button(srow, text="Áp dụng", command=self._apply_speed).pack(side="left", padx=(6, 0))
         prow = tk.Frame(spd, bg="white")
         prow.pack(fill="x", pady=(2, 0))
         for v in sorted({0.22, 0.4, 0.6, 0.8, limit}):
             if 0.12 <= v <= limit:
                 ttk.Button(prow, text=f"{v:.2f}", width=6, command=lambda x=v: self._preset_speed(x)).pack(side="left", expand=True, fill="x", padx=2)
+        self.lbl_speed_now = tk.Label(spd, text="", bg="white", fg=TEAL, anchor="w", font=("Segoe UI", 9, "bold"))
+        self.lbl_speed_now.pack(fill="x", pady=(4, 0))
         self.lbl_speed = tk.Label(spd, text="", bg="white", fg=MUTED, anchor="w", justify="left", wraplength=400)
-        self.lbl_speed.pack(fill="x", pady=(4, 0))
+        self.lbl_speed.pack(fill="x", pady=(2, 0))
         self._speed_hint()
 
         # 3. Manual Driving (D-pad + Keyboard)
@@ -217,19 +239,53 @@ class MujocoControlPanel:
             self.lbl_speed.config(text=f"Chọn {v:.2f} m/s — trong mức đã kiểm chứng (≤ {self.verified:.2f} m/s).", fg=TEAL)
         else:
             self.lbl_speed.config(text=(f"Chọn {v:.2f} m/s — ⚠ CHƯA KIỂM CHỨNG (> {self.verified:.2f} m/s): quãng phanh dài hơn, "
-                                        "robot dừng sớm hơn trước người/vật. Góc rẽ và đoạn cuối vẫn giới hạn 0.22 / 0.10 m/s."), fg=WARN)
+                                        "robot dừng sớm hơn trước người/vật. Đây là tốc độ trên đoạn thẳng: robot vẫn tự "
+                                        "chậm lại ở khúc cua (~0.35–0.45 m/s) và đoạn cuối trước đích (0.10 m/s)."), fg=WARN)
+
+    def _speed_changed(self, _value=None):
+        """Slider moved: show the hint now, apply once the slider rests for a moment."""
+        self._speed_hint()
+        if self._speed_job is not None:
+            self.root.after_cancel(self._speed_job)
+        self._speed_job = self.root.after(400, self._apply_speed)
 
     def _preset_speed(self, v):
         self.speed_var.set(v)
         self._apply_speed()
 
     def _apply_speed(self):
+        if self._speed_job is not None:
+            self.root.after_cancel(self._speed_job)
+            self._speed_job = None
         v = round(float(self.speed_var.get()), 2)
         def _fn(rt):
             verified = rt.patrol.set_speed(v)
             rt.status_message = f"Tốc độ: {v:.2f} m/s" + ("" if verified else " (chưa kiểm chứng)")
         self.rt.post_action(_fn)
+        self._speed_sent_v, self._speed_sent_t = v, time.monotonic()
         self._speed_hint()
+
+    def _sync_speed(self, applied):
+        """Show the speed the robot really uses; follow changes made elsewhere (chat agent)."""
+        applied = round(float(applied), 2)
+        changed = abs(applied - self._speed_seen) >= 0.005
+        self._speed_seen = applied
+        if self._speed_sent_v is not None and abs(applied - self._speed_sent_v) < 0.005:
+            self._speed_sent_v = None                            # the robot took the panel's value
+        elif changed and self._speed_job is None:
+            self._speed_sent_v = None                            # set elsewhere: the slider follows
+            self.speed_var.set(applied)
+            self._speed_hint()
+        slider = round(float(self.speed_var.get()), 2)
+        waiting = self._speed_sent_v is not None and time.monotonic() - self._speed_sent_t < 1.5
+        if self._speed_job is not None or waiting:
+            text, color = f"⏳ Đang áp dụng {slider:.2f} m/s…", MUTED
+        elif abs(slider - applied) < 0.005:
+            text, color = f"✔ Robot đang dùng tốc độ {applied:.2f} m/s", TEAL
+        else:
+            text, color = (f"✖ Chưa áp dụng được {slider:.2f} m/s — robot vẫn dùng {applied:.2f} m/s "
+                           "(xem thông báo ở trên, ví dụ đang FAULT thì bấm Reset)"), WARN
+        self.lbl_speed_now.config(text=text, fg=color)
 
     def _set_cam(self, mode):
         def _fn(rt):
@@ -252,6 +308,19 @@ class MujocoControlPanel:
         name = self.ctl_ids[self.ctl_var.get()]
         self.lbl_ctl.config(text="Đang chuyển…", fg=MUTED)
         self.rt.post_action(lambda rt: rt.select_controller(name))
+
+    def _select_hands(self):
+        kind = self.hand_ids[self.hand_var.get()]
+        current = getattr(self.rt, "hands", "inspire")
+        if kind == current:
+            return
+        if not messagebox.askyesno("Đổi bàn tay robot",
+                                   f"Chuyển sang {HAND_OPTIONS[kind]}?\n\n"
+                                   "Mô phỏng sẽ khởi động lại với mô hình robot mới.",
+                                   parent=self.root):
+            self.hand_var.set(HAND_OPTIONS[current])
+            return
+        self.rt.post_action(lambda rt: rt.request_hands(kind))
 
     def _go_room(self, loc_id, placement=None):
         def _fn(rt):
@@ -304,6 +373,7 @@ class MujocoControlPanel:
         self.hud_vars["state"].set(snap["state"] + (" [FAULT]" if snap["fault"] else ""))
         self.hud_vars["pos"].set(f"{snap['x']:.2f}, {snap['y']:.2f}, {snap['z']:.2f} m")
         self.hud_vars["vel"].set(f"{snap['speed']:.2f} m/s (đặt {snap['speed_setting']:.2f})  |  yaw {snap['yaw_deg']:+.0f}°")
+        self._sync_speed(snap["speed_setting"])
         self.hud_vars["route"].set(f"{snap['route']}  →  {snap['destination']}")
         self.hud_vars["obs"].set(f"{snap['blockers']} người  |  {snap['fps']:.0f} Hz ({snap['inference_ms']:.1f} ms)")
         active = snap["controller"]

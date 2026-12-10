@@ -2,11 +2,6 @@
 import math
 
 
-class SensorPerception:
-    mode='SENSOR (not implemented)'
-    def update(self,*args,**kwargs): raise NotImplementedError('No LiDAR/depth/tracker enabled')
-
-
 class SceneObstacleDetector:
     mode='SIM GROUND TRUTH'
     def __init__(self,stage,config,root='/World/FactoryScene'):
