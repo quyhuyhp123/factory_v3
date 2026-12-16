@@ -8,8 +8,12 @@ from pathlib import Path
 from agent.event_watcher import EventWatcher
 from agent.robot_bridge import MOTION, RobotBridge
 from navigation.route_graph import DirectedRouteGraph
+from navigation.directions import plan_directions
 from navigation.free_trip import plan_free_trip
+from navigation.local_planner import pose
 from navigation.semantic_locations import Locations
+
+STILL_STATES = ('IDLE','STOPPED','ARRIVED')
 
 
 def prepare(manager, grid, position, target, fixed=None):
@@ -57,12 +61,14 @@ class AgentSession:
         self.pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix='route-plan')
         nav.location_registry=registry
         self.pending=self.active=None
+        self.directions=None   # (item, future, pointing): a "chỉ đường" route being planned
         self.budget=budget
 
-    def result(self,item,status,reason=''):
+    def result(self,item,status,reason='',data=None):
         cid,kind,params,_=item
-        self.watcher.emit_event('COMMAND_STATUS',self.bridge.snapshot,dict(command_id=cid,command=kind,status=status,reason=reason),
-                                f'{kind}: {status}',source='RobotBridge')
+        meta=dict(command_id=cid,command=kind,status=status,reason=reason)
+        if data is not None: meta['result']=data
+        self.watcher.emit_event('COMMAND_STATUS',self.bridge.snapshot,meta,f'{kind}: {status}',source='RobotBridge')
 
     def cancel(self,reason):
         if self.pending:
@@ -97,6 +103,12 @@ class AgentSession:
             n.runtime.keys.clear('Agent stop')
             n.stop('Agent stop')
             self.cancel('Stop')
+            if getattr(self,'directions',None) is not None:
+                self.directions[1].cancel()
+                self.result(self.directions[0],'CANCELLED','Stop'); self.directions=None
+            greeting=getattr(n.runtime,'greeting',None)
+            if greeting is not None and getattr(greeting,'active',False) is True:
+                greeting.cancel()   # stop also ends a turn / step aside of a gesture
         elif kind in MOTION:
             self.allowed(item)
             draining=getattr(self,'draining',None)
@@ -163,6 +175,25 @@ class AgentSession:
             greeting.bow_greet(arm=(kind=='bow_greet'))
             self.result(item,'COMPLETED','Robot đang cúi chào khách.' if kind=='bow_greet' else 'Robot đang cúi người chào.')
             return
+        elif kind=='give_directions':
+            # "Chỉ đường": plan the walk from where the robot stands (worker thread), describe it and
+            # point the way. The robot does not travel; see poll_directions.
+            if getattr(self,'directions',None) is not None: raise ValueError('Robot đang tính đường cho một yêu cầu chỉ đường khác')
+            if n.runtime.fault or n.scheduler.state=='FAULT': raise ValueError('Robot đang có lỗi an toàn')
+            if getattr(n,'zone_map',None) is None or not getattr(n,'free_planning',False):
+                raise ValueError('Chỉ đường cần bản đồ quét (free planning)')
+            row=self.registry.resolve(p['location_id'])
+            lid=row['location_id']
+            x,y,yaw=pose(n.runtime.last_state)
+            goal,goal_yaw,_,mode=n.resolve_semantic_goal(lid,p.get('placement'),(x,y))
+            zone=n.zone_map.zones.get(lid,{})
+            target=dict(location_id=lid,display_name=row.get('display_name') or zone.get('display_name') or lid,
+                        zone_kind=zone.get('kind'),placement=mode)
+            # Pointing needs the gesture layer and a robot standing still; otherwise words only.
+            pointing=(getattr(n.runtime,'greeting',None) is not None and self.still())
+            future=self.pool.submit(plan_directions,n.fixed_grid(),n.zone_map,(x,y),yaw,goal,goal_yaw,target,pointing)
+            self.directions=(item,future,pointing)
+            return
         elif kind in ('spawn_box','clear_boxes'):
             boxes=getattr(n,'boxes',None)
             if boxes is None: raise ValueError('Thùng hàng chỉ có trong mô phỏng MuJoCo')
@@ -185,8 +216,36 @@ class AgentSession:
             return
         self.result(item,'COMPLETED')
 
+    def still(self):
+        """Robot standing still, no trip planned or running, simulation playing."""
+        n=self.nav
+        return (not n.runtime.fault and n.scheduler.state in STILL_STATES and not self.pending and not self.active
+                and n.runtime.timeline.is_playing()
+                and math.hypot(*n.runtime.last_state['base_linear_velocity_world_m_s'][:2])<=.15)
+
+    def poll_directions(self):
+        """Deliver a finished "chỉ đường" plan: start the pointing gesture and report the directions
+        (COMMAND_STATUS COMPLETED, metadata.result) for the agent tool waiting on it."""
+        pending=getattr(self,'directions',None)
+        if pending is None or not pending[1].done(): return
+        item,future,pointing=pending
+        self.directions=None
+        try: info=future.result()
+        except ValueError as exc: self.result(item,'REJECTED',str(exc)); return
+        except Exception as exc: self.result(item,'FAILED',str(exc)); return
+        greeting=getattr(self.nav.runtime,'greeting',None)
+        gestured=False
+        if (pointing and info.get('point_heading_rad') is not None and item[3]==self.bridge.epoch and self.still()
+                and greeting is not None and not (getattr(greeting,'active',False) is True)):
+            greeting.point_toward(info['point_heading_rad'],info.get('display_name',''))
+            gestured=True
+        info['robot_gesture']=('Robot quay về hướng cần đi, giơ tay chỉ đường rồi quay lại; robot không di chuyển tới đó.'
+                               if gestured else 'Robot đứng yên, chỉ đường bằng lời; robot không di chuyển tới đó.')
+        self.result(item,'COMPLETED',info.get('summary',''),data=info)
+
     def before(self):
         """Bounded non-waiting dispatch before the next control cycle."""
+        self.poll_directions()
         deferred=getattr(self,'deferred',None)
         if deferred is not None and not self.pending:
             n=self.nav; greeting=getattr(n.runtime,'greeting',None)
@@ -269,6 +328,9 @@ class AgentSession:
         self.nav.runtime.keys.clear('Bridge shutdown')
         self.nav.stop('Bridge shutdown')
         self.cancel('Shutdown')
+        if getattr(self,'directions',None) is not None:
+            self.directions[1].cancel()
+            self.result(self.directions[0],'CANCELLED','Shutdown'); self.directions=None
         while True:
             item=self.bridge.next_command()
             if not item: break

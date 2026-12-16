@@ -52,6 +52,27 @@ RUBBER_HAND_TARGETS = {**GREETING_UPPER_TARGETS, "right_shoulder_roll_joint": -0
                        "left_shoulder_pitch_joint": 0.55}
 
 
+# Pointing the way ("chỉ đường"), right arm: the arm opens out to the side and a little forward, nearly
+# straight, about 35 deg below horizontal, pointing ~48 deg to the right of the body's facing
+# (POINT_ARM_OFFSET_RAD). The robot turns its body so that this arm direction is the walking direction.
+# An arm raised straight forward, or higher, moves the centre of mass so far that the RL policy steps
+# forward 0.2-0.5 m; this pose holds within ~5 cm (measured in MuJoCo, Inspire hands).
+POINT_UPPER_TARGETS = {
+    "right_shoulder_pitch_joint": -0.35,
+    "right_shoulder_roll_joint": -1.25,   # out to the side (gravity of the hand sags it to ~-0.93)
+    "right_shoulder_yaw_joint": 0.0,
+    "right_elbow_joint": 0.10,            # nearly straight
+    "right_wrist_roll_joint": 0.0,
+    "left_shoulder_pitch_joint": 0.30,    # left arm slightly back and out: counterbalance
+    "left_shoulder_roll_joint": 0.35,
+    "left_elbow_joint": 0.92,
+}
+POINT_ARM_OFFSET_RAD = math.radians(48.0)   # arm direction = body heading - offset (right arm)
+# Inspire hand while pointing: index finger straight, the other fingers and the thumb curled.
+POINT_FINGERS = {"thumb_1": 0.90, "thumb_2": 0.45, "index_1": 0.0, "middle_1": 1.35,
+                 "ring_1": 1.35, "little_1": 1.35}
+
+
 def greeting_targets(hands="inspire"):
     """Inviting-arm targets (robot at the RIGHT door edge) for the hands the robot wears."""
     return RUBBER_HAND_TARGETS if hands == "rubber" else GREETING_UPPER_TARGETS
@@ -88,7 +109,8 @@ def _smoothstep(t: float) -> float:
 
 
 class ArrivalGreeting:
-    """State machine: STEP_SIDE -> TURN_SIDEWAYS -> SETTLE -> BOW_AND_INVITE -> IDLE."""
+    """State machine: STEP_SIDE -> TURN_SIDEWAYS -> SETTLE -> BOW_AND_INVITE -> IDLE.
+    Pointing the way (point_toward): TURN_SIDEWAYS -> SETTLE -> POINT -> TURN_BACK -> IDLE."""
     SIDE_GAPS_M = (0.5, 0.4, 0.3, 0.2)   # beyond the door edge; 0.5 m preferred, less only if 0.5 is blocked
     BACK_M = 0.10                         # small step back from the door line
     STEP_SPEED = 0.42                     # m/s sideways (policy lateral limit 0.5)
@@ -100,6 +122,12 @@ class ArrivalGreeting:
     BLEND_IN_S = 0.9
     HOLD_S = 2.2
     BLEND_OUT_S = 1.0
+    POINT_HOLD_S = 3.0                    # long enough to look where the arm points
+    # Arms allowed to point (the one needing the smaller turn is used). Left only: with the right arm out
+    # the RL policy stepped 0.3-0.9 m toward the arm in 5 of 6 MuJoCo runs; with the mirrored left arm it
+    # held within ~5 cm in every run (7/7, all directions).
+    POINT_SIDES = ("left",)
+    TURN_DONE_RAD = 0.06
 
     def __init__(self, runtime):
         self.runtime = runtime
@@ -118,18 +146,46 @@ class ArrivalGreeting:
         self.hold_yaw = None
         self.blocked = 0.0
         self.bow_anchor = None
+        self.kind = "bow"          # "bow": bow (+ inviting arm); "point": point the way, no bow
+        self.return_yaw = None     # pointing: heading to turn back to afterwards
+        self.hold_s = self.HOLD_S
+        self._fingers_set = False
 
     @property
     def active(self) -> bool:
         return self.phase != "IDLE"
+
+    @property
+    def bowing(self) -> bool:
+        return self.kind == "bow"
 
     def cancel(self):
         self.phase = "IDLE"
         self.elapsed = 0.0
         self.message_sent = False
         self.bow_anchor = None
+        self._set_fingers(None)
+        self.kind, self.return_yaw, self.hold_s = "bow", None, self.HOLD_S
         if hasattr(self.runtime, "articulation"):
             self.runtime.articulation.set_gesture_mask(None)
+
+    def _set_fingers(self, pose):
+        """Pointing hand (self.side) of the Inspire hands: pose (joint suffix -> rad), or None to relax
+        both hands to the default. No-op without Inspire hands (rubber hands have no finger actuators)."""
+        if pose is None and not self._fingers_set:
+            return
+        model, data = getattr(self.runtime, "model", None), getattr(self.runtime, "data", None)
+        if model is None or data is None:
+            return
+        import mujoco
+        from controllers.inspire_hand import HAND_DEFAULT_POSE
+        sides = (self.side,) if pose is not None else ("left", "right")
+        for side in sides:
+            for name, value in (pose or HAND_DEFAULT_POSE).items():
+                aid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, f"{side}_{name}_joint")
+                if aid >= 0:
+                    data.ctrl[aid] = value
+        self._fingers_set = pose is not None
 
     # ------------------------------------------------------------ planning
     def _door_for(self, zone_id, xy):
@@ -178,6 +234,8 @@ class ArrivalGreeting:
 
     # ------------------------------------------------------------- control
     def start(self, room_name: str, zone_id=None):
+        self._set_fingers(None)
+        self.kind, self.return_yaw, self.hold_s = "bow", None, self.HOLD_S
         self.room_name = room_name
         self.custom_message = None
         self.elapsed = 0.0
@@ -202,6 +260,8 @@ class ArrivalGreeting:
         """Standalone in-place polite bow callable anytime from LLM/UI.
 
         arm=True: bow and wave the right arm. arm=False: bow only (waist), arms stay with the policy."""
+        self._set_fingers(None)
+        self.kind, self.return_yaw, self.hold_s = "bow", None, self.HOLD_S
         self.room_name = ""
         self.custom_message = message or ("Xin chào các bạn!" if arm else "Xin chào bạn!")
         self.side = "right"; self.targets = self.upper_targets if arm else {}
@@ -210,6 +270,35 @@ class ArrivalGreeting:
         self.message_sent = False
         self.bow_anchor = None
         self._emit_chat_greeting()
+
+    def point_toward(self, heading: float, label: str = "", turn_back: bool = True):
+        """Point the way in place ("chỉ đường") toward the world `heading` (rad): turn the body so the
+        pointing arm lies along `heading` (right arm if that needs the smaller turn, else the left arm),
+        open the arm with the index finger out, hold, lower it, then (turn_back) turn back to the
+        heading the robot had before, facing the person again. No walking, no bow."""
+        self._set_fingers(None)
+        x, y, yaw = pose(self.runtime.last_state)
+        heading = wrap(float(heading))
+        turns = {"right": wrap(heading + POINT_ARM_OFFSET_RAD - yaw), "left": wrap(heading - POINT_ARM_OFFSET_RAD - yaw)}
+        self.side = min(self.POINT_SIDES, key=lambda s: abs(turns[s]))
+        turn_right_arm, turn_left_arm = turns["right"], turns["left"]
+        self.kind = "point"
+        self.room_name = label
+        self.custom_message = None
+        self.message_sent = True            # the agent's reply carries the directions
+        self.spot = None
+        self.targets = dict(POINT_UPPER_TARGETS) if self.side == "right" else mirrored_targets(POINT_UPPER_TARGETS)
+        self.turn_yaw = wrap(yaw + (turn_right_arm if self.side == "right" else turn_left_arm))
+        self.point_heading = heading
+        self.return_yaw = yaw if turn_back else None
+        self.hold_s = self.POINT_HOLD_S
+        self.hold_yaw = yaw
+        self.elapsed = 0.0
+        self.blocked = 0.0
+        self.bow_anchor = None
+        turning = abs(wrap(self.turn_yaw - yaw)) >= self.TURN_DONE_RAD
+        self.phase = "TURN_SIDEWAYS" if turning else "SETTLE"
+        self.runtime.status_message = f"Chỉ đường tới {label}..." if label else "Đang chỉ đường..."
 
     def observe_navigation(self):
         """Auto-trigger ONLY when robot arrives at the door of a meeting room (Phong_Hop_1..5 / room_1..5)."""
@@ -273,9 +362,15 @@ class ArrivalGreeting:
             vyaw = max(-0.4, min(0.4, 1.5 * wrap(self.hold_yaw - yaw)))
             return [vx, vy, vyaw], 0.0
 
-        if self.phase == "TURN_SIDEWAYS":
-            err = wrap(self.turn_yaw - yaw) if self.turn_yaw is not None else 0.0
-            if abs(err) < 0.06 or self.elapsed >= self.TURN_TIMEOUT_S:
+        if self.phase in ("TURN_SIDEWAYS", "TURN_BACK"):
+            back = self.phase == "TURN_BACK"
+            goal = self.return_yaw if back else self.turn_yaw
+            err = wrap(goal - yaw) if goal is not None else 0.0
+            # A half turn takes ~5 s at TURN_RATE; pointing may need up to 180 deg each way.
+            timeout = self.TURN_TIMEOUT_S if self.kind == "bow" else 10.0
+            if abs(err) < self.TURN_DONE_RAD or self.elapsed >= timeout:
+                if back:
+                    return self._finish(), 0.0
                 self.phase = "SETTLE"; self.elapsed = 0.0
                 return [0.0, 0.0, 0.0], 0.0
             rate = max(-self.TURN_RATE, min(self.TURN_RATE, 1.5 * err))
@@ -284,31 +379,44 @@ class ArrivalGreeting:
 
         if self.phase == "SETTLE":
             if self.elapsed >= self.SETTLE_S:
-                self.phase = "BOW_AND_INVITE"
+                self.phase = "POINT" if self.kind == "point" else "BOW_AND_INVITE"
                 self.elapsed = 0.0
                 self.bow_anchor = None
+                if self.kind == "point":
+                    self._set_fingers(POINT_FINGERS)
+                    self.runtime.status_message = (f"Mời bạn đi theo hướng tay tôi chỉ tới {self.room_name}."
+                                                   if self.room_name else "Mời bạn đi theo hướng tay tôi chỉ.")
                 self._emit_chat_greeting()
             return [0.0, 0.0, 0.0], 0.0
 
-        if self.phase == "BOW_AND_INVITE":
-            total = self.BLEND_IN_S + self.HOLD_S + self.BLEND_OUT_S
+        if self.phase in ("BOW_AND_INVITE", "POINT"):
+            total = self.BLEND_IN_S + self.hold_s + self.BLEND_OUT_S
             if self.elapsed < self.BLEND_IN_S:
                 weight = _smoothstep(self.elapsed / self.BLEND_IN_S)
-            elif self.elapsed < self.BLEND_IN_S + self.HOLD_S:
+            elif self.elapsed < self.BLEND_IN_S + self.hold_s:
                 weight = 1.0
             elif self.elapsed < total:
-                weight = 1.0 - _smoothstep((self.elapsed - self.BLEND_IN_S - self.HOLD_S) / self.BLEND_OUT_S)
+                self._set_fingers(None)                 # relax the hand as the arm comes down
+                weight = 1.0 - _smoothstep((self.elapsed - self.BLEND_IN_S - self.hold_s) / self.BLEND_OUT_S)
             else:
-                room = self.room_name
-                self.cancel()
-                self.runtime.status_message = (
-                    f"Đã mời khách vào {room} · Sẵn sàng nhận lệnh tiếp."
-                    if room else "Đã cúi chào xong · Sẵn sàng nhận lệnh tiếp."
-                )
-                return [0.0, 0.0, 0.0], 0.0
+                if self.kind == "point" and self.return_yaw is not None:
+                    self.phase = "TURN_BACK"; self.elapsed = 0.0
+                    self.runtime.status_message = "Đã chỉ đường · đang quay lại."
+                    return [0.0, 0.0, 0.0], 0.0
+                return self._finish(), 0.0
             return self._bow_hold_command(x, y, yaw), weight
 
         return None, 0.0
+
+    def _finish(self):
+        room, kind = self.room_name, self.kind
+        self.cancel()
+        if kind == "point":
+            self.runtime.status_message = "Đã chỉ đường xong · Sẵn sàng nhận lệnh tiếp."
+        else:
+            self.runtime.status_message = (f"Đã mời khách vào {room} · Sẵn sàng nhận lệnh tiếp."
+                                           if room else "Đã cúi chào xong · Sẵn sàng nhận lệnh tiếp.")
+        return [0.0, 0.0, 0.0]
 
     def _bow_hold_command(self, x, y, yaw):
         """Velocity command that keeps the robot on the pose where the bow started.
@@ -331,7 +439,8 @@ class ArrivalGreeting:
     def gesture_targets(self):
         """Joint targets of the current gesture for reference-tracking controllers (SONIC)."""
         out = dict(self.targets)
-        out["bow_pitch"] = REFERENCE_BOW_PITCH_RAD
+        if self.bowing:
+            out["bow_pitch"] = REFERENCE_BOW_PITCH_RAD
         return out
 
     def update_policy_mask(self, articulation, default_pos, weight: float):
@@ -346,7 +455,7 @@ class ArrivalGreeting:
             if idx is not None:
                 mask[idx] = ("blend", float(default_pos[idx]), float(weight))
         w_idx = name_to_idx.get("waist_pitch_joint")
-        if w_idx is not None:
+        if w_idx is not None and self.bowing:
             # Shift waist position reference while leaving waist angular velocity unmasked (vel_weight=0.0)
             mask[w_idx] = ("shift", -BOW_OBS_SHIFT_RAD * float(weight), 0.0)
         articulation.set_gesture_mask(mask)
@@ -357,7 +466,7 @@ class ArrivalGreeting:
             return
         name_to_idx = {n: i for i, n in enumerate(articulation.dof_names)}
         w_idx = name_to_idx.get("waist_pitch_joint")
-        if w_idx is not None:
+        if w_idx is not None and self.bowing:
             aid = articulation.act_ids[w_idx]
             lo, hi = float(articulation._lower[w_idx]), float(articulation._upper[w_idx])
             shifted = float(data.ctrl[aid]) + BOW_FF_SCALE * BOW_OBS_SHIFT_RAD * float(weight)

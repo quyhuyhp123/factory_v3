@@ -3,6 +3,7 @@ import json
 import math
 from pathlib import Path
 import ssl
+import time
 import requests
 from requests.adapters import HTTPAdapter
 
@@ -28,7 +29,8 @@ FIELDS = {
     'check_meeting_rooms': ('Đọc trạng thái khả dụng đã cấu hình của các phòng.', {}),
     'robot_status': ('Đọc trạng thái robot.', {}),
     'navigate_to_location': (
-        'Đi tới địa điểm được yêu cầu (Phong_Hop_1…Phong_Hop_5, Phong_Debug, Khu_Lam_Viec, Khu_Vuc_Cafe, Phong_Phu, Hanh_Lang, Sanh_Chinh, Thang_May). '
+        'Đi tới địa điểm được yêu cầu (Phong_Hop_1…Phong_Hop_5, Phong_Debug, Khu_Lam_Viec, Khu_Vuc_Cafe, Phong_Phu, Hanh_Lang, Sanh_Chinh, Thang_May, '
+        'Ban_Anh_Phong, Ban_Anh_Vu, Ban_Anh_Khoi, Cua_1_Khu_Lam_Viec, Cua_2_Khu_Lam_Viec). '
         'Truyền placement="outside_door" khi người dùng bảo đứng TRƯỚC CỬA / NGOÀI CỬA phòng; '
         'truyền placement="inside" khi người dùng bảo ĐI VÀO TRONG phòng; '
         'dẫn/đưa khách tới phòng họp thì KHÔNG truyền "inside" (robot đứng ngoài cửa mời khách vào); '
@@ -40,13 +42,25 @@ FIELDS = {
     'describe_surroundings': ('Robot đang ở đâu và đang thấy gì: vị trí, địa điểm gần nhất, người/vật cản do lidar + camera '
                               'phát hiện (loại, khoảng cách, hướng so với mặt robot: + là bên trái), trạng thái hành vi.', {}),
     'return_to_elevator': ('Đưa robot (và khách đi cùng) về thang máy từ bất kỳ vị trí nào. Dùng cho "về thang máy" và "dẫn khách về thang máy".', {}),
+    'give_directions': (
+        'CHỈ ĐƯỜNG tại chỗ — robot KHÔNG đi tới đó: robot tính đường từ chỗ nó đang đứng tới địa điểm, quay người về '
+        'hướng cần đi, giơ tay chỉ rồi quay lại. Trả về các bước chỉ dẫn (steps: hướng rẽ, quãng đường, cửa phòng đi qua), '
+        'vị trí đích khi tới nơi (arrival) và summary. Gọi khi người dùng HỎI ĐƯỜNG: "X ở đâu", "chỉ đường tới X", '
+        '"đường đến X", "đi X thế nào / bằng cách nào", "làm sao để tới X". '
+        'Diễn đạt lại các bước theo đúng thứ tự, giữ nguyên rẽ trái/phải và khoảng cách, không tự thêm bước.',
+        {'location_id': LOCATIONS},
+    ),
     'bow_greet': ('Cho robot cúi chào và đưa tay chào khách tại chỗ. Gọi khi người dùng yêu cầu robot cúi chào, chào khách hoặc chào mọi người.', {}),
     'bow': ('Robot chỉ cúi người chào lại, KHÔNG đưa tay. Gọi khi người dùng chào robot (vd "chào bạn", "xin chào", "hello").', {}),
     'stop': ('Dừng robot bằng phần mềm.', {}),
 }
 OPTIONAL_TOOL_FIELDS = {
     'navigate_to_location': {'placement': ('outside_door', 'inside', 'corridor')},
+    'give_directions': {'placement': ('outside_door', 'inside')},
 }
+# give_directions waits for the robot's answer (route planning takes up to ~1 s).
+DIRECTIONS_TIMEOUT_S = 10.0
+DIRECTIONS_FIELDS = ('location_id','display_name','from_zone','steps','arrival','summary','total_m','walk_s','robot_gesture')
 
 
 def _schema_for(name, desc, fields):
@@ -139,5 +153,27 @@ class RobotTools:
         if name!='stop':
             if not token: raise ValueError('Robot offline hoặc chưa có trạng thái mới')
             headers['If-Motion-Token']=token
+        if name=='give_directions':
+            cursor=self.read('/events?since=999999999').get('latest_event_id',0)
+            queued=request('POST',self.base+'/command',self.timeout,headers=headers,json=dict(command=name,params=args))
+            return self.wait_result(queued.get('command_id'),cursor)
         return request('POST',self.base+'/command',self.timeout,headers=headers,
                        json=dict(command='navigate_to' if name=='navigate_to_location' else name,params=args))
+
+    def wait_result(self,command_id,cursor,timeout=None,poll=.1):
+        """Wait for the final COMMAND_STATUS of command_id (give_directions) and return its result."""
+        deadline=time.monotonic()+(DIRECTIONS_TIMEOUT_S if timeout is None else timeout)
+        while True:
+            page=self.read(f'/events?since={int(cursor)}')
+            for event in page.get('events',()):
+                meta=event.get('metadata') or {}
+                if event.get('event_type')!='COMMAND_STATUS' or meta.get('command_id')!=command_id: continue
+                status=meta.get('status')
+                if status=='COMPLETED':
+                    data=meta.get('result') or {}
+                    return dict({k:data[k] for k in DIRECTIONS_FIELDS if k in data},status='COMPLETED')
+                if status in ('REJECTED','FAILED','CANCELLED'):
+                    raise ValueError(meta.get('reason') or f'Robot không chỉ đường được ({status})')
+            cursor=max(int(cursor),int(page.get('latest_event_id',cursor)))
+            if time.monotonic()>=deadline: raise ValueError('Robot chưa trả lời kết quả chỉ đường (quá thời gian chờ)')
+            time.sleep(poll)

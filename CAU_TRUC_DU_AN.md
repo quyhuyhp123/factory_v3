@@ -8,7 +8,7 @@ File này giới thiệu từng thư mục và từng chương trình con trong 
 - **[Isaac]**: bản Isaac Sim, giữ lại để chạy sau.
 - **[Chung]**: cả hai bản cùng dùng.
 
-Muốn biết cách chạy, xem [Instructions_for_Running_project.md](Instructions_for_Running_project.md). Muốn xem tổng quan kiến trúc, xem [Overview.md](Overview.md).
+Muốn biết cách chạy, xem [Huong_dan/Instructions_for_Running_project.md](Huong_dan/Instructions_for_Running_project.md). Muốn thêm địa điểm cho robot, xem [Huong_dan/Huong_dan_them_dia_diem.md](Huong_dan/Huong_dan_them_dia_diem.md). Muốn xem tổng quan kiến trúc, xem [Overview.md](Overview.md).
 
 ---
 
@@ -21,7 +21,7 @@ Muốn biết cách chạy, xem [Instructions_for_Running_project.md](Instructio
 | `run_sim.bat` | Chạy bản Isaac Sim trên Windows; gọi `scripts/run_sim.ps1`. **[Isaac]** |
 | `run_sim.sh` | Chạy bản Isaac Sim trên Linux; gọi `scripts/run_factory_g1.py`. **[Isaac]** |
 | `README.md` | Giới thiệu ngắn và phím điều khiển. |
-| `Instructions_for_Running_project.md` | Hướng dẫn cài đặt và chạy dự án (LLM, Colab, Ollama…). |
+| `Huong_dan/` | Thư mục tài liệu hướng dẫn: `Instructions_for_Running_project.md` (cài đặt và chạy dự án: LLM, Colab, Ollama…), `Huong_dan_them_dia_diem.md` (thêm địa điểm mới cho robot). |
 | `Overview.md` | Tổng quan kiến trúc và danh sách tài liệu tham khảo. |
 | `SEMANTIC_ZONES_AND_PATHFINDING.md` | Giải thích bản đồ semantic (phòng, cửa) và cách tìm đường. |
 | `CAU_TRUC_DU_AN.md` | File này. |
@@ -39,9 +39,9 @@ Phần này nhận câu lệnh từ người dùng, cho LLM chọn công cụ, r
 | `chat_ui_config.json` | Địa chỉ cầu nối robot, địa chỉ Ollama, thời gian chờ. |
 | `llm_agent.py` | Vòng lặp LLM: gửi câu lệnh, nhận lệnh gọi công cụ, thực thi. Có chốt chặn để robot chỉ đứng ngoài cửa phòng họp, trừ khi người dùng nói "vào trong". Người dùng chỉ chào robot ("chào bạn") thì robot tự cúi người chào lại. |
 | `providers.py` | Kết nối tới Gemini hoặc Ollama. |
-| `tools.py` | Danh sách công cụ cho LLM (đi tới địa điểm, đi tới toạ độ, về thang máy, dừng, cúi chào có đưa tay `bow_greet`, chỉ cúi người `bow`…) và cách gọi HTTP tương ứng. Không còn công cụ tuần tra. |
+| `tools.py` | Danh sách công cụ cho LLM (đi tới địa điểm, đi tới toạ độ, về thang máy, dừng, cúi chào có đưa tay `bow_greet`, chỉ cúi người `bow`, chỉ đường tại chỗ `give_directions`…) và cách gọi HTTP tương ứng. Không còn công cụ tuần tra. |
 | `robot_bridge.py` | Máy chủ HTTP nội bộ (127.0.0.1) nằm trong mô phỏng, nhận lệnh từ Chat UI. |
-| `runtime_session.py` | Chuyển lệnh từ cầu nối HTTP vào luồng mô phỏng một cách an toàn. |
+| `runtime_session.py` | Chuyển lệnh từ cầu nối HTTP vào luồng mô phỏng một cách an toàn. Lệnh chỉ đường được tính đường ở luồng phụ, xong thì robot chỉ tay và trả lời chỉ dẫn. |
 | `event_watcher.py` | Sinh thông báo tiếng Việt khi trạng thái robot đổi (đã tới nơi, bị chặn…). |
 | `benchmark.py` | Đo hiệu năng khi bật cầu nối agent. |
 | `requirements.txt` | Thư viện Python cần cho Chat UI. |
@@ -63,7 +63,7 @@ Phần này nhận câu lệnh từ người dùng, cho LLM chọn công cụ, r
 | `locomotion_switch.py` | **Adapter chuyển đổi RL Locomotion ↔ SONIC.** Là chủ duy nhất của góc khớp mục tiêu; khi đổi thì nạp SONIC (lần đầu), ghi lại hệ số PD, giới hạn lực, armature cho bộ được chọn. Chỉ cho đổi khi robot đứng yên, không lỗi, không đang dẫn đường hay cúi chào. Báo cho dẫn đường các thông số riêng của từng bộ (độ lắc khi bước, khoảng cách tới tường). **[MuJoCo]** |
 | `sonic_locomotion.py` | **Lõi SONIC (NVIDIA GEAR-SONIC) cho MuJoCo.** Đổi lệnh vận tốc thành yêu cầu cho planner (30 Hz) → quỹ đạo tham chiếu 50 Hz → encoder + decoder → góc khớp. Planner chạy luồng riêng; động tác cúi chào/mời khách được trộn vào quỹ đạo tham chiếu. Mô hình ONNX ở `checkpoints/sonic/`. **[MuJoCo]** |
 | `g1_locomotion.py` | Mô hình đi bộ ONNX bản v0 của Unitree. **[Isaac]** |
-| `arrival_greeting.py` | Hành vi khi tới cửa phòng họp: dừng đúng chỗ, quay mặt, cúi chào, mời khách vào. **[Chung]** |
+| `arrival_greeting.py` | Hành vi khi tới cửa phòng họp: dừng đúng chỗ, quay mặt, cúi chào, mời khách vào. Cử chỉ chỉ đường: xoay người, giơ tay trái chỉ hướng, quay lại. **[Chung]** |
 | `keyboard_controller.py` | Đổi phím bấm thành lệnh vận tốc có giới hạn (bản MuJoCo có bộ lái tay riêng trong `mujoco_runtime.py`). **[Isaac]** |
 | `controller_interface.py` | Khuôn mẫu chung mà mọi bộ điều khiển phải tuân theo. **[Isaac]** |
 | `controller_selector.py` | Chọn bộ điều khiển trước khi chạy; không tự ý đổi sang bộ khác. **[Isaac]** |
@@ -86,6 +86,7 @@ Phần này tìm đường, đi theo tuyến, né vật cản và hiểu tên ph
 |---|---|
 | `free_space.py` | Tạo bản đồ sàn trống từ hình học cảnh, kèm bộ tìm đường Dijkstra trên lưới 10 cm. |
 | `semantic_zones.py` | Bản đồ semantic: tự tìm cửa phòng, chọn điểm đến "ngoài cửa" hay "trong phòng". |
+| `directions.py` | Chỉ đường (robot đứng yên): tính đường đi bộ ngắn nhất, rút gọn thành vài chặng (rẽ trái/phải, khoảng cách, cửa phòng đi qua, vào/ra phòng) và vị trí đích khi tới nơi. |
 | `semantic_locations.py` | Đọc danh sách địa điểm có tên (phòng họp, thang máy…) và chuẩn hoá tên tiếng Việt. |
 | `semantic_zone_check.py` | Kiểm tra độ chính xác của bản đồ semantic. |
 | `corridor_lanes.py` | Giữ làn bên phải trong hành lang và bo tròn góc rẽ. |
@@ -278,7 +279,7 @@ run_mujoco_sim.bat
             │    ├─ navigation/free_trip.py + free_space.py + corridor_lanes.py
             │    ├─ navigation/semantic_zones.py    ngoài cửa / trong phòng
             │    └─ navigation/safety_supervisor.py dừng khi nguy hiểm
-            ├─ controllers/arrival_greeting.py      cúi chào ở cửa phòng họp
+            ├─ controllers/arrival_greeting.py      cúi chào ở cửa phòng họp, chỉ tay khi chỉ đường
             ├─ controllers/mujoco_panel.py          bảng điều khiển
             └─ agent/robot_bridge.py                nhận lệnh HTTP
 

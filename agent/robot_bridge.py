@@ -16,9 +16,12 @@ SCHEMA = {'navigate_to':{'location_id':str}, 'stop':{},
           'set_speed':{'speed':(int,float)}, 'toggle_avoidance':{'enabled':bool},
           'update_room_status':{'location_id':str,'available':bool},
           'bow_greet':{}, 'bow':{},
+          # Giving directions: the robot stays in place, points the way and returns the route text.
+          'give_directions':{'location_id':str},
           # Simulation test tools: put / remove uniformed people on the robot's path.
           'spawn_blocker':{}, 'clear_blockers':{}, 'spawn_box':{}, 'clear_boxes':{}}
-OPTIONAL_PARAMS = {'navigate_to': {'placement': ('outside_door', 'inside', 'corridor')}}
+OPTIONAL_PARAMS = {'navigate_to': {'placement': ('outside_door', 'inside', 'corridor')},
+                   'give_directions': {'placement': ('outside_door', 'inside')}}
 
 
 def loopback_host(header):

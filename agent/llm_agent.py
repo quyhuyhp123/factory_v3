@@ -6,7 +6,7 @@ import unicodedata
 from collections import deque
 from pathlib import Path
 from agent.providers import Provider
-from agent.tools import MOTION_TOOLS
+from agent.tools import ELEVATOR, MOTION_TOOLS
 from navigation.semantic_locations import normalize
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -14,6 +14,11 @@ SYSTEM=('Trả lời bằng tiếng Việt. BẮT BUỘC gọi công cụ tươn
         'KHÔNG BAO GIỜ nói "tôi đang đi" hoặc "đã thực hiện" nếu bạn chưa thực sự gọi công cụ trong lượt này. '
         'Lấy ID phòng bằng công cụ. available là trạng thái cấu hình. QUEUED chỉ là đã xếp hàng. '
         'Có 5 phòng họp Phong_Hop_1…Phong_Hop_5 cùng Phong_Debug, Khu_Lam_Viec, Khu_Vuc_Cafe, Phong_Phu, Hanh_Lang, Sanh_Chinh, Thang_May. '
+        'Bàn làm việc riêng: Ban_Anh_Phong (anh Phong), Ban_Anh_Vu (anh Vũ), Ban_Anh_Khoi (anh Khôi); khi người dùng muốn tới chỗ/gặp '
+        'một người (vd "đến chỗ anh Phong", "dẫn khách tới bàn anh Vũ"), gọi navigate_to_location với bàn của người đó, không truyền placement. '
+        'Khu Làm việc có 2 cửa ra hành lang: Cua_1_Khu_Lam_Viec (cửa 1, phía Nam gần thang máy) và Cua_2_Khu_Lam_Viec (cửa 2, phía Bắc '
+        'cạnh Phòng trống). Chỉ dùng hai mã này khi người dùng nói rõ "cửa 1" / "cửa 2" (không truyền placement); nói chung chung '
+        '"cửa khu làm việc" hay "khu làm việc" thì dùng Khu_Lam_Viec (robot tự chọn cửa gần nhất). '
         'Với navigate_to_location: khi người dùng bảo đứng TRƯỚC CỬA hoặc NGOÀI CỬA một phòng (vd "đứng trước cửa phòng Debug"), '
         'PHẢI truyền placement="outside_door" để robot dừng ngoài hành lang trước cửa; '
         'khi người dùng bảo ĐI VÀO TRONG phòng (vd "vào phòng Debug", "vào khu làm việc", "vào khu cafe"), truyền placement="inside"; '
@@ -23,6 +28,11 @@ SYSTEM=('Trả lời bằng tiếng Việt. BẮT BUỘC gọi công cụ tươn
         'Chỉ truyền placement="inside" cho phòng họp khi người dùng nói rõ robot phải tự đi VÀO TRONG / VÀO BÊN TRONG phòng '
         '("mời khách vào trong" là việc của khách, robot vẫn đứng ngoài cửa). '
         'Khi người dùng muốn về thang máy hoặc dẫn khách về thang máy, gọi return_to_elevator; khi dẫn khách, mời khách đi theo robot. '
+        'Phân biệt CHỈ ĐƯỜNG và DẪN ĐƯỜNG: khi người dùng HỎI ĐƯỜNG ("X ở đâu", "chỉ đường tới X", "đường đến X", '
+        '"đi X thế nào", "làm sao để tới X") thì gọi give_directions — robot đứng tại chỗ, quay về hướng cần đi, giơ tay chỉ, '
+        'KHÔNG di chuyển; sau đó trả lời bằng các bước trong kết quả (steps theo thứ tự, giữ nguyên rẽ trái/phải và khoảng cách, '
+        'kèm câu arrival), mở đầu kiểu "Bạn đi theo hướng tay tôi chỉ nhé". Không nói robot sẽ đi cùng. '
+        'Chỉ gọi navigate_to_location khi người dùng bảo robot ĐI / DẪN / ĐƯA tới đó. '
         'Người và vật cản do lidar + camera phát hiện khi đi: còn chỗ thì robot tự đi vòng, không còn chỗ thì dừng ~1.5 m xin nhường đường; '
         'đường thông thì tự đi tiếp. Dùng describe_surroundings khi người dùng hỏi robot đang ở đâu/thấy gì (báo rõ vùng đang đứng). '
         'Khi người dùng yêu cầu robot cúi chào hoặc chào khách/mọi người, gọi công cụ bow_greet. '
@@ -85,6 +95,34 @@ def greets_robot(user_text):
     words=[normalize(w) for w in re.findall(r'\w+',unicodedata.normalize('NFC',str(user_text).lower()))]
     return (0<len(words)<=8 and set(words)<=GREETING_WORDS
             and bool({'chao','hello','hi'}.intersection(words)))
+
+
+# "Chỉ đường" (ask the way; the robot stays) vs "dẫn đường" (the robot walks there). Phrases matched
+# without diacritics; the lead words keep theirs ("dẫn"/"đưa" vs "dân"/"dừa"...).
+DIRECTION_PHRASES=('chi duong','o dau','duong nao','duong toi','duong den','duong di','duong vao','di the nao',
+                   'the nao de','di nhu the nao','den nhu the nao','toi nhu the nao','di nhu nao','lam sao de',
+                   'lam sao toi','lam sao den','bang cach nao','huong nao','loi nao','phia nao')
+LEAD_WORDS={'dẫn','đưa'}
+
+
+def wants_directions(user_text):
+    """True when the user asks the way ("phòng họp 3 ở đâu", "chỉ đường tới bàn anh Phong") and does not
+    ask the robot to take them there ("dẫn tôi tới…", "đưa khách đến…")."""
+    raw=set(re.findall(r'\w+',unicodedata.normalize('NFC',str(user_text).lower())))
+    words=re.findall(r'\w+',normalize(str(user_text)))
+    text=' '+' '.join(words)+' '
+    how=(' the nao ' in text or ' nhu nao ' in text) and bool({'di','toi','den'} & set(words))   # "đi X như thế nào"
+    return not (LEAD_WORDS & raw) and (how or any(f' {p} ' in text for p in DIRECTION_PHRASES))
+
+
+def guard_directions(name,args,user_text):
+    """A trip the user did not ask for: a question about the way becomes give_directions (no motion)."""
+    if wants_directions(user_text):
+        if name=='navigate_to_location' and 'location_id' in args:
+            return 'give_directions',{'location_id':args['location_id']}
+        if name=='return_to_elevator':
+            return 'give_directions',{'location_id':ELEVATOR}
+    return name,args
 
 
 def _room_at(x,y):
@@ -161,6 +199,7 @@ class LLMAgent:
                         try: args=json.loads(raw) if isinstance(raw,str) else raw
                         except ValueError: raise ValueError('Tham số công cụ không phải JSON hợp lệ') from None
                         if not isinstance(args,dict): raise ValueError('Tham số công cụ phải là object')
+                        name,args=guard_directions(name,args,text)
                         args=guard_placement(name,args,text)
                         if name in MOTION_TOOLS:
                             if motion_attempted: raise ValueError('Chỉ một lệnh di chuyển mỗi lượt')

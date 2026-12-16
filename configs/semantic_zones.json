@@ -200,6 +200,51 @@
         8.83
       ],
       "arrival_heading_rad": 3.14159
+    },
+    {
+      "zone_id": "Ban_Anh_Phong",
+      "display_name": "Bàn anh Phong",
+      "kind": "point",
+      "default_placement": "outside_door",
+      "greet_on_arrival": false,
+      "point": [-8.2, 16.58],
+      "arrival_heading_rad": 3.14159
+    },
+    {
+      "zone_id": "Ban_Anh_Vu",
+      "display_name": "Bàn anh Vũ",
+      "kind": "point",
+      "default_placement": "outside_door",
+      "greet_on_arrival": false,
+      "point": [-8.2, 12.46],
+      "arrival_heading_rad": 3.14159
+    },
+    {
+      "zone_id": "Ban_Anh_Khoi",
+      "display_name": "Bàn anh Khôi",
+      "kind": "point",
+      "default_placement": "outside_door",
+      "greet_on_arrival": false,
+      "point": [-8.2, 8.34],
+      "arrival_heading_rad": 3.14159
+    },
+    {
+      "zone_id": "Cua_1_Khu_Lam_Viec",
+      "display_name": "Cửa 1 Khu Làm việc",
+      "kind": "point",
+      "default_placement": "outside_door",
+      "greet_on_arrival": false,
+      "point": [10.65, 10.76],
+      "arrival_heading_rad": 3.14159
+    },
+    {
+      "zone_id": "Cua_2_Khu_Lam_Viec",
+      "display_name": "Cửa 2 Khu Làm việc",
+      "kind": "point",
+      "default_placement": "outside_door",
+      "greet_on_arrival": false,
+      "point": [10.65, 16.52],
+      "arrival_heading_rad": 3.14159
     }
   ],
   "corridor_lanes": {

@@ -110,7 +110,8 @@ class _OfficeV10Builder:
         for z in (0.05, 2.85):
             self.box("rail", (x, (lo + hi) / 2.0, z), (0.08, hi - lo, 0.07), self.black)
 
-    def desk_unit(self, x, y, desk_dim=(2.0, 1.0, 0.07), desk_rgba=None, rotate_neg90=False):
+    def desk_unit(self, x, y, desk_dim=(2.0, 1.0, 0.07), desk_rgba=None, yaw=0.0):
+        """Desk + monitor + chair. yaw=0: monitor on the +y side, the seated person faces +y."""
         desk_rgba = desk_rgba or self.white
         parts = [
             ("box", (0.0, 0.0, 0.74), desk_dim, desk_rgba),
@@ -122,9 +123,10 @@ class _OfficeV10Builder:
             ("box", (0.0, -1.08, 0.78), (0.50, 0.08, 0.58), self.black),
             ("cyl", (0.0, -0.85, 0.23), (0.06, 0.44), self.steel),
         ]
-        rot = (0.0, 0.0, -math.pi / 2.0) if rotate_neg90 else (0.0, 0.0, 0.0)
+        rot = (0.0, 0.0, yaw)
+        c, s = math.cos(yaw), math.sin(yaw)
         for kind, (dx, dy, z), sz, rgba in parts:
-            px, py = (x + dy, y - dx) if rotate_neg90 else (x + dx, y + dy)
+            px, py = x + dx * c - dy * s, y + dx * s + dy * c
             if kind == "box":
                 self.box("desk", (px, py, z), sz, rgba, rot=rot)
             else:
@@ -205,15 +207,21 @@ class _OfficeV10Builder:
         for a, b in ((239, 300), (328, 429), (460, 573), (604, 701)):
             self.glasswall(X(803), Y(b), Y(a))
 
-        # Workstations (east + center + executive west)
+        # Debug room workstations (south of the Work area)
         for x in (2.2, 6.7):
-            for y in (2.7, 8.2, 11.7, 15.1, 17.5):
-                self.desk_unit(x, y)
-        for x in (-4.85, -1.30):
-            for y in (8.2, 11.7, 15.1, 17.5):
-                self.desk_unit(x, y)
-        for cy in (7.85, 10.85, 13.85, 16.85):
-            self.desk_unit(-9.45, cy, desk_dim=(2.48, 1.10, 0.07), desk_rgba=self.wood, rotate_neg90=True)
+            self.desk_unit(x, 2.7)
+        # Work area: 4 pods of 4 desks pushed together; the two rows face each other
+        # (monitors back to back on the middle seam, chairs on the outside).
+        for cx in (-3.075, 4.45):
+            for cy in (9.95, 16.3):
+                for side in (-1.0, 1.0):
+                    self.desk_unit(cx + side * 1.0, cy - 0.5)                # south row faces north
+                    self.desk_unit(cx + side * 1.0, cy + 0.5, yaw=math.pi)   # north row faces south
+        # Executive desks along the west wall: 3, evenly spaced between the south and north walls
+        lo, hi = Y(701), Y(392)
+        for k in range(3):
+            self.desk_unit(-9.45, lo + (hi - lo) * (2 * k + 1) / 6.0,
+                           desk_dim=(2.48, 1.10, 0.07), desk_rgba=self.wood, yaw=-math.pi / 2.0)
 
         # Cafe lounge tables, chairs, coffee bar & panoramic window
         for x, y in ((16.9, 16.7), (19.0, 19.4)):

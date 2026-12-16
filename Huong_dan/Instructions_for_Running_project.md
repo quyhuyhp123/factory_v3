@@ -80,7 +80,7 @@ API key gắn với tài khoản Google của bạn, nên **bạn phải tự t�
 
 ### 3.2 Khai báo key cho dự án
 
-Code đọc biến `GEMINI_API_KEY` ([agent/providers.py](agent/providers.py)), từ biến môi trường hoặc từ cài đặt người dùng của Windows.
+Code đọc biến `GEMINI_API_KEY` ([agent/providers.py](../agent/providers.py)), từ biến môi trường hoặc từ cài đặt người dùng của Windows.
 
 **Cách lưu lâu dài** (khuyến nghị):
 
@@ -134,7 +134,7 @@ $env:OLLAMA_BASE_URL = "https://xxxx-xxxx-xxxx.trycloudflare.com/v1"
 
 1. Mở PowerShell tại thư mục `factory_v3`.
 2. Dán đúng hai dòng Colab vừa in.
-3. Code tự đọc biến `OLLAMA_BASE_URL` ([agent/chat_workers.py](agent/chat_workers.py)), không cần sửa file cấu hình.
+3. Code tự đọc biến `OLLAMA_BASE_URL` ([agent/chat_workers.py](../agent/chat_workers.py)), không cần sửa file cấu hình.
 4. Trong Chat UI, chọn **"Qwen 2.5 7B (Ollama Local)"**. Tên ghi "Local", nhưng biến `OLLAMA_BASE_URL` đã trỏ nó tới Colab.
 5. URL **phải kết thúc bằng `/v1`**.
 
@@ -252,5 +252,6 @@ Clone từ GitHub chỉ lấy được những gì **đã commit và push**. Tha
 ---
 
 *Tài liệu liên quan:*
-- [Overview.md](Overview.md): công nghệ và các hàm của hệ thống.
-- [overview/TONG_KET_DU_AN.md](overview/TONG_KET_DU_AN.md): tổng kết kèm hình ảnh.
+- [Overview.md](../Overview.md): công nghệ và các hàm của hệ thống.
+- [overview/TONG_KET_DU_AN.md](../overview/TONG_KET_DU_AN.md): tổng kết kèm hình ảnh.
+- [Huong_dan_them_dia_diem.md](Huong_dan_them_dia_diem.md): cách thêm địa điểm mới cho robot.

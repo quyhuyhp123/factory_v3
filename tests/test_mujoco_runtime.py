@@ -204,6 +204,61 @@ class MujocoRuntimeTests(unittest.TestCase):
         finally:
             rt.close()
 
+    def test_give_directions_points_the_way_without_walking(self):
+        # "Chỉ đường": the tool waits for the planned directions; the robot turns, points with the
+        # left arm, turns back and stays where it is (no trip is started).
+        import threading
+        from agent.tools import RobotTools
+        from navigation.local_planner import pose, wrap
+        rt = MujocoRuntime(agent_bridge=True, bridge_port=0)
+        base = f"http://127.0.0.1:{rt.agent_session.bridge.port}"
+        try:
+            for _ in range(50):
+                rt.step_once()
+            tools = RobotTools({"robot_bridge_url": base, "http_timeout_seconds": 3})
+            token = tools.read("/status")["motion_token"]
+            x0, y0, yaw0 = pose(rt.last_state)
+            box = {}
+            worker = threading.Thread(target=lambda: box.update(out=tools.call(
+                "give_directions", {"location_id": "Ban_Anh_Phong"}, token, "dir-1")), daemon=True)
+            worker.start()
+            phases, min_z, arm_dir = set(), 10.0, None
+            for _ in range(int(25 / rt.control_dt)):
+                rt.step_once()
+                if rt.agent_session.directions:
+                    time.sleep(0.002)
+                min_z = min(min_z, rt.last_state["base_position_m"][2])
+                phases.add(rt.greeting.phase)
+                if rt.greeting.phase == "POINT" and rt.greeting.elapsed > 2.0 and arm_dir is None:
+                    import mujoco
+                    m, d, side = rt.model, rt.data, rt.greeting.side
+                    sh = d.xpos[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"{side}_shoulder_pitch_link")]
+                    wr = d.xpos[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"{side}_wrist_yaw_link")]
+                    arm_dir = math.atan2(wr[1] - sh[1], wr[0] - sh[0])
+                if not worker.is_alive() and len(phases) > 1 and not rt.greeting.active:
+                    break
+            worker.join(1)
+            out = box.get("out")
+            self.assertIsNotNone(out, "give_directions returned no answer")
+            self.assertEqual(out["status"], "COMPLETED")
+            self.assertGreaterEqual(len(out["steps"]), 2)
+            self.assertIn("vào Khu Làm việc", out["summary"])
+            self.assertIn("Bàn anh Phong", out["arrival"]["text"])
+            self.assertIn("giơ tay", out["robot_gesture"])
+            self.assertTrue({"POINT", "TURN_BACK"} <= phases, phases)
+            # Points along the first leg (north up the corridor from the spawn) within 15 deg.
+            self.assertIsNotNone(arm_dir)
+            self.assertLess(abs(math.degrees(wrap(arm_dir - math.pi / 2))), 15.0)
+            x1, y1, yaw1 = pose(rt.last_state)
+            self.assertIsNone(rt.fault)
+            self.assertGreater(min_z, 0.72)
+            self.assertLess(math.dist((x0, y0), (x1, y1)), 0.35, "Robot walked instead of pointing")
+            self.assertLess(abs(math.degrees(wrap(yaw1 - yaw0))), 8.0, "Robot did not turn back to the person")
+            self.assertIsNone(rt.patrol.route_plan)
+            self.assertIsNone(rt.patrol.destination)
+        finally:
+            rt.close()
+
     def test_bow_after_trip_to_meeting_room_2_holds_position(self):
         # Regression (log 20261210_140240): after stepping aside and turning at Phong_Hop_2 the RL robot
         # tipped into walking during the bow and slid ~0.7 m / turned ~25 deg. The bow now holds its pose.
