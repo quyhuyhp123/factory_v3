@@ -82,6 +82,15 @@ class SafetySupervisor:
     def stop_distance(self,speed):
         if not self.braking.get('validated'): raise ValueError('Measured braking calibration required')
         return speed*self.config['reaction_latency_seconds']+speed*speed/(2*self.braking['conservative_deceleration_m_s2'])+self.config['stopping_extra_m']
+    def vitals(self,state,age):
+        """The robot's own state only: feedback fresh and finite, upright, not fallen."""
+        values=state['base_position_m']+state['base_orientation_wxyz']+state['base_linear_velocity_world_m_s']+state['base_angular_velocity_world_rad_s']
+        if not all(math.isfinite(v) for v in values) or age>self.config['max_obstacle_age_seconds']: return 'FAULT','Missing/stale/nonfinite feedback'
+        q=state['base_orientation_wxyz']; norm=math.sqrt(sum(v*v for v in q))
+        if abs(norm-1)>.02: return 'FAULT','Invalid orientation'
+        up=1-2*(q[1]*q[1]+q[2]*q[2])
+        if up<math.cos(math.radians(self.config['max_tilt_deg'])) or state['base_position_m'][2]<.5: return 'FAULT','Robot unstable/fallen'
+        return None,''
     def check(self,state,command,grid,obstacles,age,prediction_velocity=None,path=None,envelope_velocity=None):
         """path: optional polyline the robot is following (starting at its
         position). When given, the stopping horizon is swept ALONG it (arcs,
@@ -90,12 +99,8 @@ class SafetySupervisor:
         envelope_velocity: stride-averaged velocity for the speed envelope, for a
         gait whose pelvis surges well above its mean speed within each step
         (SONIC: ~1.45 m/s peaks walking 1.0 m/s). Default: instantaneous."""
-        values=state['base_position_m']+state['base_orientation_wxyz']+state['base_linear_velocity_world_m_s']+state['base_angular_velocity_world_rad_s']
-        if not all(math.isfinite(v) for v in values) or age>self.config['max_obstacle_age_seconds']: return 'FAULT','Missing/stale/nonfinite feedback'
-        q=state['base_orientation_wxyz']; norm=math.sqrt(sum(v*v for v in q))
-        if abs(norm-1)>.02: return 'FAULT','Invalid orientation'
-        up=1-2*(q[1]*q[1]+q[2]*q[2])
-        if up<math.cos(math.radians(self.config['max_tilt_deg'])) or state['base_position_m'][2]<.5: return 'FAULT','Robot unstable/fallen'
+        status,reason=self.vitals(state,age)
+        if status: return status,reason
         x,y,yaw=pose(state); p=(x,y)
         if not grid.map.safe(p):
             # Walls/lanes violated -> FAULT. A person or object inside the footprint

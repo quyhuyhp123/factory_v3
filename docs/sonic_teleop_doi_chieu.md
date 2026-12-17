@@ -324,6 +324,80 @@ Lưu ý:
 4. **Mô phỏng:** đặt mục tiêu bằng vị trí tay hiện tại, robot đứng yên 10 s; tay lệch dưới 1 cm, chân không bước.
 5. **Bước 1 của kế hoạch:** so sánh các cấu hình T, T+ (thêm vòng sửa và bù trọng lực) và D (ghi đè, để đối chứng).
 
+---
+
+## 11. Kết quả port (Phase 2, 2026-12-16)
+
+Đã làm theo mục 10 trong [sonic_locomotion.py](../controllers/sonic_locomotion.py) (`start_teleop`, `set_hand_target`,
+`stop_teleop`, `_teleop_obs`) và [locomotion_switch.py](../controllers/locomotion_switch.py) (chuyển tiếp, chặn đổi bộ
+điều khiển khi đang gắp). Kiểm thử: [tests/test_sonic_teleop.py](../tests/test_sonic_teleop.py).
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Bố cục mode 1 | Chỉ `[0]`, `[595:601]`, `[661:922]` khác 0; hướng gốc = hàng đầu của vòng 10 khung; chân = `I2M[:12]` |
+| Mode 0 không đổi | Vector đầu vào trùng bản cũ; 4 bài đo SONIC (planner đồng bộ) trước và sau khi port giống nhau từng số |
+| Hệ quy chiếu | Đặt mục tiêu lệch 6 cm về trước / trái / lên: tay đi đúng hướng, hệ số 0,6–0,7. Xuống: không đi được vì tay đang buông gần hết tầm |
+| Giữ tay, không vòng sửa | Tay đứng vững nhưng lệch 2–4 cm và khoảng 9° so với mục tiêu (tay Inspire lùi về thân; tay cao su thì ra trước và lên). Không phải lỗi quy ước: đổi điểm đầu hay đổi hệ chậu chỉ bớt 1–2 cm |
+| Giữ tay, có vòng sửa (`TELEOP_KI` = 1/s) | 5 s cuối: sai số trung bình 0,7 cm, đỉnh khoảng 1,3 cm. Chân không nhấc; trượt 1,4–1,8 cm, bằng mức tự trôi khi đứng ở mode 0 (1,6–1,7 cm trong 10 s) |
+
+Vòng sửa: mục tiêu gửi đi = mục tiêu + độ bù; độ bù tích phân sai số đo được ở điểm cổ tay, chỉ khi mục tiêu đi chậm hơn
+5 cm/s, giới hạn 10 cm và 30°. Hệ số lớn hơn làm tay dao động theo độ trễ, nhỏ hơn thì hội tụ chậm mà không êm hơn.
+Độ chính xác khi với tới chai trên bàn (cao hơn chậu khoảng 8 cm, cách 35–45 cm) là việc của Phase 3.
+
+---
+
+## 12. Cầm chai, mang đi và đặt (Phase 3–6, 2026-12-17)
+
+Code: [bottle_grasp.py](../controllers/bottle_grasp.py) (gắp, mang, đặt), [fetch_task.py](../controllers/fetch_task.py)
+(chuỗi lấy → mang → đặt), công cụ agent `fetch_object` ([tools.py](../agent/tools.py),
+[runtime_session.py](../agent/runtime_session.py)). Chỉ SONIC làm việc cầm nắm. RL chỉ đi lại và dẫn đường: RL từ chối
+gắp, và không đổi được bộ điều khiển khi tay đang cầm đồ. Kiểm thử: [tests/test_bottle_grasp.py](../tests/test_bottle_grasp.py),
+[tests/test_fetch_task.py](../tests/test_fetch_task.py).
+
+| Phase | Nội dung | Kết quả |
+|---|---|---|
+| 3 | Độ chính xác khi với tới chai trên bàn | Đạt |
+| 4 | Đứng trước bàn: gắp, nhấc, đặt lại (10 lần) | 10/10: đặt lệch 0,2–1,7 cm, chai đứng thẳng, chân không bước |
+| 5 | Chuỗi đầy đủ: từ lối đi lấy chai ở bàn anh Phong, mang sang bàn anh Vũ (10 lần, điểm xuất phát và hướng ngẫu nhiên) | 10/10: đặt lệch 0,7–2,8 cm, chai đứng thẳng, mỗi chuyến 91–133 s mô phỏng. 2 trong 20 lần vào chỗ đứng phải thử lại. Thêm 3/3 lần mang sang bàn anh Khôi |
+| 6 | Công cụ agent `fetch_object` (chỉ có khi `manipulation.enabled`), STOP huỷ được, báo kết quả | Đã có, kiểm thử nhanh đạt |
+
+Những điểm chính:
+
+1. **Mang chai ở mode `g1`, không ở teleop.** Đi bằng teleop thì chân ì, tay lệch 10–30 cm và rơi chai. Sau bước STOW,
+   teleop tắt, 7 khớp tay phải được giữ ở góc lúc cất tay bằng gesture, cộng thêm phần bù tích phân chống võng tay
+   (3/s, tối đa 0,6 rad).
+2. **Tiếp xúc tay–chai cứng hơn.** Chỉ áp dụng cho các hộp tiếp xúc của ngón tay và chai (bit va chạm 2), nên bàn chân
+   không đổi: `solref 0.01 1`, `solimp 0.95 0.99 0.001 0.5 2`. Tốc độ chai bò trong tay giảm từ khoảng 0,4 xuống 0,1 cm/s.
+   Cứng hơn nữa (dmax 0,999) thì chai nảy ra: 3/4 lần rơi.
+3. **Bộ giải noslip của MuJoCo khi đang cầm.** Dù đã cứng hơn, chai vẫn bò và xoay trong tay mỗi khi robot xoay tại chỗ:
+   sau quãng 6 m, chai trượt 6–9 cm và rơi ở 6/10 lần. Bật noslip (10 vòng) thì chai trượt dưới 1,3 cm. Noslip tác động
+   lên mọi tiếp xúc, kể cả bàn chân, nên chỉ bật khi chai đang trong tay. Đi lại không cầm gì vẫn giữ nguyên như đã kiểm định.
+4. **Đặt chai.**
+   - Độ bù của vòng sửa teleop được lưu lúc bắt đầu mang và trả lại khi đặt. Thiếu bước này, tay võng khoảng 6 cm trong
+     0,2 s, đáy chai đập xuống bàn.
+   - Robot đo lại tư thế chai trong tay, rồi xoay cổ tay tối đa 25° cho chai thẳng đứng.
+   - Chỉ báo "Đã đặt" khi chai nghiêng dưới 10° và lệch dưới 5 cm so với chỗ đặt.
+   - Sau khi thả, tay đi thẳng lên 18 cm rồi mới ra ngang (vừa ra vừa nâng thêm 3 cm). Khi chỉ nâng 14 cm, có lần tay trôi
+     4 cm sang ngang, lòng bàn tay nằm ngay trên nắp chai và kéo chai rơi khỏi bàn.
+5. **Phát hiện rơi.** Báo rơi khi chai không còn chạm tay, hoặc lệch quá 8 cm so với chỗ trong tay, kéo dài 0,5 s.
+6. **Vào chỗ đứng trước bàn.**
+   - Điều hướng đưa robot tới điểm cách chỗ đứng 0,40 m về phía sau, quay mặt vào bàn. Sau đó một bộ điều khiển tư thế
+     chậm đi thẳng vào. SONIC bước ngang chậm rất kém.
+   - Robot dừng sớm theo quán tính của SONIC (tỉ lệ `STOP_LEAD_FRACTION` × `stop_lead_s` × vận tốc đã lọc). Nếu không,
+     robot vượt chỗ đứng 5–8 cm và phải thử lại. Thử lại tối đa 2 lần.
+   - Chỗ đứng nằm trong vùng phình của bàn trên costmap, nên lúc robot đứng ở bàn, giám sát của điều hướng chỉ xét
+     trạng thái của chính robot (`vitals`).
+   - Khi đang mang chai, điều hướng đi tối đa 0,35 m/s và quay tối đa 0,5 rad/s (bình thường 0,9). Ở 0,9 rad/s, có lần
+     SONIC xoay 90° bị lố 30° về cả hai phía, rồi vừa đi vừa lệch vào bàn anh Phong và kẹt cách bàn dưới 5 cm.
+7. **Gắp chai.**
+   - RAISE là điểm trung gian SONIC không với tới (thiếu khoảng 12 cm), nên robot không chờ tay tới đó. Nếu chờ, vòng sửa
+     dồn độ bù tới mức trần 10 cm, rồi tay vọt lên ở OVER và hụt xuống 3–4 cm ở DOWN.
+   - DOWN chấp nhận lệch tới 5 cm: ở tư thế duỗi xa, ngón út có thể tì lên mặt bàn.
+8. **Cúi chào, vẫy tay và chỉ đường** được bỏ qua khi tay đang cầm đồ.
+
+Còn tồn tại (có từ trước, không thuộc phần cầm nắm): khi robot cách đích khoảng 0,15 m mà đích nằm lệch sang bên, hướng
+đi đã bị khoá nên robot có thể đứng yên khoảng 15 s. Sau đó nó tự lập lại đường đi và vẫn tới nơi (gặp 1/10 lần).
+
 [anchor]: https://github.com/quyhuyhp123/g1-pickup-bottle-simulation/blob/7db003217a5a60a361ee1eec74ac9c5d900040a2/gear_sonic_deploy/src/g1/g1_deploy_onnx_ref/src/g1_deploy_onnx_ref.cpp#L616-L695
 [jointpos]: https://github.com/quyhuyhp123/g1-pickup-bottle-simulation/blob/7db003217a5a60a361ee1eec74ac9c5d900040a2/gear_sonic_deploy/src/g1/g1_deploy_onnx_ref/src/g1_deploy_onnx_ref.cpp#L740-L816
 [vr3]: https://github.com/quyhuyhp123/g1-pickup-bottle-simulation/blob/7db003217a5a60a361ee1eec74ac9c5d900040a2/gear_sonic_deploy/src/g1/g1_deploy_onnx_ref/src/g1_deploy_onnx_ref.cpp#L1106-L1269

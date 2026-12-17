@@ -6,11 +6,13 @@ from pathlib import Path
 
 try:
     from controllers.inspire_hand import DEFAULT_HANDS, HAND_OPTIONS, attach_inspire_hands
+    from controllers.manipulation_objects import SURFACE_CONTYPE, add_objects
     from controllers.mesh_lod import apply_visual_lod, ensure_lod_files
 except ModuleNotFoundError:                     # run as a script: python controllers/mujoco_scene.py
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from controllers.inspire_hand import DEFAULT_HANDS, HAND_OPTIONS, attach_inspire_hands
+    from controllers.manipulation_objects import SURFACE_CONTYPE, add_objects
     from controllers.mesh_lod import apply_visual_lod, ensure_lod_files
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,7 +74,7 @@ class _OfficeV10Builder:
         self.carpet = (0.56, 0.58, 0.54, 1.0)
         self.glass = (0.42, 0.66, 0.74, 0.38)
 
-    def _emit_geom(self, gtype, loc, size, rgba, rot=(0.0, 0.0, 0.0), prefix="v10"):
+    def _emit_geom(self, gtype, loc, size, rgba, rot=(0.0, 0.0, 0.0), prefix="v10", contype=0):
         self.count += 1
         attrs = {
             "name": f"{prefix}_{self.count}",
@@ -80,7 +82,7 @@ class _OfficeV10Builder:
             "pos": f"{loc[0]:.4f} {loc[1]:.4f} {loc[2]:.4f}",
             "size": " ".join(f"{max(1e-4, float(v)):.4f}" for v in size),
             "rgba": f"{rgba[0]:.3f} {rgba[1]:.3f} {rgba[2]:.3f} {rgba[3]:.3f}",
-            "contype": "0",
+            "contype": str(contype),
             "conaffinity": "0",
             "group": "1",
         }
@@ -89,9 +91,10 @@ class _OfficeV10Builder:
             attrs["quat"] = f"{qw:.5f} {qx:.5f} {qy:.5f} {qz:.5f}"
         ET.SubElement(self.worldbody, "geom", **attrs)
 
-    def box(self, name, loc, dim, rgba, rot=(0.0, 0.0, 0.0)):
+    def box(self, name, loc, dim, rgba, rot=(0.0, 0.0, 0.0), contype=0):
         # Blender box dimensions are full extents; MuJoCo box sizes are half extents.
-        self._emit_geom("box", loc, (dim[0] / 2.0, dim[1] / 2.0, dim[2] / 2.0), rgba, rot=rot, prefix=name)
+        self._emit_geom("box", loc, (dim[0] / 2.0, dim[1] / 2.0, dim[2] / 2.0), rgba, rot=rot, prefix=name,
+                        contype=contype)
 
     def cyl(self, name, loc, rad, depth, rgba, rot=(0.0, 0.0, 0.0)):
         # MuJoCo cylinder size is (radius, half_height).
@@ -110,8 +113,9 @@ class _OfficeV10Builder:
         for z in (0.05, 2.85):
             self.box("rail", (x, (lo + hi) / 2.0, z), (0.08, hi - lo, 0.07), self.black)
 
-    def desk_unit(self, x, y, desk_dim=(2.0, 1.0, 0.07), desk_rgba=None, yaw=0.0):
-        """Desk + monitor + chair. yaw=0: monitor on the +y side, the seated person faces +y."""
+    def desk_unit(self, x, y, desk_dim=(2.0, 1.0, 0.07), desk_rgba=None, yaw=0.0, top_contype=0):
+        """Desk + monitor + chair. yaw=0: monitor on the +y side, the seated person faces +y.
+        top_contype != 0: objects can stand on the desk top (controllers/manipulation_objects.py)."""
         desk_rgba = desk_rgba or self.white
         parts = [
             ("box", (0.0, 0.0, 0.74), desk_dim, desk_rgba),
@@ -125,10 +129,10 @@ class _OfficeV10Builder:
         ]
         rot = (0.0, 0.0, yaw)
         c, s = math.cos(yaw), math.sin(yaw)
-        for kind, (dx, dy, z), sz, rgba in parts:
+        for i, (kind, (dx, dy, z), sz, rgba) in enumerate(parts):
             px, py = x + dx * c - dy * s, y + dx * s + dy * c
             if kind == "box":
-                self.box("desk", (px, py, z), sz, rgba, rot=rot)
+                self.box("desk", (px, py, z), sz, rgba, rot=rot, contype=top_contype if i == 0 else 0)
             else:
                 self.cyl("chair", (px, py, z), sz[0], sz[1], rgba)
 
@@ -221,7 +225,8 @@ class _OfficeV10Builder:
         lo, hi = Y(701), Y(392)
         for k in range(3):
             self.desk_unit(-9.45, lo + (hi - lo) * (2 * k + 1) / 6.0,
-                           desk_dim=(2.48, 1.10, 0.07), desk_rgba=self.wood, yaw=-math.pi / 2.0)
+                           desk_dim=(2.48, 1.10, 0.07), desk_rgba=self.wood, yaw=-math.pi / 2.0,
+                           top_contype=SURFACE_CONTYPE)                # the water bottle stands here
 
         # Cafe lounge tables, chairs, coffee bar & panoramic window
         for x, y in ((16.9, 16.7), (19.0, 19.4)):
@@ -440,6 +445,8 @@ def build_office_scene(output_path: Path | None = None, hands: str = DEFAULT_HAN
         _add_blocker_human(worldbody, i, blocker_cfg.get("uniform", {}))
     for i in range(int(blocker_cfg.get("max_boxes", 3))):
         _add_blocker_box(worldbody, i)
+    # Objects to pick up (the water bottle) are not part of the file: load_scene_model adds them
+    # only when manipulation is enabled (configs/manipulation.json).
 
     actuator = root.find("actuator")
     if actuator is None:
@@ -459,12 +466,24 @@ def build_office_scene(output_path: Path | None = None, hands: str = DEFAULT_HAN
     return output_path
 
 
-def load_scene_model(scene_path):
+def load_scene_model(scene_path, objects=()):
     """MjModel of a generated scene; rebuilds missing simplified display meshes first
-    (they are git-ignored, so a fresh checkout has none)."""
+    (they are git-ignored, so a fresh checkout has none).
+
+    `objects` (configs/manipulation.json entries, e.g. the water bottle) are added as free bodies
+    after everything else. Without them the model is exactly the scene file: even an object
+    resting untouched on a desk changes the solver's rounding, and some walking runs (the RL bow
+    at Phong_Hop_2) are sensitive to that, so objects are only loaded when manipulation is on."""
     import mujoco
     ensure_lod_files(scene_path)
-    return mujoco.MjModel.from_xml_path(str(scene_path))
+    if not objects:
+        return mujoco.MjModel.from_xml_path(str(scene_path))
+    root = ET.parse(scene_path).getroot()
+    compiler = root.find("compiler")
+    meshdir = (Path(scene_path).resolve().parent / compiler.get("meshdir", "")).resolve()
+    compiler.set("meshdir", meshdir.as_posix())         # from a string: no file to resolve it from
+    add_objects(root.find("worldbody"), objects)
+    return mujoco.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
 
 
 if __name__ == "__main__":

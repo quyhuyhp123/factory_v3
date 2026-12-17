@@ -10,7 +10,7 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-MOTION = {'navigate_to','navigate_to_point'}
+MOTION = {'navigate_to','navigate_to_point','fetch_object'}
 SCHEMA = {'navigate_to':{'location_id':str}, 'stop':{},
           'navigate_to_point':{'x':(int,float),'y':(int,float)},
           'set_speed':{'speed':(int,float)}, 'toggle_avoidance':{'enabled':bool},
@@ -18,6 +18,8 @@ SCHEMA = {'navigate_to':{'location_id':str}, 'stop':{},
           'bow_greet':{}, 'bow':{},
           # Giving directions: the robot stays in place, points the way and returns the route text.
           'give_directions':{'location_id':str},
+          # Fetching an object (configs/manipulation.json) and putting it down at a desk: SONIC only.
+          'fetch_object':{'object_id':str,'location_id':str},
           # Simulation test tools: put / remove uniformed people on the robot's path.
           'spawn_blocker':{}, 'clear_blockers':{}, 'spawn_box':{}, 'clear_boxes':{}}
 OPTIONAL_PARAMS = {'navigate_to': {'placement': ('outside_door', 'inside', 'corridor')},

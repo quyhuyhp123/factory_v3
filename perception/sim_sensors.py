@@ -9,6 +9,10 @@ Only what the sensors could physically observe is reported:
     because the primitive test people in this scene are not recognised by the
     trained YOLO model; `detector: "yolo"` runs the real ONNX model instead.
 Robot links (geom groups 2-3) are never seen by either sensor.
+
+Objects to pick up (configs/manipulation.json, e.g. the water bottle) carry their own labels
+(camera.object_labels): detect_objects() reports them for grasping, detect() never does, so they
+are never navigation obstacles.
 """
 import math
 
@@ -62,6 +66,13 @@ class SimRgbdCamera:
             name=mujoco.mj_id2name(model,mujoco.mjtObj.mjOBJ_GEOM,g) or ''
             for prefix,label in self.labels.items():
                 if name.startswith(prefix): self.geom_label[g]=(int(model.geom_bodyid[g]),label)
+        # geom id -> (body, label) for objects to pick up (kept out of detect())
+        self.object_labels=dict(config.get('object_labels',{}))
+        self.object_geom={}
+        for g in range(model.ngeom):
+            name=mujoco.mj_id2name(model,mujoco.mjtObj.mjOBJ_GEOM,g) or ''
+            for prefix,label in self.object_labels.items():
+                if name.startswith(prefix): self.object_geom[g]=(int(model.geom_bodyid[g]),label)
         self.yolo=None
         if config.get('detector')=='yolo':
             from perception.yolo_config import load_config
@@ -181,6 +192,33 @@ class SimRgbdCamera:
             if dist>self.config.get('max_range_m',8.): continue
             u,v=float(np.median(us)),float(np.median(vs))
             out.append(self._row(label,.95,[int(us.min()),int(vs.min()),int(us.max()),int(vs.max())],u,v,dist,pose,pixels=count))
+        return out
+
+    def detect_objects(self,depth,seg,pose,stride=1):
+        """Objects to pick up seen in the segmentation image (empty with YOLO): label, body name,
+        pixel box and the visible surface back-projected with the depth image: its world points'
+        median (surface_xyz) and highest point (top_z). Occluded or tiny objects are left out."""
+        if seg is None or not self.object_geom: return []
+        lo,hi=self.config.get('depth_range_m',[0.1,10.])
+        ids=seg[::stride,::stride,0]; geoms=seg[::stride,::stride,1]==int(mujoco.mjtObj.mjOBJ_GEOM)
+        d=depth[::stride,::stride]
+        masks={}
+        for g in np.unique(ids[geoms]):
+            if int(g) not in self.object_geom: continue
+            body,label=self.object_geom[int(g)]
+            m=masks.setdefault(body,[label,np.zeros_like(geoms)]); m[1]|=geoms&(ids==g)
+        out=[]; p,R=pose
+        for body,(label,mask) in masks.items():
+            mask=mask&(d>lo)&(d<hi)
+            count=int(mask.sum())
+            if count<max(5,self.config.get('object_min_pixels',20)//(stride*stride)): continue
+            vs,us=np.nonzero(mask); us=us*stride; vs=vs*stride; dd=d[mask].astype(np.float64)
+            local=np.stack([(us-self.width/2)/self.f*dd,-(vs-self.height/2)/self.f*dd,-dd],axis=-1)
+            world=p+local@R.T
+            out.append({'label':label,'name':mujoco.mj_id2name(self.model,mujoco.mjtObj.mjOBJ_BODY,body),
+                        'bbox_xyxy':[int(us.min()),int(vs.min()),int(us.max()),int(vs.max())],'pixels':count*stride*stride,
+                        'surface_xyz':[float(v) for v in np.median(world,axis=0)],'top_z':float(world[:,2].max()),
+                        'depth_m':float(np.median(dd))})
         return out
 
     def _row(self,label,conf,box,u,v,depth,pose,pixels=None):

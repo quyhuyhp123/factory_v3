@@ -1,0 +1,24 @@
+{
+  "note": "Pick-carry-place with SONIC + Inspire hands (docs/sonic_teleop_doi_chieu.md). 'enabled' gates every manipulation behaviour (SONIC teleop mode, grasping, the fetch tool): false = the robot behaves exactly as before and the objects are not loaded (even an untouched free body changes the solver's rounding). When enabled, the objects are free bodies resting on the executive desks; they only touch the desk tops, the floor and the Inspire hand contact boxes (collision bit 2), never the robot body or the furniture it walks past. Positions in metres (world frame); surface_z_m = top of the desk the object stands on.",
+  "enabled": false,
+  "objects": [
+    {
+      "id": "chai_nuoc",
+      "kind": "bottle",
+      "display_name": "Chai nước",
+      "location_id": "Ban_Anh_Phong",
+      "position_m": [-9.0, 16.98],
+      "surface_z_m": 0.775,
+      "radius_m": 0.0325,
+      "height_m": 0.205,
+      "mass_kg": 0.4,
+      "friction": 1.0
+    }
+  ],
+  "place_spots_note": "Where a fetched object is put down at each destination (semantic location_id): on the desk top between the edge and the monitor, right of the monitor seen from the aisle, the same place on every executive desk (desk centre y + 0.40 m). The robot stands facing the desk (the zone's arrival heading) with the spot ahead of its right shoulder.",
+  "place_spots": {
+    "Ban_Anh_Phong": {"position_m": [-9.0, 16.98], "surface_z_m": 0.775},
+    "Ban_Anh_Vu": {"position_m": [-9.0, 12.86], "surface_z_m": 0.775},
+    "Ban_Anh_Khoi": {"position_m": [-9.0, 8.74], "surface_z_m": 0.775}
+  }
+}

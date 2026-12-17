@@ -62,6 +62,7 @@ class AgentSession:
         nav.location_registry=registry
         self.pending=self.active=None
         self.directions=None   # (item, future, pointing): a "chỉ đường" route being planned
+        self.fetching=None     # the fetch_object command a FetchTask is running for
         self.budget=budget
 
     def result(self,item,status,reason='',data=None):
@@ -87,6 +88,8 @@ class AgentSession:
             raise ValueError('Safety or stop pending')
         if n.scheduler.state not in ('IDLE','STOPPED','ARRIVED') or not n.runtime.timeline.is_playing():
             raise ValueError('Navigation busy or simulation paused')
+        if getattr(getattr(n.runtime,'fetch',None),'active',False) is True:
+            raise ValueError('Robot đang mang đồ: STOP trước khi ra lệnh di chuyển khác')
         if item[1]=='navigate_to':
             row=self.registry.resolve(item[2]['location_id'])
             if not getattr(n,'availability_provider',self.registry.availability)(row): raise ValueError('Location unavailable')
@@ -109,6 +112,23 @@ class AgentSession:
             greeting=getattr(n.runtime,'greeting',None)
             if greeting is not None and getattr(greeting,'active',False) is True:
                 greeting.cancel()   # stop also ends a turn / step aside of a gesture
+            fetch=getattr(n.runtime,'fetch',None)
+            if getattr(fetch,'active',False) is True:
+                fetch.cancel('Agent stop')   # a bottle already in the hand stays held
+            if getattr(self,'fetching',None) is not None:
+                self.result(self.fetching,'CANCELLED','Stop'); self.fetching=None
+        elif kind=='fetch_object':
+            # Fetch an object and bring it to a desk (controllers/fetch_task.py). The task drives
+            # navigation itself; its result is reported when it ends (publish).
+            self.allowed(item)
+            fetch=getattr(n.runtime,'fetch',None)
+            if fetch is None: raise ValueError('Mang đồ chỉ có trong mô phỏng MuJoCo')
+            if self.active or self.pending or getattr(self,'fetching',None) is not None: raise ValueError('Motion busy')
+            if not self.still(): raise ValueError('Hãy dừng robot đứng yên trước khi mang đồ')
+            reason=fetch.start(p['object_id'],p['location_id'])
+            if reason: raise ValueError(reason)
+            self.fetching=item
+            return
         elif kind in MOTION:
             self.allowed(item)
             draining=getattr(self,'draining',None)
@@ -220,6 +240,7 @@ class AgentSession:
         """Robot standing still, no trip planned or running, simulation playing."""
         n=self.nav
         return (not n.runtime.fault and n.scheduler.state in STILL_STATES and not self.pending and not self.active
+                and not (getattr(getattr(n.runtime,'fetch',None),'active',False) is True)
                 and n.runtime.timeline.is_playing()
                 and math.hypot(*n.runtime.last_state['base_linear_velocity_world_m_s'][:2])<=.15)
 
@@ -235,7 +256,9 @@ class AgentSession:
         except Exception as exc: self.result(item,'FAILED',str(exc)); return
         greeting=getattr(self.nav.runtime,'greeting',None)
         gestured=False
-        if (pointing and info.get('point_heading_rad') is not None and item[3]==self.bridge.epoch and self.still()
+        grasp=getattr(self.nav.runtime,'grasp',None)
+        hands_free=not (getattr(grasp,'active',False) is True or isinstance(getattr(grasp,'holding',None),dict))
+        if (pointing and hands_free and info.get('point_heading_rad') is not None and item[3]==self.bridge.epoch and self.still()
                 and greeting is not None and not (getattr(greeting,'active',False) is True)):
             greeting.point_toward(info['point_heading_rad'],info.get('display_name',''))
             gestured=True
@@ -312,6 +335,12 @@ class AgentSession:
             note=n.notices.popleft()
             severity='WARNING' if note['kind'] in ('HUMAN_BLOCKING','OBJECT_BLOCKING','PATH_BLOCKED') else 'INFO'
             self.watcher.emit_event(note['kind'],snap,note['metadata'],note['message'],severity,'behavior')
+        fetching=getattr(self,'fetching',None)
+        fetch=getattr(n.runtime,'fetch',None)
+        if fetching is not None and getattr(fetch,'active',None) is False:
+            ok,message=fetch.result or (False,'Mang đồ không xong')
+            self.result(fetching,'COMPLETED' if ok else 'FAILED',message)
+            self.fetching=None
         if self.active:
             status='FAILED' if fault else 'COMPLETED' if phase=='ARRIVED' or arrived else 'CANCELLED' if phase in ('STOPPED','IDLE') or n.mode=='MANUAL' else None
             if status:
@@ -328,6 +357,10 @@ class AgentSession:
         self.nav.runtime.keys.clear('Bridge shutdown')
         self.nav.stop('Bridge shutdown')
         self.cancel('Shutdown')
+        if getattr(self,'fetching',None) is not None:
+            fetch=getattr(self.nav.runtime,'fetch',None)
+            if fetch is not None: fetch.cancel('Bridge shutdown')
+            self.result(self.fetching,'CANCELLED','Shutdown'); self.fetching=None
         if getattr(self,'directions',None) is not None:
             self.directions[1].cancel()
             self.result(self.directions[0],'CANCELLED','Shutdown'); self.directions=None

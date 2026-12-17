@@ -119,6 +119,14 @@ class ArrivalGreeting:
     TURN_TIMEOUT_S = 6.0
     BLOCKED_GIVE_UP_S = 4.0
     SETTLE_S = 0.6
+    # RL only: after the turn the policy can keep creeping on a zero command (up to ~6 deg/s of yaw at
+    # Phong_Hop_4); a bow started then slides 0.2-0.5 m toward the inviting arm. So SETTLE also waits
+    # until the body has been quiet for QUIET_HOLD_S, at most SETTLE_MAX_S. MuJoCo, 55 trips (5 meeting
+    # rooms x speeds 0.55-0.65 m/s): bow drift >= 8 cm in 7 trips with the fixed 0.6 s, 1 with this.
+    SETTLE_MAX_S = 4.0
+    QUIET_SPEED_M_S = 0.03
+    QUIET_YAW_RATE = 0.02                 # rad/s (|wz| < 0.1 still let 3/55 slide)
+    QUIET_HOLD_S = 0.4
     BLEND_IN_S = 0.9
     HOLD_S = 2.2
     BLEND_OUT_S = 1.0
@@ -150,6 +158,7 @@ class ArrivalGreeting:
         self.return_yaw = None     # pointing: heading to turn back to afterwards
         self.hold_s = self.HOLD_S
         self._fingers_set = False
+        self.quiet_t = 0.0
 
     @property
     def active(self) -> bool:
@@ -162,6 +171,7 @@ class ArrivalGreeting:
     def cancel(self):
         self.phase = "IDLE"
         self.elapsed = 0.0
+        self.quiet_t = 0.0
         self.message_sent = False
         self.bow_anchor = None
         self._set_fingers(None)
@@ -233,12 +243,23 @@ class ArrivalGreeting:
         return None
 
     # ------------------------------------------------------------- control
+    def _hands_busy(self):
+        """The hand holds or is handling an object (controllers/bottle_grasp.py): no bow / wave / pointing."""
+        grasp = getattr(self.runtime, "grasp", None)
+        if getattr(grasp, "active", False) is True or isinstance(getattr(grasp, "holding", None), dict):
+            self.runtime.status_message = "Tay đang cầm đồ: bỏ qua cúi chào / chỉ đường."
+            return True
+        return False
+
     def start(self, room_name: str, zone_id=None):
+        if self._hands_busy():
+            return
         self._set_fingers(None)
         self.kind, self.return_yaw, self.hold_s = "bow", None, self.HOLD_S
         self.room_name = room_name
         self.custom_message = None
         self.elapsed = 0.0
+        self.quiet_t = 0.0
         self.blocked = 0.0
         self.message_sent = False
         plan = self.plan_spot(zone_id)
@@ -260,6 +281,8 @@ class ArrivalGreeting:
         """Standalone in-place polite bow callable anytime from LLM/UI.
 
         arm=True: bow and wave the right arm. arm=False: bow only (waist), arms stay with the policy."""
+        if self._hands_busy():
+            return
         self._set_fingers(None)
         self.kind, self.return_yaw, self.hold_s = "bow", None, self.HOLD_S
         self.room_name = ""
@@ -276,6 +299,8 @@ class ArrivalGreeting:
         pointing arm lies along `heading` (right arm if that needs the smaller turn, else the left arm),
         open the arm with the index finger out, hold, lower it, then (turn_back) turn back to the
         heading the robot had before, facing the person again. No walking, no bow."""
+        if self._hands_busy():
+            return
         self._set_fingers(None)
         x, y, yaw = pose(self.runtime.last_state)
         heading = wrap(float(heading))
@@ -294,6 +319,7 @@ class ArrivalGreeting:
         self.hold_s = self.POINT_HOLD_S
         self.hold_yaw = yaw
         self.elapsed = 0.0
+        self.quiet_t = 0.0
         self.blocked = 0.0
         self.bow_anchor = None
         turning = abs(wrap(self.turn_yaw - yaw)) >= self.TURN_DONE_RAD
@@ -371,14 +397,14 @@ class ArrivalGreeting:
             if abs(err) < self.TURN_DONE_RAD or self.elapsed >= timeout:
                 if back:
                     return self._finish(), 0.0
-                self.phase = "SETTLE"; self.elapsed = 0.0
+                self.phase = "SETTLE"; self.elapsed = 0.0; self.quiet_t = 0.0
                 return [0.0, 0.0, 0.0], 0.0
             rate = max(-self.TURN_RATE, min(self.TURN_RATE, 1.5 * err))
             rate = math.copysign(max(abs(rate), 0.25), err)
             return [0.0, 0.0, rate], 0.0
 
         if self.phase == "SETTLE":
-            if self.elapsed >= self.SETTLE_S:
+            if self._settled(dt):
                 self.phase = "POINT" if self.kind == "point" else "BOW_AND_INVITE"
                 self.elapsed = 0.0
                 self.bow_anchor = None
@@ -407,6 +433,20 @@ class ArrivalGreeting:
             return self._bow_hold_command(x, y, yaw), weight
 
         return None, 0.0
+
+    def _settled(self, dt):
+        """SETTLE is over: SETTLE_S has passed and, for the RL policy, the body has been quiet (no drift,
+        no yaw creep) for QUIET_HOLD_S, or SETTLE_MAX_S has passed."""
+        st = self.runtime.last_state
+        v = st.get("base_linear_velocity_world_m_s", (0.0, 0.0, 0.0))
+        w = st.get("base_angular_velocity_world_rad_s", (0.0, 0.0, 0.0))
+        quiet = math.hypot(v[0], v[1]) < self.QUIET_SPEED_M_S and abs(w[2]) < self.QUIET_YAW_RATE
+        self.quiet_t = self.quiet_t + dt if quiet else 0.0
+        if self.elapsed < self.SETTLE_S:
+            return False
+        if not getattr(self.runtime.policy, "uses_gesture_mask", False):
+            return True                       # SONIC bows from its own reference: the fixed pause is enough
+        return self.quiet_t >= self.QUIET_HOLD_S or self.elapsed >= self.SETTLE_MAX_S
 
     def _finish(self):
         room, kind = self.room_name, self.kind

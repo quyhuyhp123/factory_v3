@@ -14,6 +14,18 @@ def location_ids():
     return [row['location_id'] for row in json.loads((CONFIGS/'semantic_locations.json').read_text(encoding='utf-8-sig'))]
 
 
+def manipulation():
+    """(object ids, destination ids) the fetch_object tool offers; both empty while manipulation is off
+    (configs/manipulation.json enabled=false: the tool is then not offered at all)."""
+    try:
+        cfg=json.loads((CONFIGS/'manipulation.json').read_text(encoding='utf-8-sig'))
+    except (OSError,ValueError):
+        return [],[]
+    if not cfg.get('enabled'):
+        return [],[]
+    return [o['id'] for o in cfg.get('objects',())],list(cfg.get('place_spots',{}))
+
+
 def elevator_position():
     return json.loads((CONFIGS/'patrol_routes.json').read_text(encoding='utf-8-sig'))['nodes']['ENTRY']
 
@@ -21,7 +33,8 @@ def elevator_position():
 LOCATIONS = location_ids()
 ELEVATOR = 'Thang_May'  # semantic location at ENTRY, reached over the return routes
 ELEVATOR_XY = elevator_position()
-MOTION_TOOLS = ('navigate_to_location','return_to_elevator','navigate_to_point')
+OBJECTS, PLACE_SPOTS = manipulation()
+MOTION_TOOLS = ('navigate_to_location','return_to_elevator','navigate_to_point','fetch_object')
 # Robot must be standing still in one of these before a new motion is accepted.
 IDLE_STATES = ('IDLE','STOPPED','ARRIVED')
 SIM_COMMANDS = ('spawn_blocker','clear_blockers','spawn_box','clear_boxes')
@@ -54,6 +67,14 @@ FIELDS = {
     'bow': ('Robot chỉ cúi người chào lại, KHÔNG đưa tay. Gọi khi người dùng chào robot (vd "chào bạn", "xin chào", "hello").', {}),
     'stop': ('Dừng robot bằng phần mềm.', {}),
 }
+if OBJECTS and PLACE_SPOTS:
+    FIELDS['fetch_object'] = (
+        'Lấy một đồ vật (chai nước) và mang tới bàn làm việc của một người: robot tự đi tới chỗ đồ vật, cầm lên bằng tay phải, '
+        'mang đi rồi đặt xuống mặt bàn đích. Gọi khi người dùng bảo lấy / mang / đưa chai nước tới bàn ai đó '
+        '(vd "mang chai nước sang bàn anh Vũ"). Chỉ chạy trên bộ điều khiển SONIC (RL chỉ đi lại, dẫn đường): '
+        'nếu robot từ chối, đọc lại lý do cho người dùng. Mất khoảng 1-2 phút; QUEUED chỉ là đã xếp hàng.',
+        {'object_id': OBJECTS, 'location_id': PLACE_SPOTS},
+    )
 OPTIONAL_TOOL_FIELDS = {
     'navigate_to_location': {'placement': ('outside_door', 'inside', 'corridor')},
     'give_directions': {'placement': ('outside_door', 'inside')},

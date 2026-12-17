@@ -16,12 +16,15 @@ import mujoco.viewer
 from scipy import ndimage
 
 from agent.runtime_session import AgentSession
+from controllers.bottle_grasp import BottleGrasp
+from controllers.fetch_task import FetchTask
 from controllers.arrival_greeting import ArrivalGreeting
 from controllers.camera_smoothing import PoseSmoother, level_camera_axes
 from controllers.g1_mjlab_locomotion import G1MjlabLocomotion
 from controllers.locomotion_switch import LocomotionSwitch
 from controllers.inspire_hand import (HAND_OPTIONS, apply_default_pose as apply_hand_pose,
                                       load_hands_setting, save_hands_setting)
+from controllers.manipulation_objects import enabled_objects
 from controllers.mujoco_scene import build_office_scene, load_scene_model, scene_xml
 from navigation.blocker_humans import IDLE_STATES, guidance_path, load_config as load_blocker_config, pick_pose
 from navigation.local_planner import pose
@@ -634,10 +637,12 @@ class MujocoRuntime:
         scene_path = scene_xml(self.hands)
         if rebuild_scene or not scene_path.is_file():
             scene_path = build_office_scene(hands=self.hands)
-        self.model = load_scene_model(scene_path)
+        # Objects to pick up (water bottle) only when manipulation is enabled (configs/manipulation.json).
+        self.scene_objects = enabled_objects()
+        self.model = load_scene_model(scene_path, self.scene_objects)
         if mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "blocker_box_0") < 0:
             # Scene generated before movable test boxes existed: rebuild once.
-            self.model = load_scene_model(build_office_scene(hands=self.hands))
+            self.model = load_scene_model(build_office_scene(hands=self.hands), self.scene_objects)
         self.data = mujoco.MjData(self.model)
         self.physics_dt = float(self.model.opt.timestep)
         self.control_hz = int(self.loco_cfg["control_hz"])
@@ -651,6 +656,8 @@ class MujocoRuntime:
 
         self.patrol = MultiRouteController(self)
         self.greeting = ArrivalGreeting(self)
+        self.grasp = BottleGrasp(self)          # picking up the water bottle (SONIC only)
+        self.fetch = FetchTask(self)            # ... and bringing it to another desk
         self.agent_session = AgentSession(self.patrol, bridge_host, bridge_port) if agent_bridge else None
         if self.agent_session:
             self.agent_session.publish()
@@ -786,6 +793,9 @@ class MujocoRuntime:
             self.patrol.on_robot_reset()
         if hasattr(self, "greeting") and self.greeting is not None:
             self.greeting.cancel()
+        if getattr(self, "grasp", None) is not None:
+            self.fetch.cancel("reset")
+            self.grasp.cancel()
 
     def select_controller(self, name):
         """Switch between RL Locomotion and SONIC (simulation thread only)."""
@@ -923,6 +933,8 @@ class MujocoRuntime:
                 self.patrol.stop("Manual key override")
                 self.patrol.selector.select("MANUAL")
             self.greeting.cancel()
+            self.fetch.cancel("lái tay bằng bàn phím")
+            self.grasp.abort("lái tay bằng bàn phím")
             self.keys.pulse(*live_key, "Live keyboard")
         running = self.timeline.is_playing()
         self.patrol.before_tick(running)
@@ -943,13 +955,23 @@ class MujocoRuntime:
             greet_cmd, greet_weight = self.greeting.step(self.control_dt)
             if greet_cmd is not None:
                 cmd = greet_cmd
+            fetch_cmd = self.fetch.step(self.control_dt)
+            if fetch_cmd is not None:
+                cmd = fetch_cmd                    # walking to / away from a desk
+            grasp_cmd = self.grasp.step(self.control_dt)
+            if grasp_cmd is not None:
+                cmd = grasp_cmd                    # stand still while the hand works
             if self.fault:
                 cmd = [0.0, 0.0, 0.0]
             t0 = time.perf_counter()
             if self.policy.uses_gesture_mask:
                 self.greeting.update_policy_mask(self.articulation, self.policy.default, greet_weight)
             else:
-                self.policy.set_gesture(self.greeting.gesture_targets(), 0.0 if self.fault else greet_weight)
+                carry = self.grasp.carry_gesture()         # carrying the bottle: the arm holds still
+                if carry is not None:
+                    self.policy.set_gesture(carry, 0.0 if self.fault else 1.0)
+                else:
+                    self.policy.set_gesture(self.greeting.gesture_targets(), 0.0 if self.fault else greet_weight)
             self.policy.step(cmd)
             self.articulation.set_gesture_mask(None)
             if greet_weight > 0.0 and not self.fault and self.policy.uses_gesture_mask:

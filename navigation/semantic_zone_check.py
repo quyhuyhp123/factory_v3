@@ -39,10 +39,10 @@ def floorplan_structure():
     rects = []
 
     class _Recorder(_OfficeV10Builder):
-        def box(self, name, loc, dim, rgba, rot=(0.0, 0.0, 0.0)):
+        def box(self, name, loc, dim, rgba, rot=(0.0, 0.0, 0.0), contype=0):
             if name in STRUCT_NAMES and not any(abs(a) > 1e-6 for a in rot):
                 rects.append((loc[0] - dim[0] / 2, loc[1] - dim[1] / 2, loc[0] + dim[0] / 2, loc[1] + dim[1] / 2, name))
-            super().box(name, loc, dim, rgba, rot)
+            super().box(name, loc, dim, rgba, rot, contype)
 
     _Recorder(ET.Element("worldbody")).build()
     return rects

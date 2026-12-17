@@ -460,7 +460,7 @@
     <geom name="desk_202" type="box" pos="5.4500 17.6500 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
     <geom name="desk_203" type="box" pos="5.4500 17.8800 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.00000 0.00000 0.00000 1.00000" />
     <geom name="chair_204" type="cylinder" pos="5.4500 17.6500 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
-    <geom name="desk_205" type="box" pos="-9.4500 8.3400 0.7400" size="1.2400 0.5500 0.0350" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_205" type="box" pos="-9.4500 8.3400 0.7400" size="1.2400 0.5500 0.0350" rgba="0.480 0.300 0.170 1.000" contype="2" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
     <geom name="desk_206" type="box" pos="-9.4500 9.1900 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
     <geom name="desk_207" type="box" pos="-9.4500 7.4900 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
     <geom name="desk_208" type="box" pos="-9.2000 8.3400 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
@@ -468,7 +468,7 @@
     <geom name="desk_210" type="box" pos="-10.3000 8.3400 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
     <geom name="desk_211" type="box" pos="-10.5300 8.3400 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
     <geom name="chair_212" type="cylinder" pos="-10.3000 8.3400 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
-    <geom name="desk_213" type="box" pos="-9.4500 12.4600 0.7400" size="1.2400 0.5500 0.0350" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_213" type="box" pos="-9.4500 12.4600 0.7400" size="1.2400 0.5500 0.0350" rgba="0.480 0.300 0.170 1.000" contype="2" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
     <geom name="desk_214" type="box" pos="-9.4500 13.3100 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
     <geom name="desk_215" type="box" pos="-9.4500 11.6100 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
     <geom name="desk_216" type="box" pos="-9.2000 12.4600 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
@@ -476,7 +476,7 @@
     <geom name="desk_218" type="box" pos="-10.3000 12.4600 0.4600" size="0.2500 0.2500 0.0500" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
     <geom name="desk_219" type="box" pos="-10.5300 12.4600 0.7800" size="0.2500 0.0400 0.2900" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
     <geom name="chair_220" type="cylinder" pos="-10.3000 12.4600 0.2300" size="0.0600 0.2200" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" />
-    <geom name="desk_221" type="box" pos="-9.4500 16.5800 0.7400" size="1.2400 0.5500 0.0350" rgba="0.480 0.300 0.170 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
+    <geom name="desk_221" type="box" pos="-9.4500 16.5800 0.7400" size="1.2400 0.5500 0.0350" rgba="0.480 0.300 0.170 1.000" contype="2" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
     <geom name="desk_222" type="box" pos="-9.4500 17.4300 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
     <geom name="desk_223" type="box" pos="-9.4500 15.7300 0.3600" size="0.0250 0.4000 0.3600" rgba="0.580 0.620 0.650 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />
     <geom name="desk_224" type="box" pos="-9.2000 16.5800 1.0800" size="0.3250 0.0300 0.2000" rgba="0.120 0.140 0.150 1.000" contype="0" conaffinity="0" group="1" quat="0.70711 0.00000 0.00000 -0.70711" />

@@ -361,8 +361,14 @@ class MultiRouteController(PatrolController):
         self.refresh_obstacles(); self.scheduler.update(self.now)
         self.recover_edge_contact(state,p[:2])
         envelope=velocity if getattr(getattr(self.runtime,'policy',None),'averaged_speed_envelope',False) is True else None
-        early,reason=self.safety.check(state,[0,0,0],self.monitor_grid(p[:2]),self.detector.obstacles,self.sim_time-self.detector.timestamp,velocity,
-                                       path=self.followed_path(p),envelope_velocity=envelope)
+        if getattr(getattr(self.runtime,'fetch',None),'at_desk',False) is True:
+            # Picking up / putting down at a desk (controllers/fetch_task.py): the robot stands inside
+            # the desk's inflated footprint on purpose, moving slowly under the task's own pose
+            # controller, so only its own state is monitored here (feedback, tilt, fall).
+            early,reason=self.safety.vitals(state,self.sim_time-self.detector.timestamp)
+        else:
+            early,reason=self.safety.check(state,[0,0,0],self.monitor_grid(p[:2]),self.detector.obstacles,self.sim_time-self.detector.timestamp,velocity,
+                                           path=self.followed_path(p),envelope_velocity=envelope)
         if early=='FAULT': self.fail(reason)
         status=self.scheduler.state
         evade=self.evade_step(p,status) if early!='FAULT' else None

@@ -14,6 +14,8 @@ import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[1]
 # Which hands the MuJoCo G1 wears: "inspire" (real robot, default) or "rubber" (the original
 # 29-DoF model's rubber hands). Changed from the control panel (restarts the simulation).
@@ -53,6 +55,25 @@ HAND_ARMATURE, HAND_DAMPING = 0.001, 0.01
 HAND_COLLISION = {"left": {"size": "0.04", "fromto": "0.07 -0.008 0.01 0.23 -0.02 0.005"},
                   "right": {"size": "0.04", "fromto": "0.07 0.008 0.01 0.23 0.02 0.005"}}
 
+# Grasp contact (picking up the water bottle, configs/manipulation.json). The capsule above only
+# touches the floor; for grasping, the palm and every finger segment also get boxes fitted to
+# their meshes. They use their own collision bit, GRASP_BIT, shared only with objects meant to be
+# handled (the bottle, the desk tops it stands on): never the robot itself, the floor or the
+# furniture the robot walks past, so walking is unchanged.
+GRASP_BIT = 2
+HAND_MESH_DIR = ROOT / "assets/robot/mujoco_g1/assets"
+CONTACT_LINKS = ("base_link", "thumb_2", "thumb_3", "thumb_4", "index_1", "index_2", "middle_1",
+                 "middle_2", "ring_1", "ring_2", "little_1", "little_2")
+# The palm (base_link) is fitted as slabs along the hand (its z axis, m): 0-0.03 is the wrist flange.
+PALM_SLABS_M = (0.03, 0.07, 0.10, 0.155)
+CONTACT_FRICTION = "1.0 0.02 0.001"
+# Grasp contacts (these boxes and the objects) are stiffer than MuJoCo's default (solref 0.02 1, solimp
+# 0.9 0.95): with soft contacts a held bottle creeps down through the closed fingers, ~0.4 cm/s while
+# walking, and dropped after ~10 s (MuJoCo trials); with these ~0.1 cm/s. The time constant is at its
+# minimum, 2 x the 5 ms timestep. Only contacts on collision bit GRASP_BIT use them: walking is unchanged.
+GRASP_SOLREF = "0.01 1"
+GRASP_SOLIMP = "0.95 0.99 0.001 0.5 2"
+
 
 def actuated_joints(side):
     return [f"{side}_{n}_joint" for n in ACTUATED]
@@ -79,6 +100,37 @@ def _fmt(values):
 
 def _floats(text, default="0 0 0"):
     return [float(v) for v in (text or default).split()]
+
+
+def contact_boxes(link_name, mesh_dir=HAND_MESH_DIR):
+    """Boxes [(centre, quat wxyz, half sizes)] in the link frame enclosing a hand link's mesh:
+    the palm as slabs along the hand (PALM_SLABS_M), a finger segment as one box, the smaller of
+    its axis-aligned and principal-axes boxes."""
+    from controllers.mesh_lod import read_stl
+    v, _ = read_stl(Path(mesh_dir) / f"{link_name}.STL")
+    identity = (1.0, 0.0, 0.0, 0.0)
+    if link_name.endswith("base_link"):
+        boxes = []
+        for lo, hi in zip(PALM_SLABS_M, PALM_SLABS_M[1:]):
+            s = v[(v[:, 2] >= lo) & (v[:, 2] <= hi)]
+            a, b = s.min(0), s.max(0)
+            boxes.append(((a + b) / 2, identity, (b - a) / 2))
+        return boxes
+    a, b = v.min(0), v.max(0)
+    best = ((a + b) / 2, identity, (b - a) / 2)
+    mean = v.mean(0)
+    _, _, vt = np.linalg.svd(v - mean, full_matrices=False)
+    if np.linalg.det(vt) < 0:
+        vt[2] *= -1.0
+    local = (v - mean) @ vt.T
+    lo, hi = local.min(0), local.max(0)
+    if np.prod(hi - lo) < np.prod(b - a):
+        rot = vt.T                                   # columns: box axes in the link frame
+        quat = np.zeros(4)
+        import mujoco
+        mujoco.mju_mat2Quat(quat, rot.reshape(-1))
+        best = (mean + rot @ ((lo + hi) / 2), tuple(quat), (hi - lo) / 2)
+    return [best]
 
 
 def _hand_tree(urdf_root):
@@ -165,6 +217,15 @@ def attach_inspire_hands(mjcf_root, urdf_path=INSPIRE_URDF):
                 ET.SubElement(asset, "mesh", name=name, file=file)
             ET.SubElement(node, "geom", {"class": "visual", "mesh": name,
                                          "material": "inspire_pad" if "force_sensor" in name else "inspire_shell"})
+        if any(link_name.endswith(f"_{n}") for n in CONTACT_LINKS):
+            for k, (centre, quat, half) in enumerate(contact_boxes(link_name)):
+                attrs = {"name": f"{link_name}_contact_{k}", "type": "box", "pos": _fmt(centre),
+                         "size": _fmt(half), "contype": "0", "conaffinity": str(GRASP_BIT),
+                         "condim": "4", "friction": CONTACT_FRICTION, "solref": GRASP_SOLREF,
+                         "solimp": GRASP_SOLIMP, "group": "3", "rgba": "0.95 0.55 0.2 0.5"}
+                if quat != (1.0, 0.0, 0.0, 0.0):
+                    attrs["quat"] = _fmt(quat)
+                ET.SubElement(node, "geom", attrs)
         for j in children.get(link_name, []):
             body(node, j.find("child").get("link"), j)
 

@@ -138,6 +138,36 @@ class LocomotionSwitch:
         if fn is not None:
             fn(targets, weight)
 
+    # ----------------------------------------------------- SONIC teleop (picking things up)
+    @property
+    def teleop_active(self):
+        """SONIC is in encoder mode "teleop" (hands driven by 3-point targets)."""
+        return getattr(self.backends.get("sonic"), "teleop", None) is not None and self.active_name == "sonic"
+
+    def start_teleop(self, correction=True, bias=None):
+        """SONIC encoder mode "teleop" with the hands holding where they are. Only with SONIC active."""
+        if self.active_name != "sonic":
+            raise ValueError("Chế độ gắp (teleop) chỉ có với SONIC: chuyển sang SONIC trước.")
+        if bias is None:
+            self.active.start_teleop(correction=correction)
+        else:
+            self.active.start_teleop(correction=correction, bias=bias)
+
+    def teleop_bias(self):
+        """SONIC's teleop correction now (see SonicLocomotion.teleop_bias), or None."""
+        return self.active.teleop_bias() if self.teleop_active else None
+
+    def set_hand_target(self, side, position, orientation):
+        if not self.teleop_active:
+            raise ValueError("SONIC chưa ở chế độ gắp (teleop).")
+        self.active.set_hand_target(side, position, orientation)
+
+    def stop_teleop(self):
+        """Back to SONIC mode "g1" (no-op when not in teleop)."""
+        sonic = self.backends.get("sonic")
+        if sonic is not None:
+            sonic.stop_teleop()
+
     @property
     def stop_lead_s(self):
         """How long the active controller keeps moving after a zero command (RL stops within ~0)."""
@@ -149,11 +179,17 @@ class LocomotionSwitch:
         rt = self.runtime
         if rt.fault:
             return "Robot đang lỗi (FAULT): bấm Reset trước khi đổi bộ điều khiển."
+        if getattr(getattr(rt, "fetch", None), "active", False) is True:
+            return "Robot đang mang đồ: dừng việc mang đồ rồi đổi bộ điều khiển."
         nav = getattr(rt, "patrol", None)
         if nav is not None and nav.mode != "MANUAL" and nav.scheduler.state not in ("IDLE", "STOPPED", "ARRIVED"):
             return "Robot đang tự di chuyển: bấm STOP rồi đổi bộ điều khiển."
         if getattr(getattr(rt, "greeting", None), "active", False):
             return "Robot đang cúi chào: chờ xong rồi đổi bộ điều khiển."
+        if self.teleop_active:
+            return "Robot đang ở chế độ gắp đồ (SONIC teleop): kết thúc gắp rồi đổi bộ điều khiển."
+        if isinstance(getattr(getattr(rt, "grasp", None), "holding", None), dict):
+            return "Robot đang cầm đồ: đặt xuống rồi mới đổi bộ điều khiển (RL không cầm được đồ)."
         v = rt.last_state["base_linear_velocity_world_m_s"]
         if math.hypot(v[0], v[1]) > 0.10 or any(abs(c) > 1e-6 for c in rt.keys.current()):
             return "Robot còn đang đi: thả phím / chờ robot đứng yên rồi đổi bộ điều khiển."
