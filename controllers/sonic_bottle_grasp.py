@@ -5,8 +5,8 @@ As on RL its joint targets are written straight to the arm after SONIC's step, w
 go into SONIC's reference motion as a gesture (set_gesture), so that SONIC balances for the arm where it is. Left to
 track the gesture itself, SONIC kept the arm 0.2-0.5 rad off (the hand 6-9 cm off the IK targets, 3 of 6 fetches
 failed); carrying that way, the bottle crept 4 cm in the hand in 70 s and fell.
-SONIC's own teleop mode (wrist goals into its network) is not used: the arm is solved the same way on either
-controller.
+SONIC's own teleop mode (wrist goals into its network, commit e3830f0) was removed: the arm is solved the same
+way on either controller.
 """
 from controllers.bottle_grasp import CARRY_JOINTS
 from controllers.ik_arm_grasp import IkArmGrasp

@@ -4,9 +4,8 @@ machine in controllers/bottle_grasp.py); RL's own grasp: tests/test_rl_bottle_gr
 Fast checks: the refusals (RL, out of reach, nothing held) and the hand geometry the grasp relies on; the carry
 poses ("desk", "walk", "offer") and handing the bottle over (the simulation takes it out of the office).
 Closed loop (needs the SONIC ONNX models): standing in front of anh Phong's desk, pick the bottle up,
-hold it 3 s (carrying: mode "g1", the arm held by the carry gesture), put it back: the reference repo's
-criteria (lifted > 12 cm, thumb + index/middle on the bottle throughout), no step, upright on the desk
-where it was, teleop off at the end.
+hold it 3 s (carrying: the arm held by the carry gesture), put it back: the reference repo's criteria
+(lifted > 12 cm, thumb + index/middle on the bottle throughout), no step, upright on the desk where it was.
 """
 import math
 import unittest
@@ -105,7 +104,6 @@ class GraspRefusalTest(unittest.TestCase):
         try:
             reason = self.rt.grasp.pick(BOTTLE)
             self.assertIn("ngoài tầm tay", reason)
-            self.assertFalse(self.rt.policy.teleop_active)
         finally:
             self.rt.select_controller("rl")
 
@@ -312,15 +310,13 @@ class StandingPickAndPlaceTest(unittest.TestCase):
                     self.assertIsNone(rt.fault)
 
             self.assertIsNone(rt.grasp.pick(BOTTLE))
-            # The arm's IK targets go into SONIC's walking reference as a gesture: no teleop mode.
-            self.assertFalse(rt.policy.teleop_active)
+            # The arm's IK targets go into SONIC's walking reference as a gesture.
             self.assertEqual(rt.grasp.arm_gesture()[1], 1.0)
             self.assertIn("gắp", rt.policy.switch_blocker())             # no controller change mid-grasp
             run(40)
             self.assertEqual(rt.grasp.result, (True, "Đã cầm Chai nước."))
             self.assertIs(rt.grasp.holding, BOTTLE)
             # Carrying: the arm held by the carry gesture.
-            self.assertFalse(rt.policy.teleop_active)
             self.assertIsNotNone(rt.grasp.carry_gesture())
             self.assertIn("cầm đồ", rt.policy.switch_blocker())
             held = []

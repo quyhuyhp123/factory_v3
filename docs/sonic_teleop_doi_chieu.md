@@ -2,6 +2,8 @@
 
 Ngày 16/12/2026. Trạng thái: mới đọc code và chạy kiểm tra trong thư mục tạm. **Chưa sửa code factory_v3.**
 
+> **18/12/2026:** mode `teleop` đã bị gỡ khỏi factory_v3 (`SonicLocomotion.start_teleop`, vòng sửa `TELEOP_KI`, các hàm bọc trong `LocomotionSwitch`, `tests/test_sonic_teleop.py`). Tay gắp chạy bằng IK trên cả RL lẫn SONIC (mục 13). Bản có teleop nằm ở commit `e3830f0`; tài liệu này giữ lại để đối chiếu.
+
 Nguồn C++: repo `quyhuyhp123/g1-pickup-bottle-simulation`, nhánh `manual_backend_controlerG1`, commit
 `7db0032` (bản chụp của NVIDIA GR00T-WholeBodyControl, upstream `b042411`). Trong tài liệu, "deploy" là
 `gear_sonic_deploy/src/g1/g1_deploy_onnx_ref/`, "train" là `gear_sonic/` (mã huấn luyện).

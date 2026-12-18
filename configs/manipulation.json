@@ -1,5 +1,5 @@
 {
-  "note": "Pick-carry-place with SONIC + Inspire hands (docs/sonic_teleop_doi_chieu.md). 'enabled' gates every manipulation behaviour (SONIC teleop mode, grasping, the fetch tool): false = the robot behaves exactly as before and the objects are not loaded (even an untouched free body changes the solver's rounding). When enabled, the objects are free bodies resting on the executive desks; they only touch the desk tops, the floor and the Inspire hand contact boxes (collision bit 2), never the robot body or the furniture it walks past. Positions in metres (world frame); surface_z_m = top of the desk the object stands on.",
+  "note": "Pick-carry-place with RL or SONIC + Inspire hands (controllers/bottle_grasp.py). 'enabled' gates every manipulation behaviour (grasping, the fetch / delivery tools): false = the robot behaves exactly as before and the objects are not loaded (even an untouched free body changes the solver's rounding). When enabled, the objects are free bodies resting on the executive desks; they only touch the desk tops, the floor and the Inspire hand contact boxes (collision bit 2), never the robot body or the furniture it walks past. Positions in metres (world frame); surface_z_m = top of the desk the object stands on.",
   "enabled": false,
   "objects": [
     {

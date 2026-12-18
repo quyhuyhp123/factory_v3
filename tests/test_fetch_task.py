@@ -566,7 +566,7 @@ class CarryTest(unittest.TestCase):
         g.carry_targets = {"right_elbow_joint": 0.5, "right_shoulder_pitch_joint": -0.4}
         g._carry_bias = {"right_elbow_joint": 0.1, "right_shoulder_pitch_joint": -0.2}
         self.assertEqual(g.carry_gesture(), {"right_elbow_joint": 0.6, "right_shoulder_pitch_joint": -0.6000000000000001})
-        g.leg = {"name": "MOVE"}                         # placing: the arm is in teleop again
+        g.leg = {"name": "MOVE"}                         # placing: the hand is driven again
         self.assertIsNone(g.carry_gesture())
         g.leg, g.holding = None, None
         self.assertIsNone(g.carry_gesture())
@@ -1010,6 +1010,5 @@ class FetchChainTest(unittest.TestCase):
             self.assertLess(float(np.linalg.norm(base[:2] - spot[:2])), 0.05)
             self.assertAlmostEqual(float(base[2]), float(spot[2]), delta=0.01)
             self.assertIsNone(rt.grasp.holding)
-            self.assertFalse(rt.policy.teleop_active)
         finally:
             rt.close()

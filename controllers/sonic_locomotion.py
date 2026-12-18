@@ -4,11 +4,8 @@ Velocity command [vx, vy, yaw_rate] (body frame) -> kinematic planner -> 50 Hz m
 reference -> encoder (mode "g1") -> 64-D token -> decoder with 10-frame proprioceptive
 history -> 29 joint position targets with SONIC's own PD gains.
 
-Encoder mode "teleop" (1), for picking things up (configs/manipulation.json): the encoder reads
-only the lower body of the reference plus 3 target points (left / right wrist, head) in the frame
-of the reference root, and the decoder places the arms itself. Entered with start_teleop() (the
-hands hold where they are), left with stop_teleop() or reset(); mode "g1" is untouched by it.
-Layout and conventions: docs/sonic_teleop_doi_chieu.md.
+Encoder layout and conventions: docs/sonic_teleop_doi_chieu.md. The arm that picks things up is
+driven outside SONIC (controllers/sonic_bottle_grasp.py): its targets reach the reference as a gesture.
 
 Re-implemented from the C++ deploy of NVlabs/GR00T-WholeBodyControl at commit
 1e1ec4f5f27e6c3e03048f693bd7c60cce04afda (gear_sonic_deploy/src/g1/g1_deploy_onnx_ref):
@@ -136,28 +133,6 @@ SPEED_TRIM_DEADBAND = 0.05     # m/s above the command before trimming
 SPEED_TRIM_MAX = 0.4           # m/s, largest reduction of the requested speed
 SPEED_TRIM_TAU_S = 1.5         # s, time constant of the trim
 
-# ------------------------------------------------------------------ teleop (encoder mode 1)
-ENC_G1, ENC_TELEOP = 0, 1
-LOWER = I2M[:12]               # policy_parameters.hpp lower-body indices {0,3,6,9,13,17,1,4,7,10,14,18}
-# The 3 points (training motion.yaml): link, offset in the link frame. Order: left wrist, right wrist, head.
-VR3_LINKS = ("left_wrist_yaw_link", "right_wrist_yaw_link", "torso_link")
-VR3_OFFSETS = np.array([[0.18, -0.025, 0.0], [0.18, 0.025, 0.0], [0.0, 0.0, 0.35]])
-HAND_SIDES = ("left", "right")
-# Head point without a VR headset (ros2_input_handler.hpp): upright torso, ~4.6 deg forward.
-HEAD_LOCAL_POS = np.array([0.0241, -0.0081, 0.4028])
-HEAD_LOCAL_QUAT = np.array([0.9991, 0.011, 0.0402, -0.0002])
-# Outer correction loop on the measured wrist points. Raw teleop holds the hands steadily but 2-4 cm /
-# ~9 deg away from where it is asked to (standing, Inspire hands; rubber hands: the other way), so the
-# commanded target is goal + bias, with the bias integrating the measured error. It only integrates
-# while the goal moves slower than TELEOP_GATE_SPEED (during a move the error is mostly lag). Measured
-# holding still for 10 s: mean error 0.7 cm, peaks ~1.3 cm; higher gains chase the arm's lag and
-# fluctuate more, lower ones are slower without being calmer. SONIC standing in "g1" sways ~0.4 cm.
-TELEOP_KI = 1.0                 # 1/s
-TELEOP_GATE_SPEED = 0.05        # m/s
-TELEOP_BIAS_MAX_M = 0.10
-TELEOP_BIAS_MAX_RAD = math.radians(30.0)
-
-
 # ------------------------------------------------------------------ quaternion helpers (wxyz)
 def qmul(a, b):
     w1, x1, y1, z1 = a
@@ -197,15 +172,6 @@ def rotmat(q):
     return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
                      [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
                      [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
-
-
-def rotvec(q):
-    """Rotation vector (axis * angle, rad) of a wxyz quaternion, shortest way round."""
-    q = qnormalize(np.asarray(q, dtype=np.float64))
-    if q[0] < 0:
-        q = -q
-    s = float(np.linalg.norm(q[1:]))
-    return np.zeros(3) if s < 1e-12 else q[1:] / s * 2.0 * math.atan2(s, q[0])
 
 
 def quat_from_rotvec(v):
@@ -329,7 +295,6 @@ class SonicLocomotion:
         self.pool = None if synchronous else ThreadPoolExecutor(max_workers=1, thread_name_prefix="sonic-planner")
         self.last_inference_ms = 0.0
         self.last_planner_ms = 0.0
-        self.vr3_bodies = [model.body(name).id for name in VR3_LINKS]
         self.reset()
 
     # -------------------------------------------------------------- state
@@ -351,7 +316,6 @@ class SonicLocomotion:
             self.pending[0].cancel()
         self.pending = None
         self.gesture = None
-        self.teleop = None             # mode "teleop": world targets of the wrist points, else None ("g1")
         # Planner frame = robot heading at start (identity yaw); first plan from measured joints.
         ctx = np.zeros((1, 4, 36), np.float32)
         ctx[0, :, 2] = INIT_ROOT_Z
@@ -546,136 +510,15 @@ class SonicLocomotion:
         bow = float(targets.get("bow_pitch", 0.0))
         self.gesture = (np.asarray(idx, dtype=int), np.asarray(values), float(min(1.0, weight)), bow)
 
-    # -------------------------------------------------------------- teleop (encoder mode 1)
-    @property
-    def encoder_mode(self):
-        return ENC_G1 if self.teleop is None else ENC_TELEOP
-
-    def three_points(self):
-        """World poses of SONIC's 3 points on the robot now: positions (3, 3) and link orientations
-        wxyz (3, 4) of the left wrist, right wrist (wrist-yaw link + offset) and head (torso + 0.35 m)."""
-        d = self.data
-        pos = np.array([d.xpos[b] + d.xmat[b].reshape(3, 3) @ off for b, off in zip(self.vr3_bodies, VR3_OFFSETS)])
-        quat = np.array([qnormalize(np.asarray(d.xquat[b], dtype=np.float64)) for b in self.vr3_bodies])
-        return pos, quat
-
-    def start_teleop(self, correction=True, bias=None):
-        """Switch the encoder to mode "teleop" with both wrist goals where the wrists are now, head at
-        the official constant. Move the hands with set_hand_target(). correction=False sends the goals
-        as they are (no outer loop: the hands settle 2-4 cm off, see TELEOP_KI). bias: world-frame
-        correction (position (2, 3), rotation vector (2, 3)) to start the loop from, e.g. the one it had
-        reached holding the same hand pose before (teleop_bias()); from zero a hand holding a load sags
-        ~6 cm in the first 0.2 s, before the loop catches up."""
-        pos, quat = self.three_points()
-        bp = np.zeros((2, 3)) if bias is None else np.array(bias[0], dtype=np.float64).reshape(2, 3)
-        br = np.zeros((2, 3)) if bias is None else np.array(bias[1], dtype=np.float64).reshape(2, 3)
-        self.teleop = {"pos": pos[:2].copy(), "quat": quat[:2].copy(), "correction": bool(correction),
-                       "bias_p": bp, "bias_r": br, "prev": pos[:2].copy()}
-
-    def teleop_bias(self):
-        """World-frame correction the outer loop has reached (position (2, 3), rotation vector (2, 3)),
-        or None outside mode "teleop"."""
-        if self.teleop is None:
-            return None
-        return self.teleop["bias_p"].copy(), self.teleop["bias_r"].copy()
-
-    def stop_teleop(self):
-        """Back to mode "g1" (the arms follow the planner reference again)."""
-        self.teleop = None
-
-    def set_hand_target(self, side, position, orientation):
-        """World-frame goal of one wrist point (wrist-yaw link + VR3 offset) and of that link's
-        orientation (wxyz). Only in mode "teleop". Move it gradually (a few cm per step at most):
-        SONIC follows a jump with a jerk."""
-        if self.teleop is None:
-            raise RuntimeError("SONIC không ở mode teleop: gọi start_teleop() trước")
-        i = HAND_SIDES.index(side)
-        self.teleop["pos"][i] = np.asarray(position, dtype=np.float64)
-        self.teleop["quat"][i] = qnormalize(np.asarray(orientation, dtype=np.float64))
-
-    def hand_targets(self):
-        """Current world goals {side: (position, quat)} in mode "teleop", else {}."""
-        if self.teleop is None:
-            return {}
-        return {s: (self.teleop["pos"][i].copy(), self.teleop["quat"][i].copy()) for i, s in enumerate(HAND_SIDES)}
-
-    def hand_errors(self):
-        """Measured error of each wrist point now {side: (metres, radians)} in mode "teleop", else {}."""
-        if self.teleop is None:
-            return {}
-        pos, quat = self.three_points()
-        return {s: (float(np.linalg.norm(self.teleop["pos"][i] - pos[i])),
-                    float(np.linalg.norm(rotvec(qmul(self.teleop["quat"][i], qconj(quat[i]))))))
-                for i, s in enumerate(HAND_SIDES)}
-
-    def commanded_targets(self):
-        """World targets actually sent: goal + correction bias (position), bias rotation * goal."""
-        t = self.teleop
-        pos = t["pos"] + t["bias_p"]
-        quat = np.array([qnormalize(qmul(quat_from_rotvec(t["bias_r"][i]), t["quat"][i])) for i in range(2)])
-        return pos, quat
-
-    def _correct(self):
-        """One step of the outer loop (TELEOP_KI): integrate the measured wrist-point error while the
-        goal is (nearly) still; the bias is bounded."""
-        t = self.teleop
-        speed = np.linalg.norm(t["pos"] - t["prev"], axis=1) / CONTROL_DT
-        t["prev"] = t["pos"].copy()
-        if not t["correction"]:
-            return
-        pos, quat = self.three_points()
-        for i in range(2):
-            if speed[i] >= TELEOP_GATE_SPEED:
-                continue
-            b = t["bias_p"][i] + TELEOP_KI * CONTROL_DT * (t["pos"][i] - pos[i])
-            n = float(np.linalg.norm(b))
-            t["bias_p"][i] = b if n <= TELEOP_BIAS_MAX_M else b * (TELEOP_BIAS_MAX_M / n)
-            r = t["bias_r"][i] + TELEOP_KI * CONTROL_DT * rotvec(qmul(t["quat"][i], qconj(quat[i])))
-            a = float(np.linalg.norm(r))
-            t["bias_r"][i] = r if a <= TELEOP_BIAS_MAX_RAD else r * (TELEOP_BIAS_MAX_RAD / a)
-
     def reference_root(self):
-        """World pose the 3 targets are expressed in: the orientation of the reference root at the
-        current frame (planner frame aligned to the world by `apply`), the position of the measured
-        pelvis (the planner reference carries no world translation). The robot stands while in
-        mode "teleop", so both roots coincide up to the tracking error."""
+        """The reference root now: the orientation of the reference at the current frame (planner frame
+        aligned to the world by `apply`), the position of the measured pelvis (the planner reference
+        carries no world translation)."""
         q_root = qnormalize(qmul(self.apply, self.motion.quat[self.frame]))
         return np.asarray(self.data.qpos[0:3], dtype=np.float64).copy(), q_root
 
-    def local_targets(self):
-        """The 3 targets in the reference-root frame, as the encoder reads them:
-        local = R_root^-1 (p - p_root), q_local = conj(q_root) q (docs/sonic_teleop_doi_chieu.md 4.4-4.5)."""
-        p_root, q_root = self.reference_root()
-        rot_t = rotmat(q_root).T
-        inv = qconj(q_root)
-        world_p, world_q = self.commanded_targets()
-        pos = np.zeros((3, 3)); quat = np.zeros((3, 4))
-        for i in range(2):
-            pos[i] = rot_t @ (world_p[i] - p_root)
-            quat[i] = qnormalize(qmul(inv, world_q[i]))
-        pos[2], quat[2] = HEAD_LOCAL_POS, HEAD_LOCAL_QUAT
-        return pos, quat
-
-    def _teleop_obs(self, quat):
-        """Encoder input in mode "teleop": mode code, anchor orientation of the current frame, lower
-        body of the reference (10 frames, step 5) and the 3 points; every "g1" field stays 0."""
-        obs = np.zeros(1762, np.float32)
-        obs[0] = ENC_TELEOP
-        last = len(self.motion) - 1
-        frames = [min(self.frame + 5 * k, last) for k in range(10)]
-        r = rotmat(qmul(qconj(quat), qmul(self.apply, self.motion.quat[frames[0]])))
-        obs[595:601] = [r[0, 0], r[0, 1], r[1, 0], r[1, 1], r[2, 0], r[2, 1]]
-        obs[661:781] = self.motion.joints[frames][:, LOWER].reshape(-1)
-        obs[781:901] = self.motion.vel[frames][:, LOWER].reshape(-1)
-        pos, q = self.local_targets()
-        obs[901:910] = pos.reshape(-1)
-        obs[910:922] = q.reshape(-1)
-        return obs
-
     # -------------------------------------------------------------- observations
     def _encoder_obs(self, quat):
-        if self.teleop is not None:
-            return self._teleop_obs(quat)
         obs = np.zeros(1762, np.float32)                          # mode "g1": encoder_mode_4 = [0,0,0,0]
         last = len(self.motion) - 1
         frames = [min(self.frame + 5 * k, last) for k in range(10)]
@@ -717,8 +560,6 @@ class SonicLocomotion:
         q, dq, quat, ang = self._measure()
         self.velocity_hist.append(np.asarray(state["base_linear_velocity_world_m_s"][:2], dtype=np.float64))
         self._update_plan(command, quat)
-        if self.teleop is not None:
-            self._correct()
         self.history.append({"ang": ang, "q": q[M2I] - DEFAULT[M2I], "dq": dq[M2I],
                              "act": self.last_action.copy(), "grav": rotate(qconj(quat), [0, 0, -1])})
         t0 = time.perf_counter()
@@ -735,7 +576,7 @@ class SonicLocomotion:
         self.clock += CONTROL_DT
         state.update({"command_body_m_s_rad_s": list(command), "target_policy_order_rad": target.tolist(),
                       "inference_ms": self.last_inference_ms, "sonic_mode": self.request["mode"],
-                      "sonic_frame": self.frame, "sonic_encoder_mode": self.encoder_mode})
+                      "sonic_frame": self.frame})
         return state
 
     def close(self):

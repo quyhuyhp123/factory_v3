@@ -148,36 +148,6 @@ class LocomotionSwitch:
         if fn is not None:
             fn(targets, weight)
 
-    # ----------------------------------------------------- SONIC teleop (picking things up)
-    @property
-    def teleop_active(self):
-        """SONIC is in encoder mode "teleop" (hands driven by 3-point targets)."""
-        return getattr(self.backends.get("sonic"), "teleop", None) is not None and self.active_name == "sonic"
-
-    def start_teleop(self, correction=True, bias=None):
-        """SONIC encoder mode "teleop" with the hands holding where they are. Only with SONIC active."""
-        if self.active_name != "sonic":
-            raise ValueError("Chế độ gắp (teleop) chỉ có với SONIC: chuyển sang SONIC trước.")
-        if bias is None:
-            self.active.start_teleop(correction=correction)
-        else:
-            self.active.start_teleop(correction=correction, bias=bias)
-
-    def teleop_bias(self):
-        """SONIC's teleop correction now (see SonicLocomotion.teleop_bias), or None."""
-        return self.active.teleop_bias() if self.teleop_active else None
-
-    def set_hand_target(self, side, position, orientation):
-        if not self.teleop_active:
-            raise ValueError("SONIC chưa ở chế độ gắp (teleop).")
-        self.active.set_hand_target(side, position, orientation)
-
-    def stop_teleop(self):
-        """Back to SONIC mode "g1" (no-op when not in teleop)."""
-        sonic = self.backends.get("sonic")
-        if sonic is not None:
-            sonic.stop_teleop()
-
     @property
     def coarse_stance(self):
         """The active controller cannot stop within a few cm (RL): any stance with the target in reach will do."""
@@ -206,7 +176,7 @@ class LocomotionSwitch:
             return "Robot đang tự di chuyển: bấm STOP rồi đổi bộ điều khiển."
         if getattr(getattr(rt, "greeting", None), "active", False):
             return "Robot đang cúi chào: chờ xong rồi đổi bộ điều khiển."
-        if self.teleop_active or getattr(getattr(rt, "grasp", None), "active", False) is True:
+        if getattr(getattr(rt, "grasp", None), "active", False) is True:
             return "Robot đang gắp/đặt đồ: kết thúc gắp rồi đổi bộ điều khiển."
         if isinstance(getattr(getattr(rt, "grasp", None), "holding", None), dict):
             return "Robot đang cầm đồ: đặt xuống rồi mới đổi bộ điều khiển."
