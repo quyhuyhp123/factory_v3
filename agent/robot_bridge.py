@@ -10,15 +10,33 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-MOTION = {'navigate_to','start_patrol','navigate_to_point'}
-SCHEMA = {'navigate_to':{'location_id':str}, 'start_patrol':{'route_id':str}, 'stop':{},
+from controllers.manipulation_objects import VIRTUAL_DESTINATIONS
+
+# Fetching an object to a desk or delivering it to a person (controllers/fetch_task.py): runs for minutes.
+FETCH_COMMANDS = ('fetch_object','deliver_object','deliver_object_to_point')
+MOTION = {'navigate_to','navigate_to_point',*FETCH_COMMANDS}
+# Where the robot stops at a room (navigate_to / deliver_object placement).
+PLACEMENTS = ('outside_door','inside','corridor')
+SCHEMA = {'navigate_to':{'location_id':str}, 'stop':{},
           'navigate_to_point':{'x':(int,float),'y':(int,float)},
           'set_speed':{'speed':(int,float)}, 'toggle_avoidance':{'enabled':bool},
           'update_room_status':{'location_id':str,'available':bool},
-          'bow_greet':{},
+          'bow_greet':{}, 'bow':{},
+          # Giving directions: the robot stays in place, points the way and returns the route text.
+          'give_directions':{'location_id':str},
+          # Fetching an object (configs/manipulation.json) and putting it down at a desk: RL or SONIC.
+          'fetch_object':{'object_id':str,'location_id':str},
+          # ... or carrying it to a person (any location / map point) and holding it out there; then giving it.
+          'deliver_object':{'object_id':str,'location_id':str},
+          'deliver_object_to_point':{'object_id':str,'x':(int,float),'y':(int,float)},
+          'handover_object':{},
           # Simulation test tools: put / remove uniformed people on the robot's path.
           'spawn_blocker':{}, 'clear_blockers':{}, 'spawn_box':{}, 'clear_boxes':{}}
-OPTIONAL_PARAMS = {'navigate_to': {'placement': ('outside_door', 'inside', 'corridor')}}
+# Optional parameters: allowed values, or None = any known location ID (rooms).
+OPTIONAL_PARAMS = {'navigate_to': {'placement': PLACEMENTS},
+                   'give_directions': {'placement': ('outside_door', 'inside')},
+                   'fetch_object': {'from_location_id': None},
+                   'deliver_object': {'placement': PLACEMENTS}}
 
 
 def loopback_host(header):
@@ -79,11 +97,11 @@ class LoopbackServer(ThreadingHTTPServer):
 
 
 class RobotBridge:
-    def __init__(self, watcher, rooms, routes, max_speed, host='127.0.0.1', port=8765, capacity=100):
+    def __init__(self, watcher, rooms, max_speed, host='127.0.0.1', port=8765, capacity=100):
         if not ipaddress.ip_address(host).is_loopback: raise ValueError('Loopback address required')
         if capacity<1: raise ValueError('Invalid capacity')
         self.host,self.port,self.watcher=host,port,watcher
-        self.rooms,self.routes,self.max_speed=rooms,tuple(routes),max_speed
+        self.rooms,self.max_speed=rooms,max_speed
         self.commands=queue.PriorityQueue(capacity)
         self.lock=threading.Lock()
         self.cache=OrderedDict()
@@ -106,14 +124,14 @@ class RobotBridge:
             if not isinstance(params[name],typ) or (typ!=bool and isinstance(params[name],bool)):
                 raise ValueError('Invalid '+name)
         for name,allowed in opt.items():
-            if name in params and params[name] not in allowed:
+            if name in params and params[name] not in (self.rooms if allowed is None else allowed):
                 raise ValueError('Invalid '+name)
         if 'speed' in params and not (math.isfinite(params['speed']) and 0.12<=params['speed']<=self.max_speed):
             raise ValueError('Outside verified speed limits')
-        if 'route_id' in params and params['route_id'] not in self.routes: raise ValueError('Unknown route')
-        if kind=='navigate_to_point' and not all(math.isfinite(params[k]) and -50<=params[k]<=50 for k in ('x','y')):
+        if 'x' in params and not all(math.isfinite(params[k]) and -50<=params[k]<=50 for k in ('x','y')):
             raise ValueError('Point outside the map')
-        if 'location_id' in params and params['location_id'] not in self.rooms: raise ValueError('Unknown location ID')
+        if ('location_id' in params and params['location_id'] not in self.rooms
+                and params['location_id']!=VIRTUAL_DESTINATIONS.get(kind)): raise ValueError('Unknown location ID')
         if len(key)>128: raise ValueError('Retry key too long')
         with self.lock:
             if self.closed: raise RuntimeError('Bridge stopped')

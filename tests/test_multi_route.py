@@ -97,6 +97,12 @@ class MultiRouteTests(unittest.TestCase):
         self.assertAlmostEqual(command[0]*target[1]-command[1]*target[0],0)
         self.assertLessEqual(math.hypot(*command[:2]),.4*.02+1e-10)
         self.assertGreater(math.cos(1.494)*command[0]-math.sin(1.494)*command[1],0)
+    def test_fast_follower_command_is_scaled_into_policy_box_not_raised(self):
+        from navigation.command_adapter import CommandSelector
+        s=CommandSelector(None,[-.5,-.5,-1],[1,.5,1]); s.previous=[.86,-.5,-.6]
+        command=s.auto([.8646,-.5024,-1.3],.02,preserve_linear_direction=True)   # 1.0 m/s, ~30 deg heading error
+        self.assertGreaterEqual(command[1],-.5); self.assertGreaterEqual(command[2],-1.)
+        self.assertAlmostEqual(command[0]/command[1],.8646/-.5024,places=2)   # same direction
     def test_schedule_pause_and_repeat_no_false_completion(self):
         c=json.loads((ROOT/'configs/patrol_route_settings.json').read_text())['schedule']; c.update(repeat_enabled=True,max_cycles=2)
         s=RouteScheduler(c); s.start(0); s.update(5); s.transition('TURNING',6); s.pause(7); s.resume(8)

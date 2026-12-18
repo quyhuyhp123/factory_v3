@@ -1,6 +1,6 @@
 param([switch]$AgentBridge,[int]$AgentBridgePort=8765,[switch]$Flat,[switch]$SelfTest,[switch]$Headless,[switch]$Overview,[double]$Duration=0,
     [ValidateSet('locomotion','sonic')][string]$Controller='locomotion',
-    [ValidateSet('v1','v2')][string]$Factory,[string]$IsaacRoot,[switch]$VerifyOffice)
+    [ValidateSet('v2')][string]$Factory,[string]$IsaacRoot,[switch]$VerifyOffice)
 $ErrorActionPreference='Stop'
 $projectRoot=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $cfg=Get-Content (Join-Path $projectRoot 'configs\environment.json') -Raw | ConvertFrom-Json

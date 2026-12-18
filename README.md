@@ -29,15 +29,9 @@ ssh -N -L 8765:127.0.0.1:8765 user@server
 .\run_chat_ui.bat
 ```
 
-Có 5 tuyến tuần tra `room_1` … `room_5` từ thang máy (ENTRY) tới cửa phòng họp 1–5, và 5 tuyến
-về `return_1` … `return_5` (cửa phòng → NORTH → RIGHT_LANE → LOBBY → ENTRY) trong mục
-`return_routes` của `configs/patrol_routes.json`. Tuần tra chỉ bắt đầu khi robot đứng ở ENTRY.
-Để về thang máy: nút **⟲ Về thang máy** trên Chat UI, chat "về thang máy" / "dẫn khách về thang máy",
-hoặc nút **RETURN TO ELEVATOR** trên panel Isaac Sim. Robot dừng ở ENTRY với hướng như sau reset,
-nên tuần tra tiếp được ngay. Kiểm tra hình học cả 10 tuyến với vật cản thật của cảnh (kết quả ở
-`logs/office_routes_verified.json`): `.\run_sim.bat -Factory v2 -VerifyOffice -Headless -Duration 5`
-hoặc `bash run_sim.sh --factory v2 --verify-office --headless --duration 5`;
-kiểm tra offline chỉ theo hành lang: `python scripts/check_route_geometry.py`.
+Dự án không còn tuần tra A-B-A, chọn tuyến, lặp chu kỳ hay đổi map. Robot nhận lệnh từ agent (chat)
+hoặc nút bấm, tự lập đường từ vị trí hiện tại tới đích: phòng họp 1–5 (đứng ngoài cửa, cúi chào mời khách),
+các khu khác, một toạ độ, hoặc về thang máy (nút **⟲ Về thang máy**, chat "về thang máy" / "dẫn khách về thang máy").
 
 Thử robot gặp người cản đường: bấm **+ PERSON ON PATH** / **REMOVE PEOPLE** trên panel G1 PATROL NAVIGATION,
 hoặc **👤 Thêm người cản đường** / **✕ Bỏ người cản đường** trên Chat UI. Người mặc đồng phục công ty
@@ -68,31 +62,20 @@ Theo lựa chọn đã xác nhận: **Space chỉ khóa camera Follow, X dừng,
 V2 còn cho phép F khóa camera. Space không ngắt di chuyển hoặc AUTO. WASD/arrow/Q/E không đổi.
 Camera Free, Follow, Overview và Top View có trên panel.
 
-V2 dùng `configs/navigation_map_v2.json` và Multi-Route trong `configs/patrol_routes.json`.
-Trong **ROUTE SELECTION**, chọn Route 1 (giữa), Route 2 (phải), hoặc Alternate;
-Apply khi STOP/đứng chậm, PREVIEW/VALIDATE rồi START. Mỗi tuyến có checkpoint bắt buộc,
-không tìm đường tắt qua nhánh khác. Mặc định mới: delay 5 s, interval 120 s,
-Repeat off, Max Cycles=1; bật Repeat và >=2 cycles để kiểm tra Alternate.
-Cấu hình route lưu riêng `configs/patrol_route_user.json`. Không load A/B V1 vào V2.
-Tốc độ tuần tra V2 mặc định và giới hạn đã kiểm thử là **0.30 m/s** (11/11/2026).
-Trong **Schedule / limits**, chọn nhanh **0.22 / 0.25 / 0.30 m/s**, rồi Apply khi STOP
-hoặc trước START. Robot giảm về tối đa 0.22 m/s trong 1.2 m trước góc/đích,
-và tiếp tục giảm tốc để dừng/quay. Các mức cao hơn chưa đạt kiểm thử toàn xưởng;
-giới hạn 1 m/s của policy chỉ đạt bài đi thẳng ngắn trên sàn trống.
-Xem [báo cáo thử tốc độ](docs/navigation/speed_test_report.md).
+V2 dùng `configs/navigation_map_v2.json`.
 
 **Cấu hình tốc độ (bản văn phòng / MuJoCo hiện tại):**
 
 | Thông số | File | Giá trị |
 |---|---|---|
-| Trần tốc độ đi thẳng đã kiểm chứng + mặc định | `configs/navigation_speed_v2.json` (`maximum_verified_m_s`, `default_m_s`) | 0.22 m/s; nâng mức *đã kiểm chứng* cần file `evidence` audit đạt (`scripts/audit_factory_speed.py`) |
+| Trần tốc độ đi thẳng đã kiểm chứng + mặc định | `configs/navigation_speed_v2.json` (`maximum_verified_m_s`, `default_m_s`) | 0.22 m/s |
 | Trần người vận hành được chọn | `configs/navigation_speed_v2.json` (`operator_max_m_s`) | 1.0 m/s (giới hạn policy). Trên 0.22 m/s = **chưa kiểm chứng**, panel cảnh báo đỏ; cung rẽ ≤ 0.45 m/s, góc gắt 0.3 m/s, đoạn cuối 0.10 m/s |
 | Tốc độ / tốc độ quay / dung sai từng route | `configs/patrol_routes.json` (`speed_limit_m_s`, `turn_speed_limit_rad_s`, `waypoint_tolerance_m`) | 0.22 m/s, 0.5 rad/s, 0.13 m |
 | Bộ điều khiển cục bộ | `configs/navigation.json` → `local` (`max_yaw_rate`, `turn_blend_m`, `min_turn_yaw_rate`, …) | 0.5 rad/s (tuyến cố định); xoay dần trong 0.6 m cuối trước góc; tối thiểu 0.15 rad/s khi còn lệch hướng |
 | Rẽ trên chuyến đi tự do | `configs/navigation.json` → `turning` | Góc được bo thành cung R 0.6 m (kiểm tra va chạm), đi liên tục ≤ 0.45 m/s; tốc độ xoay 0.9 rad/s; phanh trước góc theo v² = v_góc² + 2·0.35·d |
 | Đi bên phải hành lang | `configs/semantic_zones.json` → `corridor_lanes` | Đi thẳng sát tường bên tay phải theo chiều đi; khe thân–tường 10 cm (≤ 0.35 m/s), tăng theo tốc độ tới ~25 cm ở 1.0 m/s; vào/ra làn vuông góc (đoạn ngắn = bước ngang) |
 | Footprint robot | `configs/navigation_map_v2.json` → `footprint` | Thân 0.28 m (đo trên model G1: 0.28 đứng / 0.295 m khi đi) + lắc 0.04 + sai số vị trí 0.02 + biên 0.04 = 0.38 m |
-| Đổi tốc độ khi đang chạy | Panel MuJoCo: khung **Tốc độ di chuyển tự động** (thanh trượt + nút 0.22/0.40/0.60/0.80/1.00, bấm Áp dụng); Agent/Chat UI lệnh `set_speed` | 0.12 – 1.0 m/s |
+| Đổi tốc độ khi đang chạy | Panel MuJoCo: khung **Tốc độ di chuyển tự động** (kéo thanh trượt: tự áp dụng khi thả tay ~0.4 s, hoặc bấm nút 0.22/0.40/0.60/0.80/1.00; dòng "✔ Robot đang dùng tốc độ …" cho biết tốc độ robot thật sự dùng); Agent/Chat UI lệnh `set_speed` (thanh trượt tự đi theo). Mỗi lần mở mô phỏng bắt đầu ở 0.22 m/s; đổi bàn tay robot (khởi động lại) giữ nguyên tốc độ và bộ điều khiển | 0.12 – 1.0 m/s |
 | Giới hạn lệnh của policy RL | `checkpoints/unitree_g1_mjlab_velocity_v0/deploy.yaml` | vx −0.5…1.0, vy ±0.5, yaw ±1.0 |
 | Khoảng dừng xin nhường đường | `configs/navigation.json` → `safety.human_yield_distance_m` | 1.5 m (tâm robot → người, đã cộng quãng phanh) |
 
@@ -127,41 +110,127 @@ Người đứng trên hành lang không làm lệnh bị từ chối: route đ�
 - Robot đứng sát tường (thân không chạm, vùng an toàn 0.38 m đã chạm): tự đi đoạn `ESCAPE` chậm ra chỗ thoáng.
 - Hành lang: đi thẳng theo làn bên phải (như luật giao thông), không đi chéo; gặp người/vật trên làn thì đi vòng hoặc xin nhường như trước, đi qua rồi tự quay lại làn phải (`navigation/corridor_lanes.py`).
 - Tới cửa phòng họp: robot bước ngang ra mép cửa bên phải + 50 cm (tính từ cửa dò được trên bản đồ, có kiểm tra tường/người/cửa phòng khác; không được thì sang mép trái, tay chào đổi bên; không có chỗ thì chào tại chỗ), xoay ngang rồi cúi chào (`controllers/arrival_greeting.py`). Ra lệnh mới trong lúc chào: robot dừng chào, đứng yên rồi thực hiện lệnh.
+  Trong lúc cúi (bộ RL), robot giữ vòng kín vị trí và hướng lúc bắt đầu cúi: tư thế cúi ~14° kèm tay mời nằm sát giới hạn thăng bằng của policy, trước đây có lúc làm robot bước trượt ~0,7 m và xoay ~25° (cửa phòng họp 2, log `20261210_140240`); nay trôi ≤ 4 cm, xoay ≤ 3° ở cả 5 phòng họp. SONIC cúi theo quỹ đạo tham chiếu nên không nhận lệnh giữ này.
 - Lái tay (MANUAL): giữ tốc độ đặt (tới 1.0 m/s) nhưng tự phanh trước tường / vật / người theo quãng phanh.
   Thân robot cách tường dưới 10 cm thì từ chối: lái tay ra trước. Đang đi mà vùng an toàn chạm mép → tự lùi ra, tính lại đường.
 - Phòng có cửa hẹp hơn vùng an toàn 1.34 m của robot không vào/ra được (đúng theo safety).
-- `"planning_mode": "routes"` quay lại cách cũ: các chặng bắt buộc trong `configs/patrol_routes.json`
-  (`connector_routes` nối cửa 2 ↔ 5, `REJOIN` về hành lang). Chế độ tuần tra xoay vòng `alternate` vẫn đi theo tuyến.
+- Không lập được đường tự do thì robot dùng các nút cố định trong `configs/patrol_routes.json` (thang máy, sảnh, cửa phòng) làm đường dự phòng.
+- Mô phỏng có viewer chạy đúng thời gian thực (HUD ~50 Hz), nên tốc độ thấy trên màn hình bằng tốc độ thật của robot.
+  Trước đây, khi cửa sổ MuJoCo được chọn (focus), hàm đọc phím mỗi bước chờ cửa sổ trả tiêu đề (~150 ms/bước), nên mô phỏng
+  chỉ chạy ~0,1× thời gian thực. Bấm sang cửa sổ khác thì nhanh trở lại, vì vậy robot trông lúc nhanh lúc chậm.
+  Đã sửa bằng cách đọc tiêu đề không chờ (`InternalGetWindowText`).
+  Đo chuyến từ vị trí xuất phát tới Phòng họp 2 ở 0,8 m/s, cửa sổ MuJoCo được chọn suốt chuyến:
+  - RL: 58 s, đoạn thẳng 0,71–0,80 m/s;
+  - SONIC: 70 s, đoạn thẳng 0,71–0,90 m/s.
+  Robot vẫn chậm lại ở khúc cua (~0,3–0,4 m/s) và đoạn cuối trước đích; đó là chủ ý của bộ dẫn đường.
+- Hình ảnh mượt (máy dùng GPU tích hợp Intel Arc). Viewer, panel và camera cùng dùng một GPU, nên mọi lần vẽ đều được cắt bớt:
+  - Lưới 3D của robot: 932 nghìn tam giác (riêng tay Inspire 628 nghìn), mỗi khung vẽ hai lần (bóng đổ + ảnh),
+    nên viewer chỉ được ~10 khung/s. Viewer giờ vẽ bản rút gọn 212 nghìn tam giác (`controllers/mesh_lod.py`, sai lệch dưới 5 mm,
+    nhìn gần 0,6 m vẫn như bản gốc), ~22 khung/s. Đây chỉ là lưới hiển thị (`class="visual"`, mật độ 0, không va chạm,
+    cảm biến không thấy): khối lượng, quán tính, va chạm và chuyển động robot giống hệt từng bit.
+    Bản rút gọn nằm ở `assets/robot/mujoco_g1/assets/lod/` (không đưa lên git), tự sinh khi thiếu hoặc cũ (~8 s lần đầu).
+  - Camera dẫn đường (5 lần/s): không vẽ bóng đổ. Ảnh độ sâu và ảnh phân vùng lấy từ cùng một lần vẽ, giống hệt từng bit
+    với hai lần vẽ riêng. Ảnh màu chỉ để hiển thị nên chỉ vẽ khi cửa sổ Camera & Lidar đang mở, và vẽ ở bước kế tiếp.
+    Bước quét giảm từ 58 ms (có lúc 118 ms) xuống ~33 ms. Cửa sổ Camera & Lidar chỉ vẽ lại khi có ảnh mới.
+  - Viewer được cập nhật sau mỗi bước khi mô phỏng đúng giờ. Khi đang bù bước chậm thì tạm bỏ qua, nhưng không quá 33 ms
+    (`VIEWER_MAX_GAP_S`). Bước chậm được bù ở các bước sau (`RealtimePacer`).
+  - Kết quả đo khi chạy đủ viewer + panel + cửa sổ camera + agent bridge, RL đi tới Phòng họp 2:
+    - viewer nhận 43 lần cập nhật/s (trước 19);
+    - khoảng cách giữa hai khung trung vị 20 ms (trước 41 ms);
+    - khung trễ >50 ms chiếm 6% (trước 28%).
+  - Kiểm thử: `python -m unittest tests.test_render_cost`.
+- Camera chống rung (chỉ phần hiển thị, giống gimbal; `controllers/camera_smoothing.py`). Khi đi, thân robot lắc làm camera rung:
+  - camera đầu lắc ngang ±2° (RL) đến ±4° (SONIC, đỉnh-đỉnh tới 26°), nghiêng ±1,5°, lệch ngang ~10 cm;
+  - hai ảnh liền nhau trên cửa sổ camera nhảy tới ~40 pixel;
+  - camera bám theo (follow) của viewer lấy hướng từ hông robot nên lắc theo.
+  Cách xử lý:
+  - hướng nhìn và vị trí được lọc 2 tầng (hằng số thời gian 0,3 s), giữ đường chân trời nằm ngang;
+  - dọc đường đi có bù độ trễ của bộ lọc, nên khung nhìn không tụt lại sau robot (lệch trung bình ~1 cm).
+  Đo trên chuyến tới Phòng họp 2 ở 0,8 m/s:
 
-Legacy A/B V2 còn được giữ qua `multi_route_enabled=false`; khi đó B vẫn UNSET.
-Các ví dụ A/B gần `(0,-4)` trong tài liệu V1 phía dưới không áp dụng cho V2.
+  | Camera | Giật ngang (m/s²) | Giật xoay (°/s²) |
+  |---|---|---|
+  | Camera đầu, RL | 1,70 → 0,16 | 311 → 17 |
+  | Camera đầu, SONIC | 1,41 → 0,34 | 353 → 38 |
+  | Camera follow, RL | 0,57 → 0,11 | 65 → 6 |
+  | Camera follow, SONIC | 1,14 → 0,30 | 291 → 33 |
 
-Rollback bằng `./run_sim.bat -Factory v1 -Controller locomotion`; chọn factory
-chỉ có hiệu lực khi khởi động phiên mới. Không chuyển môi trường khi đang chạy.
-Xem [báo cáo tích hợp V2](docs/factory_v2_integration_report.md).
-Hướng dẫn [Multi-Route GUI](docs/navigation/multi_route_gui_manual.md),
-[kiến trúc](docs/navigation/multi_route_architecture.md),
-[kết quả kiểm thử từng tuyến](docs/navigation/multi_route_test_report.md).
+  Khi rẽ, khung nhìn xoay theo trễ một chút như camera quay phim. Ô nhận diện được chiếu lại vào khung nhìn đã ổn định.
+  Dẫn đường vẫn dùng ảnh của camera thật. Kiểm thử: `python -m unittest tests.test_camera_smoothing`.
+## Mô hình robot trên MuJoCo: G1 Edu Ultimate C-U6 với tay Inspire
 
-## Automatic Patrol A/B — V1 / legacy
+Mô hình MuJoCo khớp với robot thật: thân 29 bậc tự do và 2 tay khéo léo Inspire RH56DFTP (trái/phải),
+tổng 41 bậc tự do, nặng 34,76 kg.
+- Tay lấy từ URDF chính thức `g1_29dof_rev_1_0_with_inspire_hand_FTP.urdf` của Unitree (repo unitree_ros,
+  commit cố định), lưu ở `assets/robot/upstream/`. `controllers/inspire_hand.py` gắn tay vào khi dựng cảnh.
+- Mỗi tay có 6 động cơ: ngón cái xoay và gập, ngón trỏ, giữa, áp út, út. Các đốt ngón còn lại gập theo
+  (liên động). 17 miếng cảm biến xúc giác mỗi tay chỉ có hình và khối lượng, chưa mô phỏng cảm biến.
+- RL và SONIC chỉ điều khiển 29 khớp thân. Ngón tay được giữ ở tư thế thả lỏng.
+- Va chạm của mỗi bàn tay với môi trường dùng một khối đơn giản. Lidar và camera mô phỏng không nhìn thấy tay.
+- Mỗi tay nặng hơn tay cao su cũ khoảng 0,7 kg. Động tác mời khách được chỉnh lại: tay trái đưa ra sau
+  nhiều hơn để cân bằng, tay phải mở rộng hơn.
+- Bật/tắt tay Inspire:
+  - trên bảng điều khiển, mục "Bàn tay robot", chọn "Tay Inspire RH56DFTP" hoặc "Tay cao su (cũ)";
+  - mô phỏng tự khởi động lại với mô hình mới, robot về vị trí xuất phát, giữ nguyên tốc độ và bộ điều khiển
+    (RL / SONIC) đang chọn;
+  - lựa chọn được lưu trong `configs/robot_hands.json` cho các lần chạy sau;
+  - chỉ áp dụng một lần chạy: `python scripts/run_mujoco_sim.py --hands rubber` (hoặc `--hands inspire`);
+  - tay cao su dùng lại mô hình gốc 29 bậc (`office_g1_rubber_hands.xml`) và góc tay mời khách cũ.
+- Dựng lại cảnh sau khi sửa: `python controllers/mujoco_scene.py` (dựng cả 2 loại tay). Tải lại mesh: `python scripts/download_mujoco_g1_meshes.py`.
+- Kiểm thử: `python -m unittest tests.test_inspire_hand`.
 
-Chạy `./run_sim.bat -Factory v1 -Controller locomotion`, mở panel **G1 PATROL NAVIGATION**.
-Mặc định vẫn MANUAL, A lấy từ robot, B chưa đặt. Nhập A/B, nhấn **Apply A/B + Validate Route**,
-cấu hình lịch rồi **START PATROL**. Bộ điểm đã thử: A gần `(0,-4)`, B `(0,-2.5)`.
-Mặc định chờ 5 giây, đến B chờ 10 giây, về A rồi nghỉ 5 giây trước lượt tiếp theo.
-Bật Repeat và đặt Max Cycles = 10 để chạy mười vòng A→B→A. Max Speed mặc định 0.35 m/s,
-cho phép 0.12–0.35 m/s; vẫn giảm tốc gần đích. Thời gian chờ dùng clock đã chọn;
-simulation chậm sẽ kéo dài thời gian chờ ngoài đời. Khi đang chờ tại A có thể sửa
-Interval/Speed rồi nhấn **Apply schedule / speed (while waiting)**.
-SPACE chỉ khóa camera Follow, không dừng robot hoặc tuần tra. X dừng lệnh tay / tạm dừng AUTO; Resume phải chủ động trên UI.
+## Chọn bộ điều khiển chuyển động trên MuJoCo: RL Locomotion / SONIC
 
-Patrol dùng A* và footprint trong làn cho phép, phản hồi PhysX và Locomotion RL hiện tại.
-Vật cản/người được đọc từ **SIM GROUND TRUTH**, chưa có AI perception. SONIC vẫn bị khóa.
-Xem [hướng dẫn GUI](docs/navigation/gui_manual.md), [kiến trúc](docs/navigation/architecture.md),
-[lịch tuần tra](docs/navigation/patrol_schedule.md), [kết quả kiểm thử](docs/navigation/navigation_test_report.md).
-Các test dùng Python Isaac Sim: `scripts/test_patrol.py`, `test_patrol_obstacles.py`, `test_patrol_gui.py`.
+Bảng điều khiển MuJoCo có khung **Bộ điều khiển chuyển động** với danh sách thả xuống:
+**RL Locomotion** (mặc định, policy Mjlab) hoặc **SONIC** (NVIDIA GEAR-SONIC: planner + encoder + decoder).
+Chỉ đổi được khi robot đứng yên, không lỗi, không đang dẫn đường hay cúi chào. Lần chọn SONIC đầu tiên
+sẽ nạp mô hình (cần chạy `python scripts/download_sonic.py` một lần, hoặc đặt 3 file ONNX vào `checkpoints/sonic/`).
 
-## SONIC integration status (2026-11-08)
+- `controllers/locomotion_switch.py`: adapter, giữ quyền ghi góc khớp. Khi đổi, ghi hệ số PD, giới hạn lực
+  và armature của bộ được chọn. SONIC dùng giá trị lúc huấn luyện (tần số riêng 10 Hz, tắt dần 2, armature theo động cơ).
+- `controllers/sonic_locomotion.py`: lõi SONIC. Lệnh vận tốc của bàn phím / dẫn đường / agent được đổi thành
+  chế độ idle / slowWalk / walk, hướng đi và hướng mặt cho planner.
+- Bàn phím, dẫn đường, né người, agent và cúi chào đều dùng chung cho cả hai bộ. Với SONIC, động tác cúi chào
+  và mời khách được trộn vào quỹ đạo tham chiếu (cúi từ hông khoảng 14°) chứ không ghi đè khớp.
+- SONIC lắc hông khi bước nhiều hơn RL (khoảng 19 cm so với 10 cm), nên khi SONIC chạy, dẫn đường đi cách tường
+  thêm 6 cm và lấy trung bình vận tốc trên một bước chân (1,2 s).
+- Đo trong mô phỏng: SONIC tới cửa phòng họp và cúi chào ở mọi tốc độ 0,22–1,0 m/s.
+  Phòng họp 3: 183 s ở 0,22 m/s (RL 185 s); 108 s ở 0,8 m/s (RL 88 s); 114 s ở 1,0 m/s (RL 81 s).
+- Điều chỉnh riêng khi chạy SONIC (RL giữ nguyên hoàn toàn):
+  - Phanh trước khúc cua sớm hơn, tính thêm khoảng 0,4 s robot còn trượt tiếp.
+  - Giới hạn vượt tốc kiểm tra theo vận tốc trung bình một bước chân, vì trong mỗi bước hông có lúc nhanh hơn
+    vận tốc trung bình khoảng 45 %.
+  - Khi kẹt sát tường thì tự lùi ra bằng bước ngang (không xoay tại chỗ), từ cách tường 5 cm thay vì 10 cm.
+  - Lệnh quay của bàn phím và dẫn đường được khuếch đại, để planner thực sự bước xoay.
+  - Giảm số lần planner lập lại quỹ đạo khi đi (mỗi lần lập lại, dáng đi bị trộn lại nên robot loạng choạng):
+    - hướng mặt so với hướng trung bình của 1 s gần nhất, không so với hông đang lắc từng bước;
+    - chừa vùng chết ±0,15 rad;
+    - lệnh gần 0 ngay sau khi đang đi được giữ thêm 0,3 s (lệnh đúng bằng 0 vẫn dừng ngay);
+    - khi đảo chiều quay thì bỏ phần hướng mặt còn dư.
+    Đi thẳng 0,8 m/s: lần lập lại quỹ đạo giảm từ 18 xuống 6 trong 6 s, lắc ngang từ 13,7 cm xuống 9,4 cm.
+    Dáng đi vẫn lắc hơn RL; đó là phong cách bước giống người của SONIC và khác biệt giữa hai trình mô phỏng.
+  - Bù tốc độ theo từng mức (`SPEED_OFFSET_TABLE`): ở tốc độ thấp robot đi chậm hơn tốc độ yêu cầu cho
+    planner khoảng 0,11 m/s nên vẫn cộng thêm 0,11; từ 0,5 m/s trở lên robot đi bằng hoặc nhanh hơn nên chỉ
+    cộng 0,05 (khi dẫn đường robot đi chậm hơn đi thẳng khoảng 0,05 vì phải lái liên tục), về 0 ở 1,0 m/s.
+    Trước đây cộng cố định 0,11 ở mọi tốc độ: robot vượt lệnh, có lúc lên 1,31 m/s (sát ngưỡng lỗi 1,3), và
+    bộ hãm vượt tốc phải kéo lại liên tục nên lúc nhanh lúc chậm trên đường thẳng (lệnh 0,8: trung bình từng
+    giây dao động 0,54–1,10 m/s). Đo lại: hành lang thẳng (tay Inspire / tay cao su) 0,8 → 0,84 / 0,81,
+    1,0 → 1,02 / 1,00 m/s; đoạn đi thẳng khi dẫn đường 0,6 → 0,63, 0,8 → 0,79, 1,0 → 0,92 m/s.
+  - Hãm vượt tốc (lưới an toàn): nếu vận tốc trung bình một bước chân vượt lệnh quá 0,05 m/s thì giảm từ từ
+    tốc độ yêu cầu cho planner (hằng số thời gian 1,5 s, giảm tối đa 0,4 m/s).
+  - Giới hạn còn lại của SONIC khi đi nhanh: hướng đi thực trễ sau hướng được lệnh 10–50° (nhất là sau khúc
+    cua) và hông lắc ngang nhiều. Ở hành lang hẹp 1,66 m, bộ an toàn thấy robot đang trôi về phía tường nên
+    dừng lại, lập lại đường rồi bước ngang về làn — mất 5–10 s mỗi lần. Bộ an toàn không được nới cho SONIC.
+    Ví dụ từ vị trí xuất phát tới Phòng họp 2 ở 0,8 m/s: RL 57 s di chuyển (đoạn thẳng đều 0,73–0,77 m/s),
+    SONIC 70–120 s tùy lần (do số lần dừng an toàn). Cần đi nhanh (≥ 0,6 m/s) đều thì dùng RL Locomotion.
+- Dẫn đường đi liền qua các điểm nối (đường thẳng → cung cua → đường thẳng). Trước đây robot bò 0,10 m/s
+  ở 0,5 m cuối mỗi chặng và dừng quay tại chỗ ở đầu chặng mới, nên mỗi khúc cua mất khoảng 10 s.
+  Giờ chỉ giảm tốc khi tới đích hoặc ở góc gấp phải quay tại chỗ. Mỗi khúc cua còn khoảng 4 s.
+- Khi dẫn đường ở tốc độ cao, lệnh vượt giới hạn của policy được thu nhỏ đều theo vx/vy, giữ hướng đi
+  (trước đây báo lỗi "Navigation velocity exceeds policy range" và dừng vòng lặp mô phỏng).
+- Kiểm thử: `python -m unittest tests.test_sonic_locomotion`.
+
+## SONIC integration status on Isaac Sim (2026-11-08)
 
 **PARTIALLY IMPLEMENTED. SONIC does not yet control G1 in PhysX.**
 Default `run_sim.bat` continues using the verified Locomotion RL backend.
@@ -178,11 +247,9 @@ See [run instructions](docs/sonic_integration/run_instructions.md),
 Large SONIC weights stay local and are reproducibly downloaded with
 `scripts/download_sonic.py`; existing locomotion weights and factory assets are preserved.
 
-Giao diện G1 Keyboard Control/Head Camera là **Isaac Sim**. Blender dùng để sửa mô hình tại blender/factory.blend, sau đó xuất USD để Isaac chạy mô phỏng. Hướng dẫn hai ứng dụng và cập nhật mô hình: docs/blender_isaac_workflow.md. Gizmo biên tập được ẩn riêng khỏi khung head camera.
+Giao diện G1 Keyboard Control/Head Camera là **Isaac Sim**. Bản đồ văn phòng dựng bằng Blender qua `scripts/build_v10.py` (kết quả trong `output/`), xuất USD `assets/office/map_v10.usdc`. Gizmo biên tập được ẩn riêng khỏi khung head camera.
 
-Một nhà xưởng Blender 10×10 m, một Unitree G1 29-DOF, policy velocity ONNX chính thức của Unitree và điều khiển bàn phím trên NVIDIA Isaac Sim. Chỉ mô phỏng bằng PhysX; không robot thật, ROS, Navigation hoặc training.
-
-**Cập nhật:** robot bắt đầu tại cửa, world xyz sàn [0,-4,0], quay mặt +Y vào nhà xưởng. Đã port và thử policy G1 velocity chính thức từ Unitree RL Mjlab: A/← và D/→ quay tại chỗ bằng joint targets + PhysX với vx=vy=0. Policy Unitree RL Lab cũ được giữ nguyên để đối chiếu. Phím vật lý Windows vẫn cần checklist thủ công; bài tự động dùng Carb logical keyboard. Xem docs/entrance_in_place_turning.md cho hợp đồng policy và kết quả hiện hành.
+**Lịch sử policy:** đã port và thử policy G1 velocity chính thức từ Unitree RL Mjlab: A/← và D/→ quay tại chỗ bằng joint targets + PhysX với vx=vy=0. Policy Unitree RL Lab cũ được giữ nguyên để đối chiếu. Phím vật lý Windows vẫn cần checklist thủ công; bài tự động dùng Carb logical keyboard. Xem docs/entrance_in_place_turning.md cho hợp đồng policy và kết quả hiện hành.
 
 Policy mới đã quay trái khoảng +155.82° và phải -128.30° trong 5 giây, độ dịch chuyển ngang tối đa khoảng 0.10/0.12 m. docs/turning_check.md là kết quả lịch sử của policy cũ, không phải policy mặc định hiện tại.
 
@@ -244,11 +311,10 @@ factory_v3\
 ├── run_sim.bat
 ├── run_sim.sh             # launcher Linux server
 ├── run_chat_ui.bat
-├── blender\                 # factory.blend và script dựng lại
-├── assets\factory\          # factory.usd, factory_physics.usd, manifest
+├── assets\office\           # bản đồ văn phòng V10 (USD)
 ├── assets\robot\            # USD G1 chính thức và scene test sinh lại
 ├── checkpoints\             # policy thật và deploy/provenance
-├── configs\factory_g1.json  # factory, spawn, checkpoint, timing, render/camera
+├── configs\factory_v2.json  # bản đồ văn phòng, spawn, checkpoint, timing, render/camera
 ├── configs\keyboard.yaml    # mapping, tốc độ, ramp, safe reset
 ├── configs\locomotion_mjlab.yaml # contract policy mới, 98 obs -> 29 actions
 ├── configs\locomotion.yaml  # contract policy cũ được giữ nguyên
@@ -258,7 +324,7 @@ factory_v3\
 └── docs\                    # báo cáo môi trường và các bước kiểm thử
 ```
 
-configs/factory_g1.json cấu hình đường factory/checkpoint, spawn override [0,-4,0], heading 90°, timestep, control rate và render. Physics dt=0.005 s, policy 50 Hz là contract hiện đã kiểm chứng; thay timing tùy ý bị từ chối. keyboard_overrides.max_yaw_rate=0.6 áp dụng cho policy mới, được ưu tiên hơn giá trị trong keyboard.yaml. Checkpoint thay thế phải đúng hash/interface tương ứng, không chỉ đổi tên file. Đoạn sàn nối EntranceApron bên ngoài cửa hỗ trợ lùi ra ngoài; không đè lên sàn nhà xưởng.
+configs/factory_v2.json cấu hình bản đồ văn phòng, checkpoint, điểm xuất phát, timestep, control rate và render. Physics dt=0.005 s, policy 50 Hz là contract hiện đã kiểm chứng; thay timing tùy ý bị từ chối. keyboard_overrides.max_yaw_rate=0.6 áp dụng cho policy mới, được ưu tiên hơn giá trị trong keyboard.yaml. Checkpoint thay thế phải đúng hash/interface tương ứng, không chỉ đổi tên file. Đoạn sàn nối EntranceApron bên ngoài cửa hỗ trợ lùi ra ngoài; không đè lên sàn nhà xưởng.
 
 Renderer RaytracedLighting, TAA, chất lượng thấp, viewport chính 960×640 và preview đầu 320×180, một G1/một environment, không depth/LiDAR/path tracing. Backend mặc định Direct3D12 trên Windows để tránh lỗi shader Vulkan đã gặp với driver hiện có; có thể chọn vulkan trong config để chẩn đoán, chưa coi là ổn định. Không sửa cài đặt hệ thống hoặc driver.
 

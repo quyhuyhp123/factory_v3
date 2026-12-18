@@ -4,15 +4,26 @@ import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+try:
+    from controllers.inspire_hand import DEFAULT_HANDS, HAND_OPTIONS, attach_inspire_hands
+    from controllers.manipulation_objects import SURFACE_CONTYPE, add_objects
+    from controllers.mesh_lod import apply_visual_lod, ensure_lod_files
+except ModuleNotFoundError:                     # run as a script: python controllers/mujoco_scene.py
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from controllers.inspire_hand import DEFAULT_HANDS, HAND_OPTIONS, attach_inspire_hands
+    from controllers.manipulation_objects import SURFACE_CONTYPE, add_objects
+    from controllers.mesh_lod import apply_visual_lod, ensure_lod_files
+
 ROOT = Path(__file__).resolve().parents[1]
 G1_SOURCE_XML = ROOT / "checkpoints/unitree_g1_mjlab_velocity_v0/g1_source.xml"
 DEPLOY_JSON = ROOT / "checkpoints/unitree_g1_mjlab_velocity_v0/deploy.json"
 LOCO_CFG = ROOT / "configs/locomotion_mjlab.yaml"
 FACTORY_CFG = ROOT / "configs/factory_v2.json"
-ROUTES_CFG = ROOT / "configs/patrol_routes.json"
 BLOCKER_CFG = ROOT / "configs/blocker_humans.json"
 OUT_DIR = ROOT / "assets/robot/mujoco_g1"
-SCENE_XML = OUT_DIR / "office_g1.xml"
+SCENE_XML = OUT_DIR / "office_g1.xml"                       # Inspire hands (real robot)
+SCENE_XML_RUBBER = OUT_DIR / "office_g1_rubber_hands.xml"   # original rubber hands
 
 
 def _armature_and_effort(joint_name: str):
@@ -63,7 +74,7 @@ class _OfficeV10Builder:
         self.carpet = (0.56, 0.58, 0.54, 1.0)
         self.glass = (0.42, 0.66, 0.74, 0.38)
 
-    def _emit_geom(self, gtype, loc, size, rgba, rot=(0.0, 0.0, 0.0), prefix="v10"):
+    def _emit_geom(self, gtype, loc, size, rgba, rot=(0.0, 0.0, 0.0), prefix="v10", contype=0):
         self.count += 1
         attrs = {
             "name": f"{prefix}_{self.count}",
@@ -71,7 +82,7 @@ class _OfficeV10Builder:
             "pos": f"{loc[0]:.4f} {loc[1]:.4f} {loc[2]:.4f}",
             "size": " ".join(f"{max(1e-4, float(v)):.4f}" for v in size),
             "rgba": f"{rgba[0]:.3f} {rgba[1]:.3f} {rgba[2]:.3f} {rgba[3]:.3f}",
-            "contype": "0",
+            "contype": str(contype),
             "conaffinity": "0",
             "group": "1",
         }
@@ -80,9 +91,10 @@ class _OfficeV10Builder:
             attrs["quat"] = f"{qw:.5f} {qx:.5f} {qy:.5f} {qz:.5f}"
         ET.SubElement(self.worldbody, "geom", **attrs)
 
-    def box(self, name, loc, dim, rgba, rot=(0.0, 0.0, 0.0)):
+    def box(self, name, loc, dim, rgba, rot=(0.0, 0.0, 0.0), contype=0):
         # Blender box dimensions are full extents; MuJoCo box sizes are half extents.
-        self._emit_geom("box", loc, (dim[0] / 2.0, dim[1] / 2.0, dim[2] / 2.0), rgba, rot=rot, prefix=name)
+        self._emit_geom("box", loc, (dim[0] / 2.0, dim[1] / 2.0, dim[2] / 2.0), rgba, rot=rot, prefix=name,
+                        contype=contype)
 
     def cyl(self, name, loc, rad, depth, rgba, rot=(0.0, 0.0, 0.0)):
         # MuJoCo cylinder size is (radius, half_height).
@@ -101,7 +113,9 @@ class _OfficeV10Builder:
         for z in (0.05, 2.85):
             self.box("rail", (x, (lo + hi) / 2.0, z), (0.08, hi - lo, 0.07), self.black)
 
-    def desk_unit(self, x, y, desk_dim=(2.0, 1.0, 0.07), desk_rgba=None, rotate_neg90=False):
+    def desk_unit(self, x, y, desk_dim=(2.0, 1.0, 0.07), desk_rgba=None, yaw=0.0, top_contype=0):
+        """Desk + monitor + chair. yaw=0: monitor on the +y side, the seated person faces +y.
+        top_contype != 0: objects can stand on the desk top (controllers/manipulation_objects.py)."""
         desk_rgba = desk_rgba or self.white
         parts = [
             ("box", (0.0, 0.0, 0.74), desk_dim, desk_rgba),
@@ -113,11 +127,12 @@ class _OfficeV10Builder:
             ("box", (0.0, -1.08, 0.78), (0.50, 0.08, 0.58), self.black),
             ("cyl", (0.0, -0.85, 0.23), (0.06, 0.44), self.steel),
         ]
-        rot = (0.0, 0.0, -math.pi / 2.0) if rotate_neg90 else (0.0, 0.0, 0.0)
-        for kind, (dx, dy, z), sz, rgba in parts:
-            px, py = (x + dy, y - dx) if rotate_neg90 else (x + dx, y + dy)
+        rot = (0.0, 0.0, yaw)
+        c, s = math.cos(yaw), math.sin(yaw)
+        for i, (kind, (dx, dy, z), sz, rgba) in enumerate(parts):
+            px, py = x + dx * c - dy * s, y + dx * s + dy * c
             if kind == "box":
-                self.box("desk", (px, py, z), sz, rgba, rot=rot)
+                self.box("desk", (px, py, z), sz, rgba, rot=rot, contype=top_contype if i == 0 else 0)
             else:
                 self.cyl("chair", (px, py, z), sz[0], sz[1], rgba)
 
@@ -196,15 +211,22 @@ class _OfficeV10Builder:
         for a, b in ((239, 300), (328, 429), (460, 573), (604, 701)):
             self.glasswall(X(803), Y(b), Y(a))
 
-        # Workstations (east + center + executive west)
+        # Debug room workstations (south of the Work area)
         for x in (2.2, 6.7):
-            for y in (2.7, 8.2, 11.7, 15.1, 17.5):
-                self.desk_unit(x, y)
-        for x in (-4.85, -1.30):
-            for y in (8.2, 11.7, 15.1, 17.5):
-                self.desk_unit(x, y)
-        for cy in (7.85, 10.85, 13.85, 16.85):
-            self.desk_unit(-9.45, cy, desk_dim=(2.48, 1.10, 0.07), desk_rgba=self.wood, rotate_neg90=True)
+            self.desk_unit(x, 2.7)
+        # Work area: 4 pods of 4 desks pushed together; the two rows face each other
+        # (monitors back to back on the middle seam, chairs on the outside).
+        for cx in (-3.075, 4.45):
+            for cy in (9.95, 16.3):
+                for side in (-1.0, 1.0):
+                    self.desk_unit(cx + side * 1.0, cy - 0.5)                # south row faces north
+                    self.desk_unit(cx + side * 1.0, cy + 0.5, yaw=math.pi)   # north row faces south
+        # Executive desks along the west wall: 3, evenly spaced between the south and north walls
+        lo, hi = Y(701), Y(392)
+        for k in range(3):
+            self.desk_unit(-9.45, lo + (hi - lo) * (2 * k + 1) / 6.0,
+                           desk_dim=(2.48, 1.10, 0.07), desk_rgba=self.wood, yaw=-math.pi / 2.0,
+                           top_contype=SURFACE_CONTYPE)                # the water bottle stands here
 
         # Cafe lounge tables, chairs, coffee bar & panoramic window
         for x, y in ((16.9, 16.7), (19.0, 19.4)):
@@ -316,11 +338,18 @@ def _add_blocker_box(worldbody, idx: int):
                   rgba="0.85 0.80 0.62 1", contype="0", conaffinity="0", group="1")
 
 
-def build_office_scene(output_path: Path = SCENE_XML) -> Path:
+def scene_xml(hands: str = DEFAULT_HANDS) -> Path:
+    """Scene file for the chosen hands ("inspire" or "rubber")."""
+    if hands not in HAND_OPTIONS:
+        raise ValueError(f"Unknown hands {hands!r}")
+    return SCENE_XML if hands == "inspire" else SCENE_XML_RUBBER
+
+
+def build_office_scene(output_path: Path | None = None, hands: str = DEFAULT_HANDS) -> Path:
+    output_path = scene_xml(hands) if output_path is None else output_path
     deploy = json.loads(DEPLOY_JSON.read_text(encoding="utf-8"))
     loco_cfg = json.loads(LOCO_CFG.read_text(encoding="utf-8"))
     factory_cfg = json.loads(FACTORY_CFG.read_text(encoding="utf-8"))
-    routes = json.loads(ROUTES_CFG.read_text(encoding="utf-8"))
     blocker_cfg = json.loads(BLOCKER_CFG.read_text(encoding="utf-8"))
 
     joint_names = list(loco_cfg["policy_joint_names"])
@@ -351,6 +380,13 @@ def build_office_scene(output_path: Path = SCENE_XML) -> Path:
         asset, "texture", name="skybox", type="skybox", builtin="gradient",
         rgb1="0.78 0.86 0.94", rgb2="0.93 0.95 0.98", width="256", height="256",
     )
+
+    if hands == "inspire":
+        # G1 Edu Ultimate C-U6: two Inspire RH56DFTP hands instead of the rubber hands (41 DoF).
+        attach_inspire_hands(root)
+
+    # Display meshes: draw the simplified copies (controllers/mesh_lod.py); physics and sensors unchanged.
+    apply_visual_lod(root, output_path.parent / root.find("compiler").get("meshdir", ""))
 
     for joint in root.iter("joint"):
         jname = joint.get("name", "")
@@ -409,6 +445,8 @@ def build_office_scene(output_path: Path = SCENE_XML) -> Path:
         _add_blocker_human(worldbody, i, blocker_cfg.get("uniform", {}))
     for i in range(int(blocker_cfg.get("max_boxes", 3))):
         _add_blocker_box(worldbody, i)
+    # Objects to pick up (the water bottle) are not part of the file: load_scene_model adds them
+    # only when manipulation is enabled (configs/manipulation.json).
 
     actuator = root.find("actuator")
     if actuator is None:
@@ -428,6 +466,27 @@ def build_office_scene(output_path: Path = SCENE_XML) -> Path:
     return output_path
 
 
+def load_scene_model(scene_path, objects=()):
+    """MjModel of a generated scene; rebuilds missing simplified display meshes first
+    (they are git-ignored, so a fresh checkout has none).
+
+    `objects` (configs/manipulation.json entries, e.g. the water bottle) are added as free bodies
+    after everything else. Without them the model is exactly the scene file: even an object
+    resting untouched on a desk changes the solver's rounding, and some walking runs (the RL bow
+    at Phong_Hop_2) are sensitive to that, so objects are only loaded when manipulation is on."""
+    import mujoco
+    ensure_lod_files(scene_path)
+    if not objects:
+        return mujoco.MjModel.from_xml_path(str(scene_path))
+    root = ET.parse(scene_path).getroot()
+    compiler = root.find("compiler")
+    meshdir = (Path(scene_path).resolve().parent / compiler.get("meshdir", "")).resolve()
+    compiler.set("meshdir", meshdir.as_posix())         # from a string: no file to resolve it from
+    add_objects(root.find("worldbody"), objects)
+    return mujoco.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
+
+
 if __name__ == "__main__":
-    p = build_office_scene()
-    print(f"Built exact Blender V10 MuJoCo scene: {p}")
+    for kind in HAND_OPTIONS:
+        p = build_office_scene(hands=kind)
+        print(f"Built exact Blender V10 MuJoCo scene ({kind} hands): {p}")

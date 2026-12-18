@@ -1,6 +1,6 @@
 """Keyboard -> bounded velocity commands only. No robot pose/network calls."""
 from pathlib import Path
-import json,math
+import math
 
 PROJECT_ROOT=Path(__file__).resolve().parents[1]
 

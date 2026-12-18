@@ -49,7 +49,7 @@ def inflate(lane_map,extra):
 def path_length(path): return sum(math.dist(a,b) for a,b in pairwise(path))
 
 
-def plan_free_trip(grid,position,goal,goal_yaw=None,label='GOAL',extra=None,fixed=None,live=None,allow_fixed=True,speed=None):
+def plan_free_trip(grid,position,goal,goal_yaw=None,label='GOAL',extra=None,fixed=None,live=None,allow_fixed=True,speed=None,gait_gap=0.,escape_clearance=.10):
     """grid/fixed: OccupancyGrid-like (.map) with / without perceived obstacles.
     live: callable returning the controller's current grid, so edge safety
     checks always use the newest obstacle map. Returns the plan dict used by
@@ -60,8 +60,10 @@ def plan_free_trip(grid,position,goal,goal_yaw=None,label='GOAL',extra=None,fixe
     if lane.free_space is None: raise NoValidPath('Free trips need the scanned free-space map')
     refs=[]; edges=[]; points=[position]; names=['START']; start=position
     if not lane.safe(position):
-        if not RelaxedMap(lane).safe(position,.10):
-            raise ValueError('Unsafe localization: robot body is within 10 cm of a wall/obstacle; drive it clear manually first')
+        # escape_clearance: body clearance needed to back out automatically (10 cm; a
+        # controller that sways/coasts more, SONIC, asks for the 5 cm physical limit).
+        if not RelaxedMap(lane).safe(position,escape_clearance):
+            raise ValueError(f'Unsafe localization: robot body is within {100*escape_clearance:.0f} cm of a wall/obstacle; drive it clear manually first')
         clear=planner_for(lane).escape_point(position)
         if clear is None: raise NoValidPath('ESCAPE: no clear way out of the tight spot')
         edges.append({'id':'ESCAPE','start_node':'START','end_node':'CLEAR','path':[position,clear],'grid':LiveLeg(live,relaxed=True),'goal':clear,'relaxed':True})
@@ -90,7 +92,7 @@ def plan_free_trip(grid,position,goal,goal_yaw=None,label='GOAL',extra=None,fixe
     meta=[{} for _ in clean[1:]]
     check=planner_for(maps[used]).exact_segment
     lanes=lanes_for(lane)
-    if lanes is not None: clean,meta=lanes.for_speed(speed).apply(clean,check)
+    if lanes is not None: clean,meta=lanes.for_speed(speed,gait_gap).apply(clean,check)
     turning=turning_config()
     if turning: clean,meta=round_corners(clean,meta,check,turning)
     groups=[]                                   # consecutive arc segments -> one curved edge

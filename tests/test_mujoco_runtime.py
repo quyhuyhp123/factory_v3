@@ -1,11 +1,15 @@
 """End-to-end verification of MuJoCo Unitree G1 runtime + MultiRouteController + Agent Bridge."""
 import copy
 import math
+import os
 import time
+import types
 import unittest
+from unittest import mock
 import requests
 
-from controllers.mujoco_runtime import MujocoRuntime
+import controllers.mujoco_runtime as runtime_module
+from controllers.mujoco_runtime import MujocoRuntime, RealtimePacer
 
 
 class MujocoRuntimeTests(unittest.TestCase):
@@ -166,6 +170,146 @@ class MujocoRuntimeTests(unittest.TestCase):
         finally:
             rt.close()
 
+    def test_bow_only_greeting_keeps_arms_still(self):
+        from agent.tools import RobotTools
+        rt = MujocoRuntime(agent_bridge=True, bridge_port=0)
+        base = f"http://127.0.0.1:{rt.agent_session.bridge.port}"
+        try:
+            tools = RobotTools({"robot_bridge_url": base, "http_timeout_seconds": 3})
+            out = tools.call("bow", {}, tools.read("/status")["motion_token"], "llm-bow-only-1")
+            self.assertEqual(out["status"], "QUEUED")
+            names = rt.articulation.dof_names
+            idx_waist = names.index("waist_pitch_joint")
+            arms = [names.index(n) for n in ("right_shoulder_roll_joint", "right_shoulder_pitch_joint",
+                                             "left_shoulder_roll_joint", "left_shoulder_pitch_joint")]
+            arm0 = [rt.last_state["joint_positions_rad"][i] for i in arms]
+            p0 = tuple(rt.last_state["base_position_m"][:2])
+            min_z, max_bow, max_drift, max_arm = 10.0, 0.0, 0.0, 0.0
+            for _ in range(280):
+                rt.step_once()
+                st = rt.last_state
+                min_z = min(min_z, st["base_position_m"][2])
+                max_bow = max(max_bow, st["joint_positions_rad"][idx_waist])
+                max_drift = max(max_drift, math.dist(p0, st["base_position_m"][:2]))
+                max_arm = max(max_arm, max(abs(st["joint_positions_rad"][i] - a) for i, a in zip(arms, arm0)))
+            self.assertIsNone(rt.fault)
+            self.assertFalse(rt.greeting.active)
+            self.assertGreater(min_z, 0.75)
+            self.assertLess(max_drift, 0.08, f"Robot lunged during bow-only greeting: {max_drift:.3f}m")
+            self.assertGreater(max_bow, 0.18, f"Robot did not bow enough: {max_bow:.3f} rad")
+            self.assertLess(max_arm, 0.2, f"Arms moved during bow-only greeting: {max_arm:.3f} rad")
+            events = requests.get(base + "/events?since=0", timeout=3).json()["events"]
+            greetings = [e for e in events if e["event_type"] == "ARRIVAL_GREETING"]
+            self.assertEqual([g["message"] for g in greetings], ["Xin chào bạn!"])
+        finally:
+            rt.close()
+
+    def test_give_directions_points_the_way_without_walking(self):
+        # "Chỉ đường": the tool waits for the planned directions; the robot turns, points with the
+        # left arm, turns back and stays where it is (no trip is started).
+        import threading
+        from agent.tools import RobotTools
+        from navigation.local_planner import pose, wrap
+        rt = MujocoRuntime(agent_bridge=True, bridge_port=0)
+        base = f"http://127.0.0.1:{rt.agent_session.bridge.port}"
+        try:
+            for _ in range(50):
+                rt.step_once()
+            tools = RobotTools({"robot_bridge_url": base, "http_timeout_seconds": 3})
+            token = tools.read("/status")["motion_token"]
+            x0, y0, yaw0 = pose(rt.last_state)
+            box = {}
+            worker = threading.Thread(target=lambda: box.update(out=tools.call(
+                "give_directions", {"location_id": "Ban_Anh_Phong"}, token, "dir-1")), daemon=True)
+            worker.start()
+            phases, min_z, arm_dir = set(), 10.0, None
+            for _ in range(int(25 / rt.control_dt)):
+                rt.step_once()
+                if rt.agent_session.directions:
+                    time.sleep(0.002)
+                min_z = min(min_z, rt.last_state["base_position_m"][2])
+                phases.add(rt.greeting.phase)
+                if rt.greeting.phase == "POINT" and rt.greeting.elapsed > 2.0 and arm_dir is None:
+                    import mujoco
+                    m, d, side = rt.model, rt.data, rt.greeting.side
+                    sh = d.xpos[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"{side}_shoulder_pitch_link")]
+                    wr = d.xpos[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"{side}_wrist_yaw_link")]
+                    arm_dir = math.atan2(wr[1] - sh[1], wr[0] - sh[0])
+                if not worker.is_alive() and len(phases) > 1 and not rt.greeting.active:
+                    break
+            worker.join(1)
+            out = box.get("out")
+            self.assertIsNotNone(out, "give_directions returned no answer")
+            self.assertEqual(out["status"], "COMPLETED")
+            self.assertGreaterEqual(len(out["steps"]), 2)
+            self.assertIn("vào Khu Làm việc", out["summary"])
+            self.assertIn("Bàn anh Phong", out["arrival"]["text"])
+            self.assertIn("giơ tay", out["robot_gesture"])
+            self.assertTrue({"POINT", "TURN_BACK"} <= phases, phases)
+            # Points along the first leg (north up the corridor from the spawn) within 15 deg.
+            self.assertIsNotNone(arm_dir)
+            self.assertLess(abs(math.degrees(wrap(arm_dir - math.pi / 2))), 15.0)
+            x1, y1, yaw1 = pose(rt.last_state)
+            self.assertIsNone(rt.fault)
+            self.assertGreater(min_z, 0.72)
+            self.assertLess(math.dist((x0, y0), (x1, y1)), 0.35, "Robot walked instead of pointing")
+            self.assertLess(abs(math.degrees(wrap(yaw1 - yaw0))), 8.0, "Robot did not turn back to the person")
+            self.assertIsNone(rt.patrol.route_plan)
+            self.assertIsNone(rt.patrol.destination)
+        finally:
+            rt.close()
+
+    def test_bow_after_trip_to_meeting_room_2_holds_position(self):
+        # Regression (log 20261210_140240): after stepping aside and turning at Phong_Hop_2 the RL robot
+        # tipped into walking during the bow and slid ~0.7 m / turned ~25 deg. The bow now holds its pose.
+        from controllers.arrival_greeting import wrap
+        from navigation.local_planner import pose
+        rt =MujocoRuntime(agent_bridge=False, enable_perception=True, hands="inspire")
+        try:
+            for _ in range(50):
+                rt.step_once()
+            rt.patrol.set_speed(0.6)
+            rt.patrol.navigate_to_location("Phong_Hop_2")
+            p_bow = yaw_bow = None
+            max_drift = max_turn = 0.0
+            seen = False
+            for _ in range(int(120 / rt.control_dt)):
+                rt.step_once()
+                st = rt.last_state
+                seen = seen or rt.greeting.active
+                if rt.greeting.phase == "BOW_AND_INVITE":
+                    x, y, yaw = pose(st)
+                    if p_bow is None:
+                        p_bow, yaw_bow = (x, y), yaw
+                    max_drift = max(max_drift, math.dist(p_bow, (x, y)))
+                    max_turn = max(max_turn, abs(wrap(yaw - yaw_bow)))
+                if seen and not rt.greeting.active:
+                    break
+            self.assertIsNotNone(p_bow, "Greeting never reached the bow")
+            self.assertIsNone(rt.fault)
+            self.assertFalse(rt.greeting.active)
+            self.assertLess(max_drift, 0.08, f"Robot slid during the bow: {max_drift:.3f} m")
+            self.assertLess(math.degrees(max_turn), 8.0, f"Robot turned during the bow: {math.degrees(max_turn):.0f} deg")
+        finally:
+            rt.close()
+
+    def test_bow_hold_command_only_for_rl(self):
+        from controllers.arrival_greeting import ArrivalGreeting
+        policy = types.SimpleNamespace(uses_gesture_mask=True)
+        state = {"base_position_m": [1.0, 2.0, 0.78], "base_orientation_wxyz": [1.0, 0.0, 0.0, 0.0]}
+        rt = types.SimpleNamespace(policy=policy, last_state=state, hands="inspire")
+        g = ArrivalGreeting(rt)
+        self.assertEqual(g._bow_hold_command(1.0, 2.0, 0.0), [0.0, 0.0, 0.0])     # anchors here
+        vx, vy, wz = g._bow_hold_command(1.1, 2.0, 0.05)                           # slid forward, turned left
+        self.assertLess(vx, 0.0)
+        self.assertLess(wz, 0.0)
+        vx, vy, wz = g._bow_hold_command(5.0, 2.0, 0.0)                            # far: clamped
+        self.assertGreaterEqual(vx, -0.3)
+        policy.uses_gesture_mask = False                                            # SONIC: never commands
+        self.assertEqual(g._bow_hold_command(1.1, 2.0, 0.05), [0.0, 0.0, 0.0])
+        g.cancel()
+        self.assertIsNone(g.bow_anchor)
+
     def test_semantic_zone_outside_door_vs_inside_and_no_greet_for_debug(self):
         from agent.tools import RobotTools
         rt = MujocoRuntime(agent_bridge=True, bridge_port=0)
@@ -198,6 +342,74 @@ class MujocoRuntimeTests(unittest.TestCase):
             self.assertFalse(rt.greeting.active)
         finally:
             rt.close()
+
+
+class RealtimePacerTest(unittest.TestCase):
+    """The viewer loop keeps real time on average: a slow step (lidar + camera scan, ~0.1 s) is
+    made up by the next steps. Sleeping "20 ms minus this step" ran the simulation at ~0.8x."""
+
+    def run_steps(self, costs, max_lag_s=0.25):
+        clock = [0.0]
+        pacer = RealtimePacer(0.02, max_lag_s=max_lag_s, clock=lambda: clock[0],
+                              sleep=lambda s: clock.__setitem__(0, clock[0] + s))
+        pacer.reset()
+        for cost in costs:
+            clock[0] += cost               # the step itself
+            pacer.wait()
+        return clock[0]
+
+    def test_slow_steps_are_made_up(self):
+        costs = ([0.1] + [0.004] * 10) * 20           # scan every 11 steps, cheap steps between
+        self.assertAlmostEqual(self.run_steps(costs), 0.02 * len(costs), places=6)
+
+    def test_fast_steps_wait_for_real_time(self):
+        self.assertAlmostEqual(self.run_steps([0.001] * 50), 1.0, places=6)
+
+    def test_slack_tells_the_viewer_loop_whether_it_is_on_time(self):
+        clock = [0.0]
+        pacer = RealtimePacer(0.02, clock=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + s))
+        pacer.reset()
+        clock[0] += 0.004                                  # a cheap step: time left to refresh the viewer
+        self.assertAlmostEqual(pacer.slack(), 0.016)
+        pacer.wait()
+        clock[0] += 0.06                                   # a scan step: behind, skip the refresh
+        self.assertLess(pacer.slack(), 0.0)
+
+    def test_too_far_behind_is_dropped_not_raced(self):
+        wall = self.run_steps([1.0] + [0.001] * 10)    # e.g. a debugger pause
+        self.assertAlmostEqual(wall, 1.0 + 0.02 * 10, places=6)    # then back to 20 ms steps
+
+
+@unittest.skipUnless(os.name == "nt", "Windows key polling")
+class WindowsKeyPollTest(unittest.TestCase):
+    """The live key poll reads the foreground title with InternalGetWindowText. GetWindowTextW
+    sends WM_GETTEXT to our own MuJoCo viewer window and waited ~150 ms per control step for its
+    render thread: with the viewer focused the simulation ran at ~0.1x real time."""
+
+    def poll(self, title, held=()):
+        def internal_text(hwnd, buf, size):
+            buf.value = title
+            return len(title)
+
+        def blocking_text(*_):
+            raise AssertionError("GetWindowTextW blocks on our own viewer window")
+
+        user32 = types.SimpleNamespace(
+            GetForegroundWindow=lambda: 42,
+            InternalGetWindowText=internal_text,
+            GetWindowTextW=blocking_text,
+            GetAsyncKeyState=lambda vk: 0x8000 if vk in held else 0,
+        )
+        with mock.patch.object(runtime_module.ctypes, "windll", types.SimpleNamespace(user32=user32)):
+            return runtime_module._poll_windows_drive_keys(0.35, 0.25, 0.2, 0.45)
+
+    def test_viewer_focused_keys_drive_without_get_window_text(self):
+        self.assertEqual(self.poll("MuJoCo : g1_office", held=(0x57,)), (0.35, 0.0, 0.0))   # W
+        self.assertEqual(self.poll("MuJoCo : g1_office", held=(0x25,)), (0.0, 0.0, 0.45))   # Left
+        self.assertIsNone(self.poll("MuJoCo : g1_office"))
+
+    def test_other_window_focused_is_ignored(self):
+        self.assertIsNone(self.poll("Visual Studio Code", held=(0x57,)))
 
 
 if __name__ == "__main__":

@@ -31,7 +31,7 @@ class PatrolController:
         def load(name): return json.loads((ROOT/'configs'/name).read_text(encoding='utf-8-sig'))
         self.factory_id=runtime.factory_cfg.get('factory_id','v1')
         self.user_config_path=runtime.factory_cfg.get('patrol_user_config','configs/patrol_user.json')
-        self.config=load('navigation.json'); self.map_config=json.loads((ROOT/runtime.factory_cfg.get('navigation_map','configs/navigation_map.json')).read_text(encoding='utf-8-sig'))
+        self.config=load('navigation.json'); self.map_config=json.loads((ROOT/runtime.factory_cfg.get('navigation_map','configs/navigation_map_v2.json')).read_text(encoding='utf-8-sig'))
         if self.factory_id=='v2':
             if self.map_config.get('factory_id')!='v2' or self.map_config.get('source_factory_sha256')!=runtime.factory_cfg.get('source_factory_sha256'):
                 raise ValueError('Factory V2 navigation map identity mismatch; AUTO disabled')

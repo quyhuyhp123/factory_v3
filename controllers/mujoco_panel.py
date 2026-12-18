@@ -1,10 +1,16 @@
 """Companion Tkinter Control Center for MuJoCo (HUD, driving, navigation, speed).
 The head camera / lidar view lives in its own window (controllers/mujoco_camera_window.py)."""
 import threading
+import time
 import tkinter as tk
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
+from controllers.fetch_task import RETURN_HOME
+from controllers.inspire_hand import HAND_OPTIONS
+from controllers.locomotion_switch import BACKENDS
 from controllers.mujoco_camera_window import CameraWindow
+
+HOME_LABEL = "Về chỗ cũ"
 
 BG = "#eef2f6"
 INK = "#182e43"
@@ -70,6 +76,97 @@ class MujocoControlPanel:
         self.lbl_msg = tk.Label(body, text="", bg="#e2e8f0", fg=INK, anchor="w", padx=10, pady=4, wraplength=400, justify="left")
         self.lbl_msg.pack(fill="x", padx=10, pady=(0, 4))
 
+        # 1b. Locomotion controller: RL Locomotion or SONIC
+        ctl = tk.LabelFrame(body, text="Bộ điều khiển chuyển động", bg="white", fg=INK, padx=8, pady=6)
+        ctl.pack(fill="x", padx=10, pady=4)
+        crow = tk.Frame(ctl, bg="white")
+        crow.pack(fill="x")
+        self.ctl_ids = {label: key for key, label in BACKENDS.items()}
+        self.ctl_var = tk.StringVar(value=BACKENDS[runtime.policy.active_name])
+        self.ctl_combo = ttk.Combobox(crow, textvariable=self.ctl_var, values=list(BACKENDS.values()), state="readonly", width=18)
+        self.ctl_combo.pack(side="left")
+        self.ctl_combo.bind("<<ComboboxSelected>>", lambda _e: self._select_controller())
+        self.lbl_ctl = tk.Label(crow, text="", bg="white", fg=TEAL, anchor="w", font=("Segoe UI", 9, "bold"))
+        self.lbl_ctl.pack(side="left", padx=8)
+        tk.Label(ctl, text="Chỉ đổi khi robot đứng yên. Đổi xong robot giữ nguyên tư thế rồi chạy bằng bộ điều khiển mới.",
+                 bg="white", fg=MUTED, anchor="w", justify="left", wraplength=400).pack(fill="x", pady=(4, 0))
+
+        # 1c. Robot hands: Inspire RH56DFTP or the original rubber hands (rebuilds the robot model)
+        hnd = tk.LabelFrame(body, text="Bàn tay robot", bg="white", fg=INK, padx=8, pady=6)
+        hnd.pack(fill="x", padx=10, pady=4)
+        self.hand_ids = {label: key for key, label in HAND_OPTIONS.items()}
+        self.hand_var = tk.StringVar(value=HAND_OPTIONS[getattr(runtime, "hands", "inspire")])
+        self.hand_combo = ttk.Combobox(hnd, textvariable=self.hand_var, values=list(HAND_OPTIONS.values()),
+                                       state="readonly", width=24)
+        self.hand_combo.pack(anchor="w")
+        self.hand_combo.bind("<<ComboboxSelected>>", lambda _e: self._select_hands())
+        tk.Label(hnd, text="Đổi tay sẽ khởi động lại mô phỏng: robot về vị trí xuất phát, chuyến đi đang chạy bị hủy.",
+                 bg="white", fg=MUTED, anchor="w", justify="left", wraplength=400).pack(fill="x", pady=(4, 0))
+
+        # 1d. Water bottle: in the simulation or not, and where it stands (picked up with the Inspire hands, RL or SONIC)
+        obj = tk.LabelFrame(body, text="Chai nước (cầm nắm: tay Inspire, RL hoặc SONIC)", bg="white", fg=INK, padx=8, pady=6)
+        obj.pack(fill="x", padx=10, pady=4)
+        on = bool(runtime.scene_objects)
+        self.obj_on = tk.BooleanVar(value=on)
+        ttk.Checkbutton(obj, text="Có chai nước trong mô phỏng", variable=self.obj_on,
+                        command=self._toggle_objects).pack(anchor="w")
+        self.desks = {name: (loc, area) for loc, name, area in runtime.object_desks()}
+        first = runtime.scene_objects[0] if runtime.scene_objects else None
+        here = (runtime.object_location(first) or first.get("location_id")) if first else None
+        start = next((name for name, (loc, _) in self.desks.items() if loc == here), next(iter(self.desks), ""))
+        orow = tk.Frame(obj, bg="white")
+        orow.pack(fill="x", pady=(4, 0))
+        tk.Label(orow, text="Bàn", bg="white").pack(side="left")
+        self.desk_var = tk.StringVar(value=start)
+        self.desk_combo = ttk.Combobox(orow, textvariable=self.desk_var, values=list(self.desks), state="readonly", width=13)
+        self.desk_combo.pack(side="left", padx=(4, 8))
+        self.desk_combo.bind("<<ComboboxSelected>>", lambda _e: self._desk_selected())
+        live = runtime.object_info()
+        xy = ((live[0]["x"], live[0]["y"]) if live else
+              self.desks[start][1]["spot"] if start else (0.0, 0.0))
+        self.obj_x, self.obj_y = tk.StringVar(value=f"{xy[0]:.2f}"), tk.StringVar(value=f"{xy[1]:.2f}")
+        tk.Label(orow, text="X", bg="white").pack(side="left")
+        self.ent_x = ttk.Entry(orow, textvariable=self.obj_x, width=7)
+        self.ent_x.pack(side="left", padx=(2, 6))
+        tk.Label(orow, text="Y", bg="white").pack(side="left")
+        self.ent_y = ttk.Entry(orow, textvariable=self.obj_y, width=7)
+        self.ent_y.pack(side="left", padx=(2, 6))
+        self.btn_place = ttk.Button(orow, text="Đặt chai", command=self._place_object)
+        self.btn_place.pack(side="left", expand=True, fill="x")
+        self.lbl_obj_range = tk.Label(obj, text="", bg="white", fg=MUTED, anchor="w", justify="left", wraplength=400)
+        self.lbl_obj_range.pack(fill="x", pady=(4, 0))
+        self.lbl_obj = tk.Label(obj, text="", bg="white", fg=TEAL, anchor="w", justify="left", wraplength=400,
+                                font=("Segoe UI", 9, "bold"))
+        self.lbl_obj.pack(fill="x", pady=(2, 0))
+        self.obj_msg = ""                     # last "Đặt chai" result (set on the simulation thread)
+        self.lbl_obj_msg = tk.Label(obj, text="", bg="white", fg=INK, anchor="w", justify="left", wraplength=400)
+        self.lbl_obj_msg.pack(fill="x")
+        # The whole chain in one command (controllers/fetch_task.py): to the desk the bottle stands on, pick it
+        # up, arm down for the walk, carry, arm up, put it down at the destination (or back at its own place).
+        frow = tk.Frame(obj, bg="white")
+        frow.pack(fill="x", pady=(6, 0))
+        tk.Label(frow, text="Mang chai tới", bg="white").pack(side="left")
+        self.fetch_dests = {name: loc for name, (loc, _) in self.desks.items()}
+        self.fetch_dests[HOME_LABEL] = RETURN_HOME
+        self.fetch_var = tk.StringVar(value=next((n for n in self.fetch_dests if n != start), HOME_LABEL))
+        self.fetch_combo = ttk.Combobox(frow, textvariable=self.fetch_var, values=list(self.fetch_dests),
+                                        state="readonly", width=15)
+        self.fetch_combo.pack(side="left", padx=(4, 8))
+        self.btn_fetch = ttk.Button(frow, text="Bắt đầu mang chai", command=self._start_fetch)
+        self.btn_fetch.pack(side="left", expand=True, fill="x")
+        self.fetch_msg = ""                   # refusal of the last "Bắt đầu mang chai" (simulation thread)
+        self.lbl_fetch = tk.Label(obj, text="", bg="white", fg=INK, anchor="w", justify="left", wraplength=400)
+        self.lbl_fetch.pack(fill="x", pady=(2, 0))
+        tk.Label(obj, text="Robot tự đi tới bàn đang có chai, cầm lên, hạ tay về tư thế cầm thoải mái khi đi, tới nơi "
+                           "nâng tay lên rồi đặt chai. Cần tay Inspire (RL hoặc SONIC); STOP để dừng (chai vẫn trong tay). "
+                           "Bật / tắt chai sẽ khởi động lại mô phỏng.",
+                 bg="white", fg=MUTED, anchor="w", justify="left", wraplength=400).pack(fill="x", pady=(4, 0))
+        for w in (self.desk_combo, self.fetch_combo):
+            w.config(state="readonly" if on else "disabled")
+        for w in (self.ent_x, self.ent_y, self.btn_place, self.btn_fetch):
+            w.config(state="normal" if on else "disabled")
+        self._desk_selected(fill=False)
+
         # 2. Camera Controls
         cam = tk.LabelFrame(body, text="Camera (MuJoCo 3D — Space: Khóa/Bỏ khóa)", bg="white", fg=INK, padx=8, pady=5)
         cam.pack(fill="x", padx=10, pady=4)
@@ -83,18 +180,26 @@ class MujocoControlPanel:
         spd = tk.LabelFrame(body, text=f"Tốc độ di chuyển tự động (0.12 – {limit:.2f} m/s)", bg="white", fg=INK, padx=8, pady=6)
         spd.pack(fill="x", padx=10, pady=4)
         self.speed_var = tk.DoubleVar(value=float(runtime.patrol.config["local"]["max_speed_m_s"]))
+        # The slider applies itself shortly after it stops moving: a value that was only dragged
+        # (without "Áp dụng") used to leave the robot at its old speed (0.22 m/s after start-up).
+        self._speed_job = None             # pending auto-apply (after id)
+        self._speed_sent_v = None          # value sent to the robot, until the robot reports it
+        self._speed_sent_t = 0.0           # when it was sent
+        self._speed_seen = float(self.speed_var.get())   # robot's speed setting at the last poll
         srow = tk.Frame(spd, bg="white")
         srow.pack(fill="x")
         tk.Scale(srow, from_=0.12, to=limit, resolution=0.01, orient="horizontal", variable=self.speed_var,
-                 bg="white", highlightthickness=0, length=300, command=lambda _v: self._speed_hint()).pack(side="left", fill="x", expand=True)
+                 bg="white", highlightthickness=0, length=300, command=self._speed_changed).pack(side="left", fill="x", expand=True)
         ttk.Button(srow, text="Áp dụng", command=self._apply_speed).pack(side="left", padx=(6, 0))
         prow = tk.Frame(spd, bg="white")
         prow.pack(fill="x", pady=(2, 0))
         for v in sorted({0.22, 0.4, 0.6, 0.8, limit}):
             if 0.12 <= v <= limit:
                 ttk.Button(prow, text=f"{v:.2f}", width=6, command=lambda x=v: self._preset_speed(x)).pack(side="left", expand=True, fill="x", padx=2)
+        self.lbl_speed_now = tk.Label(spd, text="", bg="white", fg=TEAL, anchor="w", font=("Segoe UI", 9, "bold"))
+        self.lbl_speed_now.pack(fill="x", pady=(4, 0))
         self.lbl_speed = tk.Label(spd, text="", bg="white", fg=MUTED, anchor="w", justify="left", wraplength=400)
-        self.lbl_speed.pack(fill="x", pady=(4, 0))
+        self.lbl_speed.pack(fill="x", pady=(2, 0))
         self._speed_hint()
 
         # 3. Manual Driving (D-pad + Keyboard)
@@ -112,24 +217,11 @@ class MujocoControlPanel:
         self._hold_btn(pad, "▼ Lùi (S/↓)", (-1, 0, 0), 2, 1)
         ttk.Button(pad, text="Reset (R)", command=self._reset).grid(row=2, column=2, padx=3, pady=3, sticky="ew")
 
-        # 4. Multi-Route Navigation & Patrol Controls
-        nav = tk.LabelFrame(body, text="Điều hướng & Tuần tra (Navigation)", bg="white", fg=INK, padx=8, pady=6)
+        # 4. Navigation to named places
+        nav = tk.LabelFrame(body, text="Điều hướng (Navigation)", bg="white", fg=INK, padx=8, pady=6)
         nav.pack(fill="x", padx=10, pady=4)
-        top_nav = tk.Frame(nav, bg="white")
-        top_nav.pack(fill="x", pady=(0, 4))
-        tk.Label(top_nav, text="Tuyến:", bg="white", fg=INK).pack(side="left")
-        self.route_var = tk.StringVar(value="room_1")
-        route_choices = ["room_1", "room_2", "room_3", "room_4", "room_5", "alternate"]
-        self.route_combo = ttk.Combobox(top_nav, textvariable=self.route_var, values=route_choices, state="readonly", width=13)
-        self.route_combo.pack(side="left", padx=6)
-        self.route_combo.bind("<<ComboboxSelected>>", lambda _e: self._select_route())
-        ttk.Button(top_nav, text="Validate", command=self._validate).pack(side="left", padx=2)
-        ttk.Button(top_nav, text="START Patrol", command=self._start_patrol).pack(side="left", padx=2)
-
         btn_nav = tk.Frame(nav, bg="white")
         btn_nav.pack(fill="x", pady=2)
-        ttk.Button(btn_nav, text="Pause", command=self._pause_patrol).pack(side="left", expand=True, fill="x", padx=2)
-        ttk.Button(btn_nav, text="Resume", command=self._resume_patrol).pack(side="left", expand=True, fill="x", padx=2)
         ttk.Button(btn_nav, text="Về Thang máy", command=lambda: self._go_room("Thang_May")).pack(side="left", expand=True, fill="x", padx=2)
 
         rooms_row = tk.Frame(nav, bg="white")
@@ -214,19 +306,53 @@ class MujocoControlPanel:
             self.lbl_speed.config(text=f"Chọn {v:.2f} m/s — trong mức đã kiểm chứng (≤ {self.verified:.2f} m/s).", fg=TEAL)
         else:
             self.lbl_speed.config(text=(f"Chọn {v:.2f} m/s — ⚠ CHƯA KIỂM CHỨNG (> {self.verified:.2f} m/s): quãng phanh dài hơn, "
-                                        "robot dừng sớm hơn trước người/vật. Góc rẽ và đoạn cuối vẫn giới hạn 0.22 / 0.10 m/s."), fg=WARN)
+                                        "robot dừng sớm hơn trước người/vật. Đây là tốc độ trên đoạn thẳng: robot vẫn tự "
+                                        "chậm lại ở khúc cua (~0.35–0.45 m/s) và đoạn cuối trước đích (0.10 m/s)."), fg=WARN)
+
+    def _speed_changed(self, _value=None):
+        """Slider moved: show the hint now, apply once the slider rests for a moment."""
+        self._speed_hint()
+        if self._speed_job is not None:
+            self.root.after_cancel(self._speed_job)
+        self._speed_job = self.root.after(400, self._apply_speed)
 
     def _preset_speed(self, v):
         self.speed_var.set(v)
         self._apply_speed()
 
     def _apply_speed(self):
+        if self._speed_job is not None:
+            self.root.after_cancel(self._speed_job)
+            self._speed_job = None
         v = round(float(self.speed_var.get()), 2)
         def _fn(rt):
             verified = rt.patrol.set_speed(v)
             rt.status_message = f"Tốc độ: {v:.2f} m/s" + ("" if verified else " (chưa kiểm chứng)")
         self.rt.post_action(_fn)
+        self._speed_sent_v, self._speed_sent_t = v, time.monotonic()
         self._speed_hint()
+
+    def _sync_speed(self, applied):
+        """Show the speed the robot really uses; follow changes made elsewhere (chat agent)."""
+        applied = round(float(applied), 2)
+        changed = abs(applied - self._speed_seen) >= 0.005
+        self._speed_seen = applied
+        if self._speed_sent_v is not None and abs(applied - self._speed_sent_v) < 0.005:
+            self._speed_sent_v = None                            # the robot took the panel's value
+        elif changed and self._speed_job is None:
+            self._speed_sent_v = None                            # set elsewhere: the slider follows
+            self.speed_var.set(applied)
+            self._speed_hint()
+        slider = round(float(self.speed_var.get()), 2)
+        waiting = self._speed_sent_v is not None and time.monotonic() - self._speed_sent_t < 1.5
+        if self._speed_job is not None or waiting:
+            text, color = f"⏳ Đang áp dụng {slider:.2f} m/s…", MUTED
+        elif abs(slider - applied) < 0.005:
+            text, color = f"✔ Robot đang dùng tốc độ {applied:.2f} m/s", TEAL
+        else:
+            text, color = (f"✖ Chưa áp dụng được {slider:.2f} m/s — robot vẫn dùng {applied:.2f} m/s "
+                           "(xem thông báo ở trên, ví dụ đang FAULT thì bấm Reset)"), WARN
+        self.lbl_speed_now.config(text=text, fg=color)
 
     def _set_cam(self, mode):
         def _fn(rt):
@@ -245,35 +371,96 @@ class MujocoControlPanel:
     def _reset(self):
         self.rt.handle_key("R")
 
-    def _select_route(self):
-        mode = self.route_var.get()
+    def _select_controller(self):
+        name = self.ctl_ids[self.ctl_var.get()]
+        self.lbl_ctl.config(text="Đang chuyển…", fg=MUTED)
+        self.rt.post_action(lambda rt: rt.select_controller(name))
+
+    def _select_hands(self):
+        kind = self.hand_ids[self.hand_var.get()]
+        current = getattr(self.rt, "hands", "inspire")
+        if kind == current:
+            return
+        if not messagebox.askyesno("Đổi bàn tay robot",
+                                   f"Chuyển sang {HAND_OPTIONS[kind]}?\n\n"
+                                   "Mô phỏng sẽ khởi động lại với mô hình robot mới.",
+                                   parent=self.root):
+            self.hand_var.set(HAND_OPTIONS[current])
+            return
+        self.rt.post_action(lambda rt: rt.request_hands(kind))
+
+    def _toggle_objects(self):
+        on = bool(self.obj_on.get())
+        question = "Thêm chai nước vào mô phỏng?" if on else "Bỏ chai nước khỏi mô phỏng?"
+        if not messagebox.askyesno("Chai nước", question + "\n\nMô phỏng sẽ khởi động lại: robot về vị trí xuất phát, "
+                                   "chuyến đi đang chạy bị hủy.", parent=self.root):
+            self.obj_on.set(not on)
+            return
+        self.rt.post_action(lambda rt: rt.request_manipulation(on))
+
+    def _desk_selected(self, fill=True):
+        """Show where the bottle may stand on the chosen desk; fill=True: X / Y to that desk's usual spot."""
+        desk = self.desks.get(self.desk_var.get())
+        if desk is None:
+            self.lbl_obj_range.config(text="Không có bàn nào để đặt chai.")
+            return
+        _, a = desk
+        if fill:
+            self.obj_x.set(f"{a['spot'][0]:.2f}")
+            self.obj_y.set(f"{a['spot'][1]:.2f}")
+        hands = "" if getattr(self.rt, "hands", "inspire") == "inspire" else "  Tay cao su không cầm được chai: đổi sang tay Inspire."
+        self.lbl_obj_range.config(text=(f"Đặt được: X {a['x'][0]:.2f} … {a['x'][1]:.2f}, Y {a['y'][0]:.2f} … {a['y'][1]:.2f} "
+                                        f"(mét; mặt bàn cao {a['z']:.3f} m, sát mép phía lối đi).{hands}"))
+
+    def _place_object(self):
+        if not self.rt.scene_objects:
+            return
+        loc = self.desks.get(self.desk_var.get(), (None,))[0]
+        try:
+            x, y = (float(v.get().strip().replace(",", ".")) for v in (self.obj_x, self.obj_y))
+        except ValueError:
+            self.obj_msg = "Toạ độ X, Y phải là số (mét), vd X -9.00, Y 16.98."
+            return
+        obj_id = self.rt.scene_objects[0]["id"]
+
         def _fn(rt):
-            rt.patrol.select_route(mode)
-            rt.status_message = f"Đã chọn tuyến: {mode}"
+            try:
+                self.obj_msg = rt.place_object(obj_id, x, y, loc)
+            except ValueError as exc:
+                self.obj_msg = f"Không đặt được chai: {exc}"
+                rt.status_message = self.obj_msg
+        self.obj_msg = "Đang đặt chai…"
         self.rt.post_action(_fn)
 
-    def _validate(self):
+    def _start_fetch(self):
+        """Run the whole chain: pick the bottle up where it stands, bring it to the chosen desk / back home."""
+        if not self.rt.scene_objects:
+            return
+        dest = self.fetch_dests.get(self.fetch_var.get())
+        obj_id = self.rt.scene_objects[0]["id"]
+
         def _fn(rt):
-            plan = rt.patrol.validate_route()
-            rt.status_message = f"Tuyến hợp lệ ({len(plan['path'])} điểm)"
+            reason = rt.fetch.start(obj_id, dest)
+            self.fetch_msg = f"Không mang được chai: {reason}" if reason else ""
+            if reason:
+                rt.status_message = self.fetch_msg
+        self.fetch_msg = ""
         self.rt.post_action(_fn)
-
-    def _start_patrol(self):
-        def _fn(rt):
-            rt.patrol.selector.select("AUTO PATROL")
-            rt.patrol.start()
-            rt.status_message = (f"Đi thẳng tới {rt.patrol.destination}" if rt.patrol.destination
-                                 else f"Bắt đầu tuần tra: {rt.patrol.selected_route()}")
-        self.rt.post_action(_fn)
-
-    def _pause_patrol(self):
-        self.rt.post_action(lambda rt: rt.patrol.pause("Paused from panel"))
-
-    def _resume_patrol(self):
-        self.rt.post_action(lambda rt: rt.patrol.resume())
 
     def _go_room(self, loc_id, placement=None):
         def _fn(rt):
+            if rt.fetch.active:
+                rt.status_message = "Robot đang mang chai nước: chờ xong hoặc bấm STOP rồi mới đi chỗ khác."
+                return
+            if rt.grasp.giving:
+                rt.status_message = "Robot đang đưa chai cho người nhận: chờ xong rồi mới đi chỗ khác."
+                return
+            if rt.grasp.holding is not None:          # the hand holds the bottle: carry it there for a person
+                reason = rt.fetch.start(rt.grasp.holding["id"],
+                                        deliver={"location_id": loc_id, "placement": placement})
+                if reason:
+                    rt.status_message = reason
+                return
             rt.patrol.navigate_to_location(loc_id, placement=placement)
             rt.status_message = f"Đang đi tới {loc_id}" + (f" ({placement})" if placement else "")
         self.rt.post_action(_fn)
@@ -323,10 +510,43 @@ class MujocoControlPanel:
         self.hud_vars["state"].set(snap["state"] + (" [FAULT]" if snap["fault"] else ""))
         self.hud_vars["pos"].set(f"{snap['x']:.2f}, {snap['y']:.2f}, {snap['z']:.2f} m")
         self.hud_vars["vel"].set(f"{snap['speed']:.2f} m/s (đặt {snap['speed_setting']:.2f})  |  yaw {snap['yaw_deg']:+.0f}°")
+        self._sync_speed(snap["speed_setting"])
         self.hud_vars["route"].set(f"{snap['route']}  →  {snap['destination']}")
         self.hud_vars["obs"].set(f"{snap['blockers']} người  |  {snap['fps']:.0f} Hz ({snap['inference_ms']:.1f} ms)")
+        active = snap["controller"]
+        if self.ctl_var.get() != active and self.root.focus_get() is not self.ctl_combo:
+            self.ctl_var.set(active)          # a refused switch falls back to the active controller
+        self.lbl_ctl.config(text=f"● Đang chạy: {active}", fg=TEAL)
         msg = snap["fault"] or snap["status_message"] or snap["reason"]
         self.lbl_msg.config(text=msg, fg=WARN if snap["fault"] else INK)
+
+        objs = snap.get("objects") or []
+        if objs:
+            o = objs[0]
+            tilt = f", nghiêng {o['tilt_deg']:.0f}°" if o["tilt_deg"] > 10.0 else ""
+            if o.get("given"):
+                self.lbl_obj.config(text=f"● {o['name']}: đã đưa cho người nhận — chọn bàn rồi bấm "
+                                         f"\"Đặt chai\" để có chai lại trên bàn.")
+            else:
+                self.lbl_obj.config(text=f"● {o['name']}: X {o['x']:.2f}   Y {o['y']:.2f}   Z {o['z']:.2f} m  —  "
+                                         f"{o['where'] or 'không ở trên bàn'}{tilt}")
+        else:
+            self.lbl_obj.config(text="Chưa có chai nước: tích ô bên trên để thêm (mô phỏng khởi động lại).")
+        self.lbl_obj_msg.config(text=self.obj_msg, fg=WARN if self.obj_msg.startswith(("Không", "Toạ độ")) else INK)
+        fetch = snap.get("fetch") or {}
+        pose = {"walk": "tay ở tư thế cầm khi đi", "desk": "tay ở tư thế đặt",
+                "offer": "tay đưa ra chờ người nhận"}.get(fetch.get("carry_pose"), "")
+        if fetch.get("step"):
+            self.fetch_msg = ""                            # an older refusal no longer applies
+            text, color = f"▶ Đang chạy: {fetch['step']}" + (f" ({pose})" if pose else ""), TEAL
+        elif self.fetch_msg:
+            text, color = self.fetch_msg, WARN
+        elif fetch.get("result"):
+            ok, message = fetch["result"]
+            text, color = ("✓ " if ok else "✗ ") + message, (TEAL if ok else WARN)
+        else:
+            text, color = (f"Chai đang trong tay ({pose})." if pose else ""), INK
+        self.lbl_fetch.config(text=text, fg=color)
 
         _, dets = self.rt.get_head_frame()
         det_text = ", ".join(d["class_name"] for d in dets[:3]) if dets else "không thấy người/vật cản"

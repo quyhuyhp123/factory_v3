@@ -5,7 +5,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from navigation.global_planner import NoValidPath
 from navigation.lane_map import LaneMap
 from navigation.occupancy_grid import OccupancyGrid
 from navigation.route_graph import DirectedRouteGraph
@@ -170,7 +169,7 @@ class SemanticNavigationTests(unittest.TestCase):
             else: yaw=1.5708
             c.state['base_orientation_wxyz']=[math.cos(yaw/2),0,0,math.sin(yaw/2)]
             c.now+=.1
-            cmd=c.command(.1)
+            c.command(.1)
             if c.scheduler.state=='ARRIVED': break
         self.assertEqual(c.scheduler.state,'ARRIVED')
         self.assertEqual(c.command(.1),[0.,0.,0.])

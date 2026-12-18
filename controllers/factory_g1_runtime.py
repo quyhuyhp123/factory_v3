@@ -284,7 +284,7 @@ class FactoryG1Runtime(G1KeyboardRuntime):
                 self.contact_examples.append({'colliders':[a,b],'contact_count':int(h.num_contact_data)})
 
     def update_camera(self):
-        from pxr import Gf,UsdGeom
+        from pxr import Gf
         cfg=self.factory_cfg['camera']
         # A free camera is initialized once; never overwrite mouse navigation
         # or a camera selection made by the user on subsequent physics ticks.

@@ -26,7 +26,9 @@ class CameraWindow:
         self.win.protocol("WM_DELETE_WINDOW", self.close)
         self._cam_photo = None
         self._map_photo = None
+        self._shown = (None, None)        # (camera frame, costmap snapshot) last drawn
         self.closed = False
+        self.rt.camera_view_open = True   # the navigation camera draws colour images again
 
         top = tk.Frame(self.win, bg=BG)
         top.pack(fill="both", expand=True, padx=10, pady=(10, 4))
@@ -100,17 +102,18 @@ class CameraWindow:
             self.close()
             return
         try:
+            # New images come with each sensor update (~5 per second): redraw only then.
             frame, dets = self.rt.get_head_frame()
-            if frame is not None:
+            view = self.rt.get_perception_view()
+            if frame is not None and frame is not self._shown[0]:
                 img = Image.fromarray(frame)
                 w = max(320, self.cam.winfo_width()); h = int(w * img.height / img.width)
                 self._cam_photo = ImageTk.PhotoImage(img.resize((w, h), Image.BILINEAR))
                 self.cam.config(image=self._cam_photo)
-            view = self.rt.get_perception_view()
-            im = self._draw_map(view)
-            if im is not None:
-                self._map_photo = ImageTk.PhotoImage(im)
+            if view["costmap"] is not None and view["costmap"] is not self._shown[1]:
+                self._map_photo = ImageTk.PhotoImage(self._draw_map(view))
                 self.map.config(image=self._map_photo)
+            self._shown = (frame, view["costmap"])
             self.status.config(text=f"{self.rt.perception_status}  |  nguồn: {view['source']}  |  "
                                     f"lidar {view['lidar_points']} điểm  |  cập nhật {view['timing_ms']:.0f} ms")
             rows = []
@@ -127,6 +130,7 @@ class CameraWindow:
         if self.closed:
             return
         self.closed = True
+        self.rt.camera_view_open = False
         try:
             self.win.destroy()
         except tk.TclError:

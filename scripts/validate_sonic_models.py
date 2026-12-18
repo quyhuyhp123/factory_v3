@@ -3,7 +3,7 @@
 Does not synthesize encoder inputs or attach SONIC to Articulation.
 """
 from pathlib import Path
-import argparse,json,sys,time
+import argparse,json,sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 

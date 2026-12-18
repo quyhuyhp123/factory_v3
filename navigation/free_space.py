@@ -10,7 +10,6 @@ planner never sees anything a scan would not.
 FreeSpace.clear(p, r) is conservative: obstacles mark every cell they touch,
 and the clearance subtracts a full cell diagonal for the query offset.
 """
-import heapq
 import math
 
 import numpy as np

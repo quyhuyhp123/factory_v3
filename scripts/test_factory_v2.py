@@ -3,7 +3,7 @@ from pathlib import Path
 import sys,json,math,time,argparse,statistics
 ROOT=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 def main():
-    parser=argparse.ArgumentParser(); parser.add_argument('--factory',choices=['v1','v2'],default='v2'); parser.add_argument('--views-only',action='store_true'); args,_=parser.parse_known_args()
+    parser=argparse.ArgumentParser(); parser.add_argument('--factory',choices=['v2'],default='v2'); parser.add_argument('--views-only',action='store_true'); args,_=parser.parse_known_args()
     from controllers.factory_selector import load_factory
     from run_factory_g1 import preflight
     cfg=load_factory(args.factory); preflight(cfg,False)

@@ -7,8 +7,8 @@ from run_factory_g1 import preflight
 sys.path[:]=_original_path
 from navigation.lane_map import LaneMap
 class FactorySelectorTests(unittest.TestCase):
-    def test_explicit_v1_v2(self):
-        self.assertEqual(load_factory('v1')['factory_usd'],'assets/factory/factory_physics.usd')
+    def test_only_office_map(self):
+        with self.assertRaises(ValueError): load_factory('v1')
         self.assertEqual(load_factory('v2')['factory_usd'],'assets/office/office_physics.usda')
         self.assertEqual(load_factory('v2')['robot_spawn']['heading_deg'],0)   # spawn (10.6, 1.4) facing +X
     def test_v2_space_preserves_motion_x_stops(self):
@@ -27,12 +27,11 @@ class FactorySelectorTests(unittest.TestCase):
         self.assertIn('W',keys.pressed)
         keys.handle_key('X','PRESS')
         self.assertEqual(keys.tick(.02),[0,0,0]); self.assertEqual(keys.stop_generation,stop_before+1)
-    def test_reject_mismatched_selection(self):
-        with self.assertRaises(ValueError): load_factory('v1',ROOT/'configs/factory_v2.json')
-    def test_preflight_both(self):
-        for factory in ['v1','v2']: preflight(load_factory(factory),False)
+    def test_preflight_office(self):
+        preflight(load_factory('v2'),False)
+        preflight(load_factory(),False)
     def test_stale_map_and_source_rejected(self):
-        c=load_factory('v2'); c['navigation_map']='configs/navigation_map.json'
+        c=load_factory('v2'); c['navigation_map']='configs/navigation.json'
         with self.assertRaises(ValueError): preflight(c,False)
         c=load_factory('v2'); c['source_factory_sha256']='0'*64
         with self.assertRaises(ValueError): preflight(c,False)

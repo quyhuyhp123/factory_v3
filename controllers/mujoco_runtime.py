@@ -13,16 +13,40 @@ import time
 import numpy as np
 import mujoco
 import mujoco.viewer
+from scipy import ndimage
 
 from agent.runtime_session import AgentSession
+from controllers.rl_bottle_grasp import RlBottleGrasp
+from controllers.sonic_bottle_grasp import SonicBottleGrasp
+from controllers.fetch_task import FetchTask
 from controllers.arrival_greeting import ArrivalGreeting
+from controllers.camera_smoothing import PoseSmoother, level_camera_axes
 from controllers.g1_mjlab_locomotion import G1MjlabLocomotion
-from controllers.mujoco_scene import SCENE_XML, build_office_scene
+from controllers.locomotion_switch import LocomotionSwitch
+from controllers.inspire_hand import (HAND_OPTIONS, apply_default_pose as apply_hand_pose,
+                                      load_hands_setting, save_hands_setting)
+from controllers.manipulation_objects import body_name, desk_areas, display_name, enabled_objects, save_enabled
+from controllers.mujoco_scene import build_office_scene, load_scene_model, scene_xml
 from navigation.blocker_humans import IDLE_STATES, guidance_path, load_config as load_blocker_config, pick_pose
 from navigation.local_planner import pose
 from navigation.multi_route_controller import MultiRouteController
+from perception.local_costmap import LocalCostmap, load_config as load_costmap_config
+from perception.obstacle_tracker import ObstacleTracker
+from perception.sim_sensors import SimLidar, SimRgbdCamera, depth_points
+from perception.yolo_detector import annotate
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# MuJoCo viewer refresh (viewer.sync: ~3 ms, up to 16 ms while the viewer's render
+# thread is busy): after every control step while the simulation is on time, skipped
+# while it catches up, but never more than this apart.
+VIEWER_MAX_GAP_S = 1.0 / 30.0
+
+# An object handed over to a person (BottleGrasp.hand_over) leaves the simulated office: parked on the floor
+# out of the building, its geoms in a group neither drawn (viewer groups 0-2) nor seen by the lidar / head
+# camera (configs/perception.json visible_groups), until the control panel stands it on a desk again.
+GIVEN_PARK_XY = (38.0, 48.0)
+HIDDEN_GROUP = 5
 
 # GLFW keycodes for MuJoCo viewer callback
 GLFW_KEY_RIGHT = 262
@@ -40,8 +64,13 @@ def _poll_windows_drive_keys(fwd=0.35, back=0.25, strafe=0.20, yaw=0.45):
         hwnd = u32.GetForegroundWindow()
         if not hwnd:
             return None
+        # InternalGetWindowText reads the caption without a message. GetWindowTextW
+        # sends WM_GETTEXT when the window is ours (the MuJoCo viewer) and waits for
+        # the viewer's render thread to pump it: ~150 ms on every control step while
+        # the viewer had focus, i.e. the sim ran at ~1/8 of real time.
+        get_text = getattr(u32, "InternalGetWindowText", None) or u32.GetWindowTextW
         buf = ctypes.create_unicode_buffer(256)
-        u32.GetWindowTextW(hwnd, buf, 256)
+        get_text(hwnd, buf, 256)
         title = buf.value.lower()
         if "mujoco" not in title:
             return None
@@ -70,6 +99,44 @@ def _poll_windows_drive_keys(fwd=0.35, back=0.25, strafe=0.20, yaw=0.45):
         return (vx, vy, vyaw) if (vx or vy or vyaw) else None
     except Exception:
         return None
+
+
+class RealtimePacer:
+    """Real-time pacing of the fixed control step on an absolute schedule.
+
+    The lidar + camera scan for navigation runs in the simulation thread and takes ~0.1 s every
+    ~0.2 s, while a step has 20 ms. Sleeping "20 ms minus this step" never paid that back: the
+    simulation ran at ~0.8x real time, varying with the scan load (0.56-0.89x), so on screen the
+    robot looked slower than its set speed and faster / slower from one second to the next.
+    Here a slow step is made up by the following steps (no sleep until back on schedule); a debt
+    above `max_lag_s` (machine too slow, paused debugger) is dropped instead of raced after."""
+
+    def __init__(self, dt, max_lag_s=0.25, clock=time.perf_counter, sleep=time.sleep):
+        self.dt = float(dt)
+        self.max_lag_s = float(max_lag_s)
+        self.clock = clock
+        self.sleep = sleep
+        self.next_t = None
+
+    def reset(self):
+        self.next_t = self.clock()
+
+    def slack(self):
+        """Seconds left before the next step is due (negative: behind schedule)."""
+        if self.next_t is None:
+            return self.dt
+        return self.next_t + self.dt - self.clock()
+
+    def wait(self):
+        """Call once after each step: sleeps until the next step is due."""
+        now = self.clock()
+        if self.next_t is None:
+            self.next_t = now
+        self.next_t += self.dt
+        if self.next_t > now:
+            self.sleep(self.next_t - now)
+        elif now - self.next_t > self.max_lag_s:
+            self.next_t = now
 
 
 class _SimpleTimeline:
@@ -369,7 +436,6 @@ class PerceptionObstacleDetector:
     mode = "LIDAR + CAMERA"
 
     def __init__(self, runtime, config, pcfg):
-        from perception.sim_sensors import SimLidar
         self.runtime = runtime
         self.config = config
         self.pcfg = pcfg
@@ -387,13 +453,14 @@ class PerceptionObstacleDetector:
         self.costmap = None
         self.costmap_snapshot = None
         self.ground_truth = MujocoObstacleDetector(runtime, config)
+        self._view_wait = None     # steps until the panel camera view of the last scan is drawn
+        self._scan_pose = None     # camera pose of the last scan (its detection boxes)
+        self._view_smoother = PoseSmoother()   # panel view: stabilised head camera
+        self._view_step = None
 
     def update(self, now):
-        from perception.obstacle_tracker import ObstacleTracker
-        from perception.sim_sensors import SimRgbdCamera
         t0 = time.perf_counter()
         if self.tracker is None:
-            from perception.local_costmap import LocalCostmap, load_config as load_costmap_config
             free_space = self.runtime.scan_free_space(self.config)
             self.tracker = ObstacleTracker(self.pcfg["tracker"], free_space)
             ccfg = load_costmap_config()
@@ -414,8 +481,10 @@ class PerceptionObstacleDetector:
         rgb = None
         clouds = [(points, np.full(len(points), -1, dtype=np.int16), np.zeros(len(points), dtype=np.float32))]
         if self.camera is not None:
-            from perception.sim_sensors import depth_points
-            rgb, depth, seg, cam_pose = self.camera.capture()
+            # The colour image is only for the panel's camera view: drawn by publish_view()
+            # on the next step, so this step stays short (YOLO needs it here).
+            rgb, depth, seg, cam_pose = self.camera.capture(rgb=False)
+            self._scan_pose = cam_pose
             self.detections = self.camera.detect(rgb, depth, seg, cam_pose)
             clouds.append(depth_points(self.camera, depth, seg, cam_pose, self.detections))
         robot_xy = tuple(self.runtime.last_state["base_position_m"][:2])
@@ -435,7 +504,6 @@ class PerceptionObstacleDetector:
         # Costmap layer for local avoidance: occupied cells that are not part of a
         # moving track (those are checked at their predicted position instead),
         # people with extra clearance.
-        from scipy import ndimage
         occupied = snap["state"] == 2
         ox, oy = snap["origin_cell"]
         gx = (ox + np.arange(occupied.shape[0]) + 0.5) * res
@@ -455,9 +523,62 @@ class PerceptionObstacleDetector:
         self.timing_ms = (time.perf_counter() - t0) * 1000.0
         if rgb is not None:
             self.runtime.publish_perception_frame(rgb, self.detections, self.timing_ms)
+        elif self.camera is not None:
+            self._view_wait = 1
+
+    def publish_view(self):
+        """Call every control step. Panel camera view of the last scan: colour image (only
+        while the view is open) + its detections, drawn one control step after the scan.
+        The image is stabilised like a gimbal (camera_smoothing.py): walking turned the head
+        camera ±2-4° and rolled it ±1.5° between frames. Display only: navigation used the
+        real camera, and the detection boxes are moved into the stabilised view."""
+        if self.camera is None:
+            return
+        view = self._stabilised_view()
+        if self._view_wait is None:
+            return
+        if self._view_wait > 0:
+            self._view_wait -= 1
+            return
+        self._view_wait = None
+        rgb, detections = None, self.detections
+        if self.runtime.camera_view_open:
+            rgb = self.camera.capture_rgb(view)
+            detections = self._boxes_in_view(view)
+        self.runtime.publish_perception_frame(rgb, detections, self.timing_ms)
+
+    def _stabilised_view(self):
+        """(position, R) of the head camera with smoothed heading / pitch, no roll."""
+        position, R = self.camera.pose()
+        forward = -R[:, 2]
+        steps = self.runtime.steps
+        dt = 0.0 if self._view_step is None else (steps - self._view_step) * self.runtime.control_dt
+        self._view_step = steps
+        angles = (math.atan2(forward[1], forward[0]), math.asin(float(np.clip(forward[2], -1.0, 1.0))))
+        position, (yaw, pitch) = self._view_smoother.update(position, angles, dt)
+        return position, level_camera_axes(yaw, pitch)
+
+    def _boxes_in_view(self, view):
+        """The last scan's detections with their boxes re-projected into `view`."""
+        cam = self.camera
+        out = []
+        for det in self.detections:
+            x0, y0, x1, y1 = det["bbox_xyxy"]
+            corners = [cam.to_world(u, v, det["depth_m"], self._scan_pose) for u, v in ((x0, y0), (x1, y0), (x0, y1), (x1, y1))]
+            uv = cam.project(np.array(corners), view)
+            if np.isnan(uv).any():
+                continue
+            u0, v0 = np.clip(uv.min(axis=0), 0, [cam.width - 1, cam.height - 1])
+            u1, v1 = np.clip(uv.max(axis=0), 0, [cam.width - 1, cam.height - 1])
+            if u1 - u0 >= 2 and v1 - v0 >= 2:
+                out.append(dict(det, bbox_xyxy=[int(round(u0)), int(round(v0)), int(round(u1)), int(round(v1))]))
+        return out
 
     def reset(self):
         """Forget every observation (robot relocalised / reset)."""
+        self._view_wait = None
+        self._view_smoother.reset()
+        self._view_step = None
         if self.costmap is not None:
             self.costmap.reset()
         if self.tracker is not None:
@@ -478,7 +599,14 @@ class MujocoRuntime:
         bridge_port=8765,
         rebuild_scene=False,
         enable_perception=False,
+        hands=None,
     ):
+        # Robot hands: "inspire" (Inspire RH56DFTP, real robot) or "rubber" (original model).
+        # None = the saved setting (configs/robot_hands.json, changed from the control panel).
+        self.hands = hands if hands is not None else load_hands_setting()
+        if self.hands not in HAND_OPTIONS:
+            raise ValueError(f"Unknown hands {self.hands!r}")
+        self.restart_requested = False         # set when the hands are changed: the launcher restarts
         self.factory_cfg = json.loads((ROOT / "configs/factory_v2.json").read_text(encoding="utf-8-sig"))
         self.loco_cfg = json.loads((ROOT / self.factory_cfg["locomotion_config"]).read_text(encoding="utf-8-sig"))
         self.stage = None
@@ -490,6 +618,8 @@ class MujocoRuntime:
         self.last_inference_ms = 0.0
         self.gpu_samples = []
         self.camera_mode = "free"
+        self._follow_smoother = PoseSmoother()   # viewer follow camera
+        self._follow_step = None
         self._overview_pending = False
         self.status_message = "Ready (Camera: FREE — Space=Khóa/Bỏ khóa camera | WASD/Mũi tên=Lái)"
         self.ui_actions = queue.Queue()
@@ -505,16 +635,31 @@ class MujocoRuntime:
         self._yolo_worker = None
         self._last_cam_step = -999
         self.latest_head_rgb = None
+        self.camera_view_open = False     # set by the panel's camera window: draw colour images
         self.latest_detections = []
         self.perception_status = "OFF"
         self._frame_lock = threading.Lock()
         self.perception_cfg = json.loads((ROOT / "configs/perception.json").read_text(encoding="utf-8"))
 
-        scene_path = build_office_scene() if (rebuild_scene or not SCENE_XML.is_file()) else SCENE_XML
-        self.model = mujoco.MjModel.from_xml_path(str(scene_path))
+        scene_path = scene_xml(self.hands)
+        if rebuild_scene or not scene_path.is_file():
+            scene_path = build_office_scene(hands=self.hands)
+        # Objects to pick up (water bottle) only when manipulation is enabled (configs/manipulation.json).
+        self.scene_objects = enabled_objects()
+        self._placed = {}                      # object id -> (x, y, z) where the control panel put it
+        self._given = set()                    # ids of the objects handed over to a person (hidden)
+        self._seen = {}                        # object id -> base (x, y, z) where the robot last saw / put it
+        self._locator = None                   # head-camera object locator (perception/object_locator.py)
+        self.model = load_scene_model(scene_path, self.scene_objects)
         if mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "blocker_box_0") < 0:
             # Scene generated before movable test boxes existed: rebuild once.
-            self.model = mujoco.MjModel.from_xml_path(str(build_office_scene()))
+            self.model = load_scene_model(build_office_scene(hands=self.hands), self.scene_objects)
+        # object id -> {geom: its own group}: what a handed-over (hidden) object gets back.
+        self._object_groups = {}
+        for obj in self.scene_objects:
+            bid = self.model.body(body_name(obj)).id
+            self._object_groups[obj["id"]] = {int(g): int(self.model.geom_group[g])
+                                              for g in np.flatnonzero(self.model.geom_bodyid == bid)}
         self.data = mujoco.MjData(self.model)
         self.physics_dt = float(self.model.opt.timestep)
         self.control_hz = int(self.loco_cfg["control_hz"])
@@ -522,11 +667,19 @@ class MujocoRuntime:
         self.decimation = max(1, int(round(self.control_dt / self.physics_dt)))
 
         self.articulation = MujocoArticulation(self.model, self.data, self.loco_cfg["policy_joint_names"])
-        self.policy = G1MjlabLocomotion(self.articulation, self.loco_cfg)
+        # RL Locomotion or SONIC, chosen in the control panel (controllers/locomotion_switch.py).
+        self.policy = LocomotionSwitch(self, G1MjlabLocomotion(self.articulation, self.loco_cfg))
         self.reset_robot()
 
         self.patrol = MultiRouteController(self)
         self.greeting = ArrivalGreeting(self)
+        # Picking up the water bottle: one per controller, the active one is self.grasp.
+        self.grasps = {"rl": RlBottleGrasp(self), "sonic": SonicBottleGrasp(self)}
+        self.fetch = FetchTask(self)            # ... and bringing it to another desk
+        # Desks an object can be put on from the control panel: [(location_id, display name, area)].
+        self._object_desks = [(loc, self.fetch._location(loc)[2], area)
+                              for loc, area in desk_areas(self.model, self.data).items()]
+        self._desk_names = {loc: name for loc, name, _ in self._object_desks}
         self.agent_session = AgentSession(self.patrol, bridge_host, bridge_port) if agent_bridge else None
         if self.agent_session:
             self.agent_session.publish()
@@ -576,7 +729,6 @@ class MujocoRuntime:
                     ms = res.get("timing", {}).get("inference_ms", 0.0)
                     footer = f"YOLO: {len(detections)} obj ({ms:.0f}ms)"
             if detections:
-                from perception.yolo_detector import annotate
                 annotated = annotate(rgb, detections, footer=footer)
             else:
                 annotated = rgb
@@ -626,14 +778,17 @@ class MujocoRuntime:
         return MujocoBlockerBoxes(self, nav)
 
     def publish_perception_frame(self, rgb, detections, timing_ms):
-        """Panel view of what the navigation camera saw (boxes + distance)."""
-        from perception.yolo_detector import annotate
+        """Panel view of what the navigation camera saw (boxes + distance). Without an
+        image (camera view closed) only the detections are updated."""
         ids = {"person": 0, "chair": 1, "table": 2, "box": 3}
         rows = [{"class_id": ids.get(d["label"], 0), "class_name": f"{d['label']} {d['depth_m']:.1f}m",
                  "confidence": d["confidence"], "bbox_xyxy": d["bbox_xyxy"]} for d in detections]
-        frame = annotate(rgb, rows, footer=f"Camera+Lidar: {len(detections)} obj ({timing_ms:.0f} ms)") if rows else rgb
+        frame = None
+        if rgb is not None:
+            frame = annotate(rgb, rows, footer=f"Camera+Lidar: {len(detections)} obj ({timing_ms:.0f} ms)") if rows else rgb
         with self._frame_lock:
-            self.latest_head_rgb = frame
+            if frame is not None:
+                self.latest_head_rgb = frame
             self.latest_detections = rows
         self.perception_status = f"Lidar+Camera ON ({timing_ms:.0f} ms)"
 
@@ -646,7 +801,13 @@ class MujocoRuntime:
         self.data.qpos[3:7] = [math.cos(yaw / 2.0), 0.0, 0.0, math.sin(yaw / 2.0)]
         self.data.qpos[self.articulation.qpos_adr] = self.policy.default
         self.data.qvel[:] = 0.0
-        self.data.ctrl[:] = self.policy.default
+        self.data.ctrl[self.articulation.act_ids] = self.policy.default
+        apply_hand_pose(self.model, self.data)              # Inspire fingers: relaxed hand
+        for obj in self.scene_objects:
+            self._unhide_object(obj)                        # an object handed over is back on its desk ...
+            if obj["id"] in self._placed:                   # ... or where the panel put it
+                self._set_object_pose(obj, *self._placed[obj["id"]], forward=False)
+                self._seen.pop(obj["id"], None)
         mujoco.mj_forward(self.model, self.data)
         self.policy.reset()
         self.fault = None
@@ -659,6 +820,24 @@ class MujocoRuntime:
             self.patrol.on_robot_reset()
         if hasattr(self, "greeting") and self.greeting is not None:
             self.greeting.cancel()
+        if getattr(self, "grasps", None) is not None:
+            self.fetch.cancel("reset")
+            for grasp in self.grasps.values():
+                grasp.cancel()
+
+    @property
+    def grasp(self):
+        """The bottle grasp of the active controller (RlBottleGrasp / SonicBottleGrasp). Switching controllers is
+        refused while the hand holds or handles something (LocomotionSwitch.switch_blocker)."""
+        return self.grasps[self.policy.active_name]
+
+    def select_controller(self, name):
+        """Switch between RL Locomotion and SONIC (simulation thread only)."""
+        try:
+            self.status_message = self.policy.select(name)
+        except ValueError as exc:
+            self.status_message = str(exc)
+        return self.policy.active_name
 
     def _check_fall(self, state):
         z = state["base_position_m"][2]
@@ -759,8 +938,12 @@ class MujocoRuntime:
 
     def _update_viewer_camera(self, viewer):
         if self.camera_mode == "follow":
-            x, y, z = self.last_state["base_position_m"]
+            # Aimed from the smoothed pelvis pose: the raw one weaves with every step
+            # (camera_smoothing.py), which swung the whole view.
             _, _, yaw = pose(self.last_state)
+            dt = 0.0 if self._follow_step is None else (self.steps - self._follow_step) * self.control_dt
+            self._follow_step = self.steps
+            (x, y, z), (yaw,) = self._follow_smoother.update(self.last_state["base_position_m"], (yaw,), dt)
             viewer.cam.lookat[0] = x
             viewer.cam.lookat[1] = y
             viewer.cam.lookat[2] = max(0.75, z)
@@ -784,6 +967,8 @@ class MujocoRuntime:
                 self.patrol.stop("Manual key override")
                 self.patrol.selector.select("MANUAL")
             self.greeting.cancel()
+            self.fetch.cancel("lái tay bằng bàn phím")
+            self.grasp.abort("lái tay bằng bàn phím")
             self.keys.pulse(*live_key, "Live keyboard")
         running = self.timeline.is_playing()
         self.patrol.before_tick(running)
@@ -804,13 +989,34 @@ class MujocoRuntime:
             greet_cmd, greet_weight = self.greeting.step(self.control_dt)
             if greet_cmd is not None:
                 cmd = greet_cmd
+            fetch_cmd = self.fetch.step(self.control_dt)
+            if fetch_cmd is not None:
+                cmd = fetch_cmd                    # walking to / away from a desk
+            grasp_cmd = self.grasp.step(self.control_dt)
+            if grasp_cmd is not None:
+                cmd = grasp_cmd                    # stand still while the hand works
+            cmd = self.grasp.stand_command(cmd, self.control_dt)   # RL, the hand busy: held where it stands
             if self.fault:
                 cmd = [0.0, 0.0, 0.0]
             t0 = time.perf_counter()
-            self.greeting.update_policy_mask(self.articulation, self.policy.default, greet_weight)
+            arm_mask = arm_gesture = None
+            if self.policy.uses_gesture_mask:
+                arm_mask = self.grasp.arm_mask(self.policy.default)   # RL: the arm that holds / works hidden
+                if arm_mask is not None:
+                    self.articulation.set_gesture_mask(arm_mask)
+                else:
+                    self.greeting.update_policy_mask(self.articulation, self.policy.default, greet_weight)
+            else:
+                arm_gesture = self.grasp.arm_gesture()     # SONIC: the arm's IK / carry targets as a gesture
+                if arm_gesture is not None:
+                    self.policy.set_gesture(arm_gesture[0], 0.0 if self.fault else arm_gesture[1])
+                else:
+                    self.policy.set_gesture(self.greeting.gesture_targets(), 0.0 if self.fault else greet_weight)
             self.policy.step(cmd)
             self.articulation.set_gesture_mask(None)
-            if greet_weight > 0.0 and not self.fault:
+            if (arm_mask is not None or arm_gesture is not None) and not self.fault:
+                self.grasp.apply_arm(self.control_dt)
+            elif greet_weight > 0.0 and not self.fault and self.policy.uses_gesture_mask:
                 self.greeting.apply_upper_body_targets(self.articulation, self.data, greet_weight)
             self.last_inference_ms = (time.perf_counter() - t0) * 1000.0
             for _ in range(self.decimation):
@@ -827,6 +1033,9 @@ class MujocoRuntime:
                     self.patrol.refresh_obstacles()
                 except Exception as exc:
                     self.perception_status = f"Perception error: {exc}"
+            detector = self.patrol.detector
+            if isinstance(detector, PerceptionObstacleDetector):
+                detector.publish_view()
             if self.enable_perception:
                 self._update_perception()
         if self.agent_session:
@@ -843,6 +1052,8 @@ class MujocoRuntime:
             "speed": math.hypot(vel[0], vel[1]),
             "yaw_deg": math.degrees(yaw),
             "mode": self.patrol.mode,
+            "controller": self.policy.active_label,
+            "controller_id": self.policy.active_name,
             "state": self.patrol.scheduler.state,
             "route": self.patrol.active_route or self.patrol.selected_route(),
             "destination": self.patrol.destination or "—",
@@ -861,7 +1072,207 @@ class MujocoRuntime:
             "verified_speed": getattr(self.patrol, "verified_speed", 0.22),
             "behavior": getattr(self.patrol, "behavior", {}).get("state"),
             "avoidance": getattr(self.patrol, "avoid_mode", ""),
+            "objects": self.object_info(),
+            "fetch": {"step": self.fetch.phase_label or ("Đưa chai cho người nhận" if self.grasp.giving else None),
+                      "result": self.fetch.result,
+                      "carry_pose": self.grasp.carry_pose_name if self.grasp.holding is not None else None},
         }
+
+    def request_hands(self, kind):
+        """Switch Inspire <-> rubber hands: saves the choice and stops this run; the launcher
+        (scripts/run_mujoco_sim.py) starts the simulation again with the new robot model."""
+        if kind not in HAND_OPTIONS:
+            raise ValueError(f"Loại tay không hợp lệ: {kind!r}")
+        if kind == self.hands:
+            self.status_message = f"Robot đang dùng {HAND_OPTIONS[kind]}"
+            return False
+        save_hands_setting(kind)
+        return self._restart(f"Đổi sang {HAND_OPTIONS[kind]}: đang khởi động lại mô phỏng…")
+
+    def request_manipulation(self, enabled):
+        """Water bottle in the simulation on / off (control panel): saves configs/manipulation.json and stops
+        this run like a hands switch; the launcher starts again (the object is compiled into the model)."""
+        enabled = bool(enabled)
+        if enabled == bool(self.scene_objects):
+            self.status_message = "Chai nước " + ("đã có trong mô phỏng" if enabled else "đang tắt")
+            return False
+        save_enabled(enabled)
+        return self._restart(("Thêm" if enabled else "Bỏ") + " chai nước: đang khởi động lại mô phỏng…")
+
+    def _restart(self, message):
+        """Stop this run; the launcher (scripts/run_mujoco_sim.py) starts it again with the saved setting."""
+        self.status_message = message
+        self.restart_requested = True
+        self._stop_event.set()
+        return True
+
+    def object_desks(self):
+        """Desks an object can be put on: [(location_id, display name, area)], area as desk_areas gives it."""
+        return list(self._object_desks)
+
+    def object_info(self):
+        """Live state of each object for the control panel: [{id, name, x, y, z, tilt_deg, where, given}]; where =
+        the desk it stands on, "trong tay robot", "dưới sàn", "đã đưa cho người nhận", or "" (anywhere else)."""
+        out = []
+        for obj in self.scene_objects:
+            base, tilt = self.grasp.object_pose(obj)
+            given = obj["id"] in self._given
+            if given:
+                where = "đã đưa cho người nhận"
+            elif self.grasp.holding is obj:
+                where = "trong tay robot"
+            elif base[2] < 0.3:
+                where = "dưới sàn"
+            else:
+                where = self._desk_names.get(self.object_location(obj), "")
+            out.append(dict(id=obj["id"], name=display_name(obj), x=float(base[0]),
+                            y=float(base[1]), z=float(base[2]), tilt_deg=float(tilt), where=where, given=given))
+        return out
+
+    def on_object_given(self, obj):
+        """BottleGrasp.hand_over: the person took the object from the opened hand. In the simulation it leaves
+        the office (GIVEN_PARK_XY, HIDDEN_GROUP) until the control panel stands it on a desk again."""
+        self._hide_object(obj)
+        self.fetch.result = (True, f"Đã đưa {display_name(obj)} cho người nhận.")
+
+    def object_handed_over(self, obj):
+        """True after the object was handed over to a person (until it is put on a desk again)."""
+        return obj["id"] in self._given
+
+    def _hide_object(self, obj):
+        self._given.add(obj["id"])
+        for g in self._object_groups[obj["id"]]:
+            self.model.geom_group[g] = HIDDEN_GROUP
+        self._set_object_pose(obj, *GIVEN_PARK_XY, 0.0)
+
+    def _unhide_object(self, obj):
+        if obj["id"] in self._given:
+            self._given.discard(obj["id"])
+            for g, group in self._object_groups[obj["id"]].items():
+                self.model.geom_group[g] = group
+
+    def _desk_at(self, x, y, z=None):
+        """location_id of the desk whose top is under (x, y) (and at height z, when given), or None."""
+        return next((loc for loc, _, a in self._object_desks
+                     if a["desk"][0] <= x <= a["desk"][1] and a["desk"][2] <= y <= a["desk"][3]
+                     and (z is None or abs(z - a["z"]) < 0.05)), None)
+
+    def object_belief(self, obj):
+        """(location_id, base position) where the robot believes the object stands: where it last saw it (head
+        camera) or put it down, else its own place (object_home). The fetch task walks there and looks."""
+        if obj["id"] not in self._seen:
+            return self.object_home(obj)
+        base = self._seen[obj["id"]].copy()
+        return self._desk_at(base[0], base[1]) or obj["location_id"], base
+
+    def remember_object(self, obj, base):
+        self._seen[obj["id"]] = np.asarray(base, dtype=float).copy()
+
+    def locate_object(self, obj, expect=None):
+        """One head-camera frame: where obj stands (perception/object_locator.py locate()), or None."""
+        if self._locator is None:
+            from perception.object_locator import ObjectLocator
+            self._locator = ObjectLocator(self.model, self.data, self.perception_cfg["camera"])
+        return self._locator.locate(obj, expect)
+
+    def object_location(self, obj):
+        """location_id of the desk the object stands on now (simulation ground truth: its base on that desk
+        top, not in the hand), or None. The fetch task picks it up there."""
+        if self.grasp.holding is obj or obj["id"] in self._given:
+            return None
+        base, _ = self.grasp.object_pose(obj)
+        return self._desk_at(*base)
+
+    def object_home(self, obj):
+        """(location_id, base position) of the object's own place ("chỗ cũ"): where the control panel last put
+        it, else where configs/manipulation.json has it. Fetching it RETURN_HOME brings it back there."""
+        if obj["id"] in self._placed:
+            x, y, z = self._placed[obj["id"]]
+        else:
+            (x, y), z = obj["position_m"], float(obj["surface_z_m"])
+        return self._desk_at(x, y) or obj["location_id"], np.array([x, y, z], dtype=float)
+
+    def place_object(self, obj_id, x, y, location_id=None):
+        """Stand an object upright at (x, y) on a desk top (control panel, simulation thread): on the desk
+        location_id, or any desk. Returns the status message; raises ValueError (the reason) when refused."""
+        obj = next((o for o in self.scene_objects if o["id"] == obj_id), None)
+        if obj is None:
+            raise ValueError('chưa có chai nước trong mô phỏng: tích "Có chai nước trong mô phỏng" trước.')
+        if self.fetch.active or self.grasp.busy:
+            raise ValueError("robot đang gắp / cầm / mang chai: đợi xong hoặc bấm STOP rồi mới đặt lại.")
+        x, y = float(x), float(y)
+        if not (math.isfinite(x) and math.isfinite(y)):
+            raise ValueError("toạ độ không hợp lệ.")
+        desks = [d for d in self._object_desks if location_id is None or d[0] == location_id]
+        if not desks:
+            raise ValueError(f"không có bàn {location_id}.")
+        eps = 1e-6
+        hit = next((d for d in desks if d[2]["x"][0] - eps <= x <= d[2]["x"][1] + eps
+                    and d[2]["y"][0] - eps <= y <= d[2]["y"][1] + eps), None)
+        if hit is None:
+            ranges = "; ".join(f"{name}: X {a['x'][0]:.2f} … {a['x'][1]:.2f}, Y {a['y'][0]:.2f} … {a['y'][1]:.2f}"
+                               for _, name, a in desks)
+            raise ValueError(f"({x:.2f}, {y:.2f}) không nằm trên phần mặt bàn robot với tới được ({ranges}).")
+        loc, name, area = hit
+        self._placed[obj["id"]] = (x, y, area["z"])
+        self._seen.pop(obj["id"], None)                     # the operator says where it is now
+        self._unhide_object(obj)                            # handed over before: back in the office
+        self._set_object_pose(obj, x, y, area["z"])
+        self.status_message = (f"Đã đặt {display_name(obj)} lên {name} "
+                               f"tại X {x:.2f}, Y {y:.2f}, Z {area['z']:.3f} m.")
+        return self.status_message
+
+    def _set_object_pose(self, obj, x, y, z, forward=True):
+        """Object standing upright, at rest, its base at (x, y, z)."""
+        j = int(self.model.body(body_name(obj)).jntadr[0])
+        qa, da = int(self.model.jnt_qposadr[j]), int(self.model.jnt_dofadr[j])
+        self.data.qpos[qa:qa + 7] = [x, y, z, 1.0, 0.0, 0.0, 0.0]
+        self.data.qvel[da:da + 6] = 0.0
+        if forward:
+            mujoco.mj_forward(self.model, self.data)
+
+    def operator_settings(self):
+        """Operator choices carried over a restart (hands switch): speed setting, controller, where each object
+        stands upright on a desk (put there from the panel or brought by the robot) and its own place."""
+        objects = {}
+        for obj in self.scene_objects:
+            base, tilt = self.grasp.object_pose(obj)
+            if tilt < 10.0 and self.object_location(obj) is not None:
+                objects[obj["id"]] = tuple(float(v) for v in base)
+        return {"speed": float(self.patrol.config["local"]["max_speed_m_s"]),
+                "controller": self.policy.active_name, "objects": objects, "homes": dict(self._placed),
+                "given": sorted(self._given)}
+
+    def restore_operator_settings(self, settings):
+        """Re-apply operator_settings() of the previous run (before run(), robot standing at spawn).
+        Without this the restart silently fell back to 0.22 m/s and RL Locomotion."""
+        settings, notes = settings or {}, []
+        speed = settings.get("speed")
+        if speed is not None:
+            try:
+                self.patrol.set_speed(float(speed))
+            except ValueError as exc:
+                notes.append(str(exc))
+        name = settings.get("controller")
+        if name and name != self.policy.active_name:
+            try:
+                self.policy.select(name)
+            except ValueError as exc:
+                notes.append(str(exc))
+        placed = settings.get("objects") or {}
+        homes = settings.get("homes") or {}
+        given = set(settings.get("given") or ())
+        for obj in self.scene_objects:                      # the water bottle stays on the desk it was on
+            if obj["id"] in homes:
+                self._placed[obj["id"]] = tuple(homes[obj["id"]])
+            if obj["id"] in placed:
+                self._set_object_pose(obj, *placed[obj["id"]])
+            elif obj["id"] in given:                        # ... or with the person it was handed to
+                self._hide_object(obj)
+        speed_now = float(self.patrol.config["local"]["max_speed_m_s"])
+        self.status_message = (f"Giữ thiết lập cũ: tốc độ {speed_now:.2f} m/s, {self.policy.active_label}"
+                               + (" — " + "; ".join(notes) if notes else ""))
+        return not notes
 
     def close(self):
         self._stop_event.set()
@@ -877,6 +1288,8 @@ class MujocoRuntime:
             self.agent_session.close()
         if hasattr(self.patrol.detector, "close"):
             self.patrol.detector.close()
+        if self._locator is not None:
+            self._locator.close()
         if hasattr(self.patrol, "log") and self.patrol.log:
             try:
                 self.patrol.log.close()
@@ -925,21 +1338,24 @@ class MujocoRuntime:
                     viewer.cam.distance = 4.6
                     viewer.cam.elevation = -24.0
                     viewer.cam.azimuth = 35.0
+                    pacer = RealtimePacer(self.control_dt)
+                    pacer.reset()
+                    last_sync = -1.0
                     while viewer.is_running() and not self._stop_event.is_set():
-                        t0 = time.perf_counter()
                         self.step_once()
-                        self._update_viewer_camera(viewer)
-                        viewer.sync()
                         now = time.perf_counter()
+                        if pacer.slack() > 0.0 or now - last_sync >= VIEWER_MAX_GAP_S:
+                            last_sync = now
+                            self._update_viewer_camera(viewer)
+                            viewer.sync()
+                            now = time.perf_counter()
                         if now - fps_t0 >= 1.0:
                             self.fps = (self.steps - fps_steps0) / (now - fps_t0)
                             fps_t0 = now
                             fps_steps0 = self.steps
                         if duration_s > 0 and (now - start_wall) >= duration_s:
                             break
-                        remain = self.control_dt - (now - t0)
-                        if remain > 0:
-                            time.sleep(remain)
+                        pacer.wait()
         finally:
             self.close()
             if panel_thread is not None:

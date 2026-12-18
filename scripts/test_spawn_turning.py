@@ -4,9 +4,9 @@ import argparse,json,sys,math
 ROOT=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(ROOT),str(ROOT/'scripts')]
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--config',type=Path,default=ROOT/'configs/factory_g1.json'); args,_=p.parse_known_args()
+    p=argparse.ArgumentParser(); p.add_argument('--config',type=Path,default=ROOT/'configs/factory_v2.json'); args,_=p.parse_known_args()
     from run_factory_g1 import preflight
-    cfg=json.loads(args.config.read_text()); preflight(cfg,False)
+    cfg=json.loads(args.config.read_text(encoding='utf-8-sig')); preflight(cfg,False)
     from isaacsim import SimulationApp
     app=SimulationApp({'headless':True,'renderer':'RaytracedLighting','multi_gpu':False,'extra_args':[
         '--/app/vulkan=false','--/exts/isaacsim.physics.newton/auto_switch_on_startup=false','--/exts/isaacsim.core.simulation_manager/default_engine=physx']})

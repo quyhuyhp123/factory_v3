@@ -15,7 +15,8 @@ isaac=os.environ.get('ISAAC_SIM_ROOT')
 if isaac: sys.path+=[f'{isaac}/exts/isaacsim.pip.onnx/pip_prebundle',f'{isaac}/exts/isaacsim.pip.nv/pip_prebundle']
 import numpy as np
 from PIL import Image
-from perception.yolo_detector import YoloOnnx,YoloWorker,annotate,load_config
+from perception.yolo_config import load_config
+from perception.yolo_detector import YoloOnnx,YoloWorker,annotate
 
 IMAGES=ROOT/'assets/perception/test_images'
 MODELS={320:('checkpoints/yolo/yolo11n.onnx','39aef0b882b27eb843e2e004d67b7aeebe598d44cd0dfda6d8232b7455944ff5'),640:('checkpoints/yolo/yolo11n_640.onnx','ce2c9408f475e758629ae369381535f2869426f38fa53037beaf705130f327dc')}
@@ -81,7 +82,7 @@ def main():
             'frames':len(images),'worker':stats,'slowest_submit_call_ms':slowest*1000,'detections':summary,
             'note':'submit() is what the physics loop calls; it must return immediately'}
     else:
-        report['tests']['stored_sim_frames_video']={'passed':None,'reason':'No stored frames; run scripts/test_rgbd_camera.py first'}
+        report['tests']['stored_sim_frames_video']={'passed':None,'reason':'No stored camera frames in logs/rgbd_runs'}
 
     # ---- 3. latency benchmark on a 640x360 camera frame -------------------
     frame=np.asarray(Image.open(frames[0]).convert('RGB')) if frames else np.zeros((360,640,3),dtype=np.uint8)

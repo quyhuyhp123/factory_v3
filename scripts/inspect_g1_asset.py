@@ -1,5 +1,5 @@
 from pathlib import Path
-import json,math
+import json
 from isaacsim import SimulationApp
 app=SimulationApp({'headless':True,'width':640,'height':480,'renderer':'RaytracedLighting','multi_gpu':False})
 from pxr import Usd,UsdGeom,UsdPhysics,PhysxSchema

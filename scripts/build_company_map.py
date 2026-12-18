@@ -1,5 +1,5 @@
 from pathlib import Path
-import bpy, math, os, json
+import bpy, math, os
 from mathutils import Vector
 OUT=str(Path(__file__).resolve().parents[1] / 'output')
 bpy.ops.wm.read_factory_settings(use_empty=True)

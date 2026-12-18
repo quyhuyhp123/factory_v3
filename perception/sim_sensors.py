@@ -9,9 +9,12 @@ Only what the sensors could physically observe is reported:
     because the primitive test people in this scene are not recognised by the
     trained YOLO model; `detector: "yolo"` runs the real ONNX model instead.
 Robot links (geom groups 2-3) are never seen by either sensor.
+
+Objects to pick up (configs/manipulation.json, e.g. the water bottle) carry their own labels
+(camera.object_labels): detect_objects() reports them for grasping, detect() never does, so they
+are never navigation obstacles.
 """
 import math
-import time
 
 import mujoco
 import numpy as np
@@ -63,6 +66,13 @@ class SimRgbdCamera:
             name=mujoco.mj_id2name(model,mujoco.mjtObj.mjOBJ_GEOM,g) or ''
             for prefix,label in self.labels.items():
                 if name.startswith(prefix): self.geom_label[g]=(int(model.geom_bodyid[g]),label)
+        # geom id -> (body, label) for objects to pick up (kept out of detect())
+        self.object_labels=dict(config.get('object_labels',{}))
+        self.object_geom={}
+        for g in range(model.ngeom):
+            name=mujoco.mj_id2name(model,mujoco.mjtObj.mjOBJ_GEOM,g) or ''
+            for prefix,label in self.object_labels.items():
+                if name.startswith(prefix): self.object_geom[g]=(int(model.geom_bodyid[g]),label)
         self.yolo=None
         if config.get('detector')=='yolo':
             from perception.yolo_config import load_config
@@ -85,15 +95,71 @@ class SimRgbdCamera:
         local=np.array([(u-self.width/2)/self.f*depth,-(v-self.height/2)/self.f*depth,-depth])
         return p+R@local
 
-    def capture(self):
+    def capture(self,rgb=True):
+        """(rgb, depth, seg, pose). rgb is only drawn when asked for (panel camera view)
+        or needed (YOLO); seg is None with YOLO.
+
+        GPU cost matters: the viewer shares the GPU, so each draw here waited for it.
+          * no shadow / reflection passes: the 4096 px shadow map more than doubled
+            the RGB draw; depth and segmentation are bit-identical without them;
+          * depth is read from the segmentation draw: mujoco.Renderer draws its depth
+            image with the segmentation flags anyway, so one draw gives both images
+            (bit-identical to two separate draws)."""
         r=self.renderer
-        r.update_scene(self.data,camera=self.camera,scene_option=self.scene_option)  # once for all three images
-        rgb=r.render().copy()
-        r.enable_depth_rendering(); depth=r.render().copy(); r.disable_depth_rendering()
-        seg=None
-        if self.yolo is None:
-            r.enable_segmentation_rendering(); seg=r.render().copy(); r.disable_segmentation_rendering()
-        return rgb,depth,seg,self.pose()
+        r.update_scene(self.data,camera=self.camera,scene_option=self.scene_option)  # once for all images
+        r.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW]=0
+        r.scene.flags[mujoco.mjtRndFlag.mjRND_REFLECTION]=0
+        image=r.render().copy() if (rgb or self.yolo is not None) else None
+        r.enable_segmentation_rendering()
+        try:
+            seg=r.render().copy()
+            depth=self._depth_of_last_draw()
+        finally:
+            r.disable_segmentation_rendering()
+        return image,depth,(seg if self.yolo is None else None),self.pose()
+
+    def capture_rgb(self,view=None):
+        """Colour image only (panel camera view). `view` = (position, R) draws it from that
+        pose instead (a stabilised view), with this camera's lens."""
+        r=self.renderer
+        r.update_scene(self.data,camera=self.camera,scene_option=self.scene_option)
+        r.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW]=0
+        r.scene.flags[mujoco.mjtRndFlag.mjRND_REFLECTION]=0
+        if view is not None:
+            p,R=view
+            for gl in r.scene.camera:          # left/right eye (same in mono)
+                gl.pos[:]=p; gl.forward[:]=-R[:,2]; gl.up[:]=R[:,1]
+        return r.render().copy()
+
+    def project(self,world,pose):
+        """Pixel (u, v) of world points (n, 3) in a camera at `pose`; nan behind it."""
+        p,R=pose
+        local=(np.asarray(world,dtype=float)-p)@R
+        depth=-local[:,2]
+        with np.errstate(divide='ignore',invalid='ignore'):
+            u=self.width/2+self.f*local[:,0]/depth; v=self.height/2-self.f*local[:,1]/depth
+        u[depth<=1e-3]=np.nan; v[depth<=1e-3]=np.nan
+        return np.column_stack([u,v])
+
+    def _depth_of_last_draw(self):
+        """Metric depth (m) of the frame just drawn: mujoco.Renderer's depth conversion
+        (reversed-Z perspective, float32 constants) without drawing again."""
+        r=self.renderer
+        rect=getattr(r,'_rect',None); context=getattr(r,'_mjr_context',None)
+        if rect is None or context is None or r.scene.camera[0].orthographic:   # other MuJoCo build: draw again
+            r.disable_segmentation_rendering(); r.enable_depth_rendering()
+            try: return r.render().copy()
+            finally: r.disable_depth_rendering(); r.enable_segmentation_rendering()
+        raw=np.empty((self.height,self.width),dtype=np.float32)
+        mujoco.mjr_readPixels(None,raw,rect,context)
+        extent=self.model.stat.extent
+        znear=np.float32(self.model.vis.map.znear*extent); zfar=np.float32(self.model.vis.map.zfar*extent)
+        c_coef=np.float32(-0.5)*(-(zfar+znear)/(zfar-znear))-np.float32(0.5)
+        d_coef=np.float32(-0.5)*(-(np.float32(2)*zfar*znear)/(zfar-znear))
+        depth=(d_coef/(raw.astype(np.float64)+c_coef)).astype(np.float32)
+        if getattr(r,'_gl_context',None) is not None:   # GL images come bottom-up, as in Renderer.render
+            depth=np.ascontiguousarray(np.flipud(depth))
+        return depth
 
     def detect(self,rgb,depth,seg,pose):
         """Detections with world position from the depth image."""
@@ -126,6 +192,33 @@ class SimRgbdCamera:
             if dist>self.config.get('max_range_m',8.): continue
             u,v=float(np.median(us)),float(np.median(vs))
             out.append(self._row(label,.95,[int(us.min()),int(vs.min()),int(us.max()),int(vs.max())],u,v,dist,pose,pixels=count))
+        return out
+
+    def detect_objects(self,depth,seg,pose,stride=1):
+        """Objects to pick up seen in the segmentation image (empty with YOLO): label, body name,
+        pixel box and the visible surface back-projected with the depth image: its world points'
+        median (surface_xyz) and highest point (top_z). Occluded or tiny objects are left out."""
+        if seg is None or not self.object_geom: return []
+        lo,hi=self.config.get('depth_range_m',[0.1,10.])
+        ids=seg[::stride,::stride,0]; geoms=seg[::stride,::stride,1]==int(mujoco.mjtObj.mjOBJ_GEOM)
+        d=depth[::stride,::stride]
+        masks={}
+        for g in np.unique(ids[geoms]):
+            if int(g) not in self.object_geom: continue
+            body,label=self.object_geom[int(g)]
+            m=masks.setdefault(body,[label,np.zeros_like(geoms)]); m[1]|=geoms&(ids==g)
+        out=[]; p,R=pose
+        for body,(label,mask) in masks.items():
+            mask=mask&(d>lo)&(d<hi)
+            count=int(mask.sum())
+            if count<max(5,self.config.get('object_min_pixels',20)//(stride*stride)): continue
+            vs,us=np.nonzero(mask); us=us*stride; vs=vs*stride; dd=d[mask].astype(np.float64)
+            local=np.stack([(us-self.width/2)/self.f*dd,-(vs-self.height/2)/self.f*dd,-dd],axis=-1)
+            world=p+local@R.T
+            out.append({'label':label,'name':mujoco.mj_id2name(self.model,mujoco.mjtObj.mjOBJ_BODY,body),
+                        'bbox_xyxy':[int(us.min()),int(vs.min()),int(us.max()),int(vs.max())],'pixels':count*stride*stride,
+                        'surface_xyz':[float(v) for v in np.median(world,axis=0)],'top_z':float(world[:,2].max()),
+                        'depth_m':float(np.median(dd))})
         return out
 
     def _row(self,label,conf,box,u,v,depth,pose,pixels=None):
