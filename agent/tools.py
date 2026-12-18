@@ -7,6 +7,9 @@ import time
 import requests
 from requests.adapters import HTTPAdapter
 
+from agent.robot_bridge import FETCH_COMMANDS, PLACEMENTS
+from controllers.manipulation_objects import DELIVER_HERE, RETURN_HOME
+
 CONFIGS = Path(__file__).resolve().parents[1]/'configs'
 
 
@@ -34,7 +37,9 @@ LOCATIONS = location_ids()
 ELEVATOR = 'Thang_May'  # semantic location at ENTRY, reached over the return routes
 ELEVATOR_XY = elevator_position()
 OBJECTS, PLACE_SPOTS = manipulation()
-MOTION_TOOLS = ('navigate_to_location','return_to_elevator','navigate_to_point','fetch_object')
+MOTION_TOOLS = ('navigate_to_location','return_to_elevator','navigate_to_point',*FETCH_COMMANDS)
+# Offered only while configs/manipulation.json has the water bottle (refresh_manipulation).
+MANIPULATION_TOOLS = (*FETCH_COMMANDS,'handover_object')
 # Robot must be standing still in one of these before a new motion is accepted.
 IDLE_STATES = ('IDLE','STOPPED','ARRIVED')
 SIM_COMMANDS = ('spawn_blocker','clear_blockers','spawn_box','clear_boxes')
@@ -67,20 +72,40 @@ FIELDS = {
     'bow': ('Robot chỉ cúi người chào lại, KHÔNG đưa tay. Gọi khi người dùng chào robot (vd "chào bạn", "xin chào", "hello").', {}),
     'stop': ('Dừng robot bằng phần mềm.', {}),
 }
-if OBJECTS and PLACE_SPOTS:
-    FIELDS['fetch_object'] = (
-        'Lấy một đồ vật (chai nước) và mang tới bàn làm việc của một người: robot tự đi tới chỗ đồ vật, cầm lên bằng tay phải, '
-        'mang đi rồi đặt xuống mặt bàn đích. Gọi khi người dùng bảo lấy / mang / đưa chai nước tới bàn ai đó '
-        '(vd "mang chai nước sang bàn anh Vũ"). Chỉ chạy trên bộ điều khiển SONIC (RL chỉ đi lại, dẫn đường): '
-        'nếu robot từ chối, đọc lại lý do cho người dùng. Mất khoảng 1-2 phút; QUEUED chỉ là đã xếp hàng.',
-        {'object_id': OBJECTS, 'location_id': PLACE_SPOTS},
-    )
+FETCH_DESCRIPTION = (
+    'Chuỗi lệnh mang chai nước, trọn vẹn trong một lệnh: robot tự đi tới bàn đang có chai, cầm chai lên bằng tay phải, '
+    'hạ tay về tư thế cầm thoải mái rồi mang đi, tới nơi nâng tay lên và đặt chai xuống mặt bàn đích. '
+    'location_id = bàn đích; location_id="Cho_Cu" = mang chai về chỗ cũ (chỗ ban đầu của chai; nếu chai đang ở đó thì '
+    'robot cầm lên rồi đặt lại đúng chỗ). from_location_id (không bắt buộc) = bàn người dùng nói chai đang ở, vd '
+    '"đến bàn anh Phong lấy chai nước sang bàn anh Vũ" -> from_location_id="Ban_Anh_Phong", location_id="Ban_Anh_Vu"; '
+    'robot từ chối nếu chai không ở bàn đó. Gọi khi người dùng bảo lấy / mang / đưa / cầm chai nước tới bàn ai đó hoặc '
+    'về chỗ cũ. Cần tay Inspire, chạy trên RL hoặc SONIC (mỗi bộ điều khiển có phần gắp riêng): nếu robot từ chối, đọc lại '
+    'lý do cho người dùng. Trả về STARTED khi robot đã nhận việc (mất khoảng 1-3 phút), hoặc lỗi kèm lý do robot từ chối.')
+DELIVER_DESCRIPTION = (
+    'Mang chai nước tới CHO NGƯỜI NHẬN, KHÔNG đặt xuống: robot tự đi tới bàn đang có chai, cầm chai lên (nếu tay chưa cầm), '
+    'mang tới địa điểm location_id (bất kỳ: phòng họp, khu cafe, thang máy, sảnh, bàn ai đó...) rồi đứng đó đưa tay ra cầm '
+    'chai chờ người nhận. Gọi khi người dùng bảo mang / đưa chai nước tới một chỗ cho người ở đó nhận, hoặc mang chai '
+    f'đang cầm sang chỗ khác. location_id="{DELIVER_HERE}" khi người dùng bảo mang LẠI ĐÂY / về đây / tới đây cho tôi: '
+    'robot mang chai về đúng chỗ nó đang đứng lúc nhận lệnh. Tới một phòng thì robot đứng NGOÀI CỬA; chỉ truyền '
+    'placement="inside" khi người dùng nói rõ đi VÀO TRONG phòng. Chai chỉ rời tay khi gọi handover_object. '
+    'Cần tay Inspire (RL hoặc SONIC). Trả về STARTED khi robot đã nhận việc (mất khoảng 1-3 phút), hoặc lỗi kèm lý do '
+    'robot từ chối: đọc đúng lý do cho người dùng.')
+DELIVER_POINT_DESCRIPTION = (
+    'Như deliver_object nhưng tới một toạ độ (x, y) trên bản đồ (mét): robot cầm chai tới đó, đưa tay ra chờ người nhận, '
+    'không đặt xuống.')
+HANDOVER_DESCRIPTION = (
+    'Đưa chai robot đang cầm cho người đứng trước mặt: robot mở tay thả chai cho người nhận rồi hạ tay xuống. Gọi khi người '
+    'dùng bảo đưa chai / thả chai / người nhận đã cầm chai (sau khi deliver_object đã tới nơi). Robot phải đang đứng yên '
+    'cầm chai; trả về kết quả hoặc lý do từ chối.')
 OPTIONAL_TOOL_FIELDS = {
-    'navigate_to_location': {'placement': ('outside_door', 'inside', 'corridor')},
+    'navigate_to_location': {'placement': PLACEMENTS},
     'give_directions': {'placement': ('outside_door', 'inside')},
 }
-# give_directions waits for the robot's answer (route planning takes up to ~1 s).
+# Tools that wait for the robot's answer (RobotTools.answered): give_directions and handover_object for the result
+# (route planning takes up to ~1 s), a fetch / delivery for its acceptance or refusal (agent/runtime_session.py).
+ANSWERED_TOOLS = ('give_directions','handover_object',*FETCH_COMMANDS)
 DIRECTIONS_TIMEOUT_S = 10.0
+ACCEPT_TIMEOUT_S = 5.0
 DIRECTIONS_FIELDS = ('location_id','display_name','from_zone','steps','arrival','summary','total_m','walk_s','robot_gesture')
 
 
@@ -92,7 +117,31 @@ def _schema_for(name, desc, fields):
                 parameters=dict(type='object', properties=props, required=list(fields))))
 
 
-SCHEMAS = [_schema_for(name, desc, fields) for name, (desc, fields) in FIELDS.items()]
+SCHEMAS = []
+
+
+def refresh_manipulation():
+    """Offer the MANIPULATION_TOOLS exactly while configs/manipulation.json has manipulation enabled. Called before
+    every chat turn, so switching the water bottle on in the control panel needs no restart of the chat. Updates
+    FIELDS and SCHEMAS in place; returns the names of the manipulation tools offered."""
+    global OBJECTS, PLACE_SPOTS
+    OBJECTS, PLACE_SPOTS = manipulation()
+    for name in MANIPULATION_TOOLS:
+        FIELDS.pop(name, None)
+        OPTIONAL_TOOL_FIELDS.pop(name, None)
+    if OBJECTS and PLACE_SPOTS:
+        FIELDS['fetch_object'] = (FETCH_DESCRIPTION, {'object_id': OBJECTS, 'location_id': [*PLACE_SPOTS, RETURN_HOME]})
+        OPTIONAL_TOOL_FIELDS['fetch_object'] = {'from_location_id': tuple(PLACE_SPOTS)}
+    if OBJECTS:
+        FIELDS['deliver_object'] = (DELIVER_DESCRIPTION, {'object_id': OBJECTS, 'location_id': [*LOCATIONS, DELIVER_HERE]})
+        OPTIONAL_TOOL_FIELDS['deliver_object'] = {'placement': PLACEMENTS}
+        FIELDS['deliver_object_to_point'] = (DELIVER_POINT_DESCRIPTION, {'object_id': OBJECTS, 'x': 'number', 'y': 'number'})
+        FIELDS['handover_object'] = (HANDOVER_DESCRIPTION, {})
+    SCHEMAS[:] = [_schema_for(name, desc, fields) for name, (desc, fields) in FIELDS.items()]
+    return tuple(name for name in MANIPULATION_TOOLS if name in FIELDS)
+
+
+refresh_manipulation()
 
 
 class _SystemTLSAdapter(HTTPAdapter):
@@ -154,10 +203,10 @@ class RobotTools:
             s=self.read('/status')
             return {k:s.get(k) for k in ('position','current_zone','nearest_location','navigation_state','behavior_state','reason',
                                          'perceived','perception_source','location_id')}
-        if name=='navigate_to_point':
+        if 'x' in FIELDS[name][1]:                                  # map point (navigate_to_point, delivery)
             if not all(isinstance(args[k],(int,float)) and not isinstance(args[k],bool) and math.isfinite(args[k]) for k in ('x','y')):
                 raise ValueError('Toạ độ không hợp lệ')
-            args={'x':float(args['x']),'y':float(args['y'])}
+            args=dict(args,x=float(args['x']),y=float(args['y']))
         if name=='return_to_elevator':
             # Advisory pre-check so the user gets a clear answer at once; the
             # bridge/controller still make the authoritative decision.
@@ -174,27 +223,44 @@ class RobotTools:
         if name!='stop':
             if not token: raise ValueError('Robot offline hoặc chưa có trạng thái mới')
             headers['If-Motion-Token']=token
-        if name=='give_directions':
-            cursor=self.read('/events?since=999999999').get('latest_event_id',0)
-            queued=request('POST',self.base+'/command',self.timeout,headers=headers,json=dict(command=name,params=args))
-            return self.wait_result(queued.get('command_id'),cursor)
+        if name in ANSWERED_TOOLS:
+            return self.answered(name,args,headers)
         return request('POST',self.base+'/command',self.timeout,headers=headers,
                        json=dict(command='navigate_to' if name=='navigate_to_location' else name,params=args))
 
-    def wait_result(self,command_id,cursor,timeout=None,poll=.1):
-        """Wait for the final COMMAND_STATUS of command_id (give_directions) and return its result."""
-        deadline=time.monotonic()+(DIRECTIONS_TIMEOUT_S if timeout is None else timeout)
+    def answered(self,name,args,headers):
+        """Send a command whose answer the model needs: a fetch / delivery as soon as the robot accepts or refuses it
+        (it then runs for minutes); give_directions and handover_object with their result."""
+        cursor=self.read('/events?since=999999999').get('latest_event_id',0)
+        cid=request('POST',self.base+'/command',self.timeout,headers=headers,json=dict(command=name,params=args)).get('command_id')
+        if name in FETCH_COMMANDS:
+            status,meta=self.wait_status(cid,cursor,('EXECUTING','COMPLETED'),ACCEPT_TIMEOUT_S,'mang chai')
+            if status is None:
+                return {'status':'QUEUED','message':'Robot chưa xác nhận lệnh (mô phỏng đang dừng?): chưa chắc robot sẽ làm.'}
+            out={'status':'STARTED','message':'Robot đã nhận lệnh và đang làm (khoảng 1-3 phút).'}
+            reply=(meta.get('result') or {}).get('reply')
+            if reply: out['reply']=reply   # FetchTask.reply: the answer to give, word for word
+            return out
+        what='đưa chai' if name=='handover_object' else 'chỉ đường'
+        status,meta=self.wait_status(cid,cursor,('COMPLETED',),DIRECTIONS_TIMEOUT_S,what)
+        if status is None: raise ValueError(f'Robot chưa trả lời lệnh {what} (quá thời gian chờ)')
+        if name=='handover_object': return {'status':'COMPLETED','message':meta.get('reason') or ''}
+        data=meta.get('result') or {}
+        return dict({k:data[k] for k in DIRECTIONS_FIELDS if k in data},status='COMPLETED')
+
+    def wait_status(self,command_id,cursor,wanted,timeout,what,poll=.1):
+        """First COMMAND_STATUS of command_id among wanted: (status, metadata), or (None, {}) after timeout. A refusal
+        (REJECTED / FAILED / CANCELLED) raises ValueError with the robot's reason."""
+        deadline=time.monotonic()+timeout
         while True:
             page=self.read(f'/events?since={int(cursor)}')
             for event in page.get('events',()):
                 meta=event.get('metadata') or {}
                 if event.get('event_type')!='COMMAND_STATUS' or meta.get('command_id')!=command_id: continue
                 status=meta.get('status')
-                if status=='COMPLETED':
-                    data=meta.get('result') or {}
-                    return dict({k:data[k] for k in DIRECTIONS_FIELDS if k in data},status='COMPLETED')
+                if status in wanted: return status,meta
                 if status in ('REJECTED','FAILED','CANCELLED'):
-                    raise ValueError(meta.get('reason') or f'Robot không chỉ đường được ({status})')
+                    raise ValueError(meta.get('reason') or f'Robot không {what} được ({status})')
             cursor=max(int(cursor),int(page.get('latest_event_id',cursor)))
-            if time.monotonic()>=deadline: raise ValueError('Robot chưa trả lời kết quả chỉ đường (quá thời gian chờ)')
+            if time.monotonic()>=deadline: return None,{}
             time.sleep(poll)

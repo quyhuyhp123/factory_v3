@@ -136,8 +136,9 @@ class HandSwitchTest(unittest.TestCase):
                 rt.close()
         finally:
             runtime_module.save_hands_setting = original
-        # The restarted run keeps the operator's speed (it fell back to 0.22 m/s before).
-        self.assertEqual(carried, {"speed": 0.8, "controller": "rl"})
+        # The restarted run keeps the operator's speed (it fell back to 0.22 m/s before), and the water bottle
+        # where it stood (none here: manipulation off).
+        self.assertEqual(carried, {"speed": 0.8, "controller": "rl", "objects": {}, "homes": {}, "given": []})
         rt = runtime_module.MujocoRuntime(agent_bridge=False, hands="inspire")
         try:
             self.assertAlmostEqual(rt.patrol.config["local"]["max_speed_m_s"], 0.22)

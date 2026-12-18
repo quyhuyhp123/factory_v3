@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock,patch
 from agent.chat_workers import settings
-from agent.llm_agent import LLMAgent,MAX_CALLS_PER_STEP
+from agent.llm_agent import LLMAgent,MAX_CALLS_PER_STEP,guard_placement
 from agent.robot_bridge import loopback_host
 from agent.tools import FIELDS,SCHEMAS
 
@@ -143,6 +143,40 @@ class ToolCallTests(unittest.TestCase):
             self.assertTrue(loopback_host(ok),ok)
         for bad in [None,'','evil.example:8765','192.168.1.5:8765','[::2]:8765','127.0.0.1.evil.com:8765']:
             self.assertFalse(loopback_host(bad),bad)
+
+    def test_deliver_object_placement_guard(self):
+        base={'object_id':'chai_nuoc','location_id':'Khu_Vuc_Cafe'}
+        for p in (None,'outside_door','inside'):
+            args=dict(base,**({'placement':p} if p else {}))
+            self.assertEqual(guard_placement('deliver_object',args,'mang chai nước ra khu cafe')['placement'],'outside_door')
+            self.assertEqual(guard_placement('deliver_object',args,'vào trong khu cafe')['placement'],'inside')
+        self.assertEqual(guard_placement('deliver_object',dict(base,placement='corridor'),'mang ra khu cafe')['placement'],'corridor')
+        desk={'object_id':'chai_nuoc','location_id':'Ban_Anh_Vu'}
+        self.assertEqual(guard_placement('deliver_object',desk,'vào trong bàn anh Vũ'),desk)
+        self.assertEqual(guard_placement('deliver_object',dict(desk,placement='outside_door'),'vào trong bàn anh Vũ'),
+                         dict(desk,placement='outside_door'))
+        calls=[{'id':'a','function':{'name':'deliver_object','arguments':json.dumps(dict(base,placement='inside'))}}]
+        _,_,tools=self.run_turn(calls,'mang chai nước tới khu cafe')
+        self.assertEqual(tools.call.call_args.args[1]['placement'],'outside_door')
+
+    def test_fetch_reply_is_returned_word_for_word(self):
+        tools=Mock()
+        robot_reply='Tôi sẽ đến Bàn anh Phong lấy Chai nước rồi mang lại đây.'
+        tools.call.return_value={'status':'STARTED','message':'Robot đã nhận lệnh và đang làm (khoảng 1-3 phút).','reply':robot_reply}
+        agent=LLMAgent(settings(),tools)
+        calls=[{'id':'a','function':{'name':'deliver_object','arguments':'{"object_id":"chai_nuoc","location_id":"Tai_Day"}'}}]
+        turns=0
+        def reply(messages):
+            nonlocal turns
+            turns+=1
+            if turns==1: return {'role':'assistant','tool_calls':calls},'m'
+            return {'content':'Tôi đang đi lấy nước cho bạn nhé!'},'m'
+        provider=Mock(model='m'); provider.name='ollama'; provider.reply.side_effect=reply
+        with tempfile.TemporaryDirectory() as tmp,patch('agent.llm_agent.ROOT',Path(tmp)):
+            result=agent.chat('mang chai nước lại đây',provider,'r','t',threading.Event())
+        self.assertTrue(result['success'])
+        self.assertEqual(result['text'],robot_reply)
+        self.assertEqual(agent.history[-1],{'role':'assistant','content':robot_reply})
 
 
 if __name__=='__main__': unittest.main()

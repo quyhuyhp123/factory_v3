@@ -8,6 +8,13 @@ from controllers.g1_locomotion import G1Locomotion,inverse_rotate_wxyz,PROJECT_R
 from controllers.g1_joint_targets import G1JointTargets
 
 class G1MjlabLocomotion(G1Locomotion):
+    # Slowest backward command that still steps (MuJoCo, 3 s): free arm -0.08 m/s 0 cm, -0.12 24 cm, -0.15 32 cm;
+    # holding the bottle -0.12 15 cm, -0.15 14 cm, -0.20 32 cm.
+    min_back_speed_m_s=0.20
+    # RL steps in big quanta (holding the bottle: +0.08 m/s no step, +0.10 m/s 31 cm in 1.5 s), so it cannot stop
+    # within a few cm of a stance: the fetch accepts any stance with the target well inside the arm's reach.
+    coarse_stance=True
+
     def __init__(self,articulation,config):
         import onnxruntime as ort
         self.config=config

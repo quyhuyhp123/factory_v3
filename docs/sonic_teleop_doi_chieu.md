@@ -394,6 +394,115 @@ Những điểm chính:
      dồn độ bù tới mức trần 10 cm, rồi tay vọt lên ở OVER và hụt xuống 3–4 cm ở DOWN.
    - DOWN chấp nhận lệch tới 5 cm: ở tư thế duỗi xa, ngón út có thể tì lên mặt bàn.
 8. **Cúi chào, vẫy tay và chỉ đường** được bỏ qua khi tay đang cầm đồ.
+9. **Tư thế tay khi đi (bổ sung 2026-12-17).**
+   - Tư thế cất tay sau khi gắp là tư thế cao, gọi là tư thế "bàn": khớp vai và cổ tay xoắn 0,5–0,85 rad, chai cao
+     khoảng 20 cm trên mặt bàn. Tư thế này chỉ dùng khi bước vào hoặc lùi ra khỏi bàn.
+   - Bước LOWER_ARM: lùi ra khỏi bàn xong, robot đứng yên và hạ tay về tư thế "đi" (`WALK_REL`). Cánh tay trên buông gần
+     thẳng, cẳng tay hướng ra trước, bàn tay nằm ngang để chai đứng thẳng, mọi khớp tay trong khoảng 0,65 rad quanh 0.
+   - Bước RAISE_ARM: tới điểm trước bàn đích, robot nâng tay về tư thế "bàn" rồi mới bước vào. Ở tư thế "đi", đáy chai chỉ
+     cao hơn mặt bàn vài cm.
+   - Tay chuyển giữa hai tư thế bằng nội suy góc khớp trong 2 s, giữ ở mode `g1` (không bật teleop). Góc khớp của tư thế
+     "đi" được tính bằng động học ngược ngay lúc chuyển. Trên đường chuyển, tay chỉ đi xuống và chai chỉ thẳng dần lên.
+   - Kết quả: 6/6 chuyến khác nhau đạt, đặt lệch 0,3–2,8 cm. Khi đi, tay ở khoảng 37 cm phía trước và 17–20 cm trên hông,
+     lắc khoảng ±2–3 cm.
+10. **Một lệnh cho cả chuỗi.**
+    - `fetch_object` nhận `location_id="Cho_Cu"`: mang chai về chỗ cũ, tức chỗ đặt gần nhất từ bảng điều khiển, hoặc chỗ
+      trong `configs/manipulation.json`. Nếu chai đang ở đó, robot cầm lên rồi đặt lại đúng chỗ.
+    - Tham số tuỳ chọn `from_location_id`: nếu chai không ở bàn đó, robot từ chối và nói chai đang ở đâu.
+    - Robot luôn lấy chai ở bàn chai đang đứng, theo vị trí thật trong mô phỏng.
+    - Bảng điều khiển có ô "Mang chai tới" (các bàn và "Về chỗ cũ"), nút "Bắt đầu mang chai", và dòng hiện bước đang chạy.
+11. **Mang chai tới cho người nhận, không đặt xuống.**
+    - Lệnh chat `deliver_object` (`object_id`, `location_id` là địa điểm bất kỳ: phòng họp, khu cafe, thang máy, sảnh, bàn
+      ai đó…, `placement` tuỳ chọn) và `deliver_object_to_point` (`object_id`, `x`, `y`). Chuỗi: lấy chai ở bàn đang có
+      chai (nếu tay chưa cầm), BACK_OFF, LOWER_ARM, GO_DELIVER (đi với tốc độ và tốc độ quay khi cầm đồ), OFFER: robot đứng
+      yên, đưa tay ra tư thế "offer" (`OFFER_REL`, tay khoảng 45 cm phía trước hông) và cầm chai chờ. Lệnh kết thúc với
+      "đang cầm chờ người nhận".
+    - Lệnh chat `handover_object`: robot đứng yên, các ngón mở dần trong 0,6 s, người nhận cầm chai; tay lướt về tư thế
+      buông trước lúc gắp, các ngón mở hết, cử chỉ giữ tay mờ dần trong 0,6 s rồi trả tay cho SONIC. Mất khoảng 4 s.
+    - Trong mô phỏng không có người cầm thật: lúc tay mở, chai được coi là đã giao. Chai được dời ra ngoài văn phòng và chuyển
+      sang nhóm hình học 5 (không vẽ, lidar và camera không thấy). Bảng điều khiển ghi "đã đưa cho người nhận". Đặt lại chai
+      lên bàn ("Đặt chai") hoặc reset robot thì chai trở lại. Khi chai đã giao, lệnh lấy chai bị từ chối kèm hướng dẫn đó.
+    - Robot đang cầm chai (sau khi mang tới) mà nhận `fetch_object` hoặc `deliver_object` mới thì hạ tay về tư thế "đi"
+      rồi mang tiếp. Lệnh `navigate_to` hoặc `navigate_to_point` khi tay đang cầm bị từ chối, kèm gợi ý dùng
+      `deliver_object`. Trên bảng điều khiển không thêm nút: bấm nút đi tới phòng khi tay đang cầm chai thì robot mang chai
+      tới đó cho người nhận.
+    - Kết quả chạy vòng kín, 6 kịch bản, tất cả đạt, không lỗi:
+      - Khu cafe, cầm chờ 60 s rồi đưa chai.
+      - Bàn anh Vũ.
+      - Điểm (12.5, 16.0) ở hành lang.
+      - Phòng họp 1 (robot dừng ngoài cửa), đưa chai, đặt lại chai lên bàn anh Phong, rồi mang tới thang máy.
+      - Thang máy, rồi "về chỗ cũ": đặt lại đúng chỗ, lệch 1 mm.
+      - Khu cafe, rồi mang tiếp sang phòng họp 3 và đưa chai.
+    - Số đo:
+      - Khi cầm chờ, tay lắc dưới 1 cm. Chai nghiêng 1–14° tuỳ lần, do chai xoay trong tay lúc đi.
+      - Đưa chai mất 3,8–3,9 s, robot xê dịch 1–2 cm.
+      - Sau khi đưa, tay về tư thế buông, lệch tối đa 0,18 rad.
+      - Ở tốc độ mặc định 0,22 m/s (`configs/navigation_speed_v2.json`), chặng bàn anh Phong → phòng họp 1 mất 186 s,
+        gần giới hạn 240 s của mỗi chặng. Giới hạn này chỉ là chốt chặn cuối, vì navigation tự báo khi dừng hoặc lỗi,
+        nên đã nâng `TRIP_TIMEOUT_S` lên 600 s.
+      - Chặng này đi qua cửa 2: robot qua vách khu làm việc ở y ≈ 16,5. Đường lập ra dài 36 m: từ bàn chéo xuống lối đi
+        y ≈ 14, sang cửa 2, theo hành lang lên phía Bắc tới cửa phòng họp 1. Riêng thời gian đi tối thiểu ở 0,22 m/s đã là
+        164 s. Cùng chặng, không cầm chai: RL mất 170 s, SONIC 172 s. SONIC mất thêm thời gian vì dừng và lập lại đường
+        ở hành lang (đường bám bên phải, cách tường khoảng 0,6 m) và đứng khoảng 15 s ở một điểm rẽ. Đây là lỗi
+        navigation có từ trước.
+
+## 13. SONIC chỉ lo dáng đi, tay theo IK, tìm chai bằng RGB-D + YOLO (2026-12-18)
+
+Hướng đã chốt: SONIC chỉ cho tư thế và dáng đi của mô hình. Tay phải chạy bằng động học ngược (IK) trên cả hai bộ điều
+khiển. Vị trí chai đo bằng camera đầu, không lấy toạ độ cố định hay vị trí thật trong mô phỏng. Các mục 1, 4 (độ bù teleop)
+và 7 (RAISE với teleop) của phần 12 không còn áp dụng.
+
+1. **Tay phải dùng chung một bộ IK** ([ik_arm_grasp.py](../controllers/ik_arm_grasp.py)):
+   - Bộ IK bình phương tối thiểu có giảm chấn, khởi động ấm mỗi bước điều khiển. Mỗi khớp đi tối đa 3 rad/s. Có thêm khâu
+     tích phân sai số khớp, chỉ chạy khi tay gần như đứng yên.
+   - Sau mỗi bước của bộ điều khiển, góc đích của 7 khớp tay được ghi đè trực tiếp, cộng phần bù trọng lực của tay và của
+     chai (khi chai đã nhấc khỏi bàn). Khi đang cầm chai, độ cứng khớp tay tăng 3 lần.
+   - SONIC: cùng góc đích đó được đưa vào chuyển động tham chiếu dưới dạng gesture, để SONIC giữ thăng bằng đúng với tư thế
+     tay. Không dùng teleop nữa. Nếu chỉ đưa gesture, SONIC bám tay rất lỏng: lệch khớp 0,2–0,5 rad, bàn tay lệch 6–9 cm,
+     hỏng 3/6 chuyến.
+   - Khi cầm, cả hai bộ điều khiển giữ chai sát người (tư thế "bàn" 0,18 m, "đi" 0,25 m, "offer" 0,35 m phía trước hông).
+     Với các tư thế cũ của SONIC teleop (0,30 / 0,38 / 0,45 m), dáng đi của SONIC làm chai trượt dần khỏi ngón tay, khoảng
+     1–2 cm mỗi 100 s, và rơi ở 4/7 chuyến đưa chai đường dài. Tăng độ cứng khớp tay lên 5 lần hay đi chậm 0,25 m/s đều
+     không đỡ. Giữ tay chỉ bằng gesture thì tệ hơn: chai trượt 4 cm trong 70 s. Cầm sát người: chính các chuyến đó đều
+     qua, chai trượt dưới 2,2 cm.
+   - SONIC còn kéo nhẹ 3 khớp cổ tay về 0 trong không gian rỗng của IK. Thiếu phần này, lời giải trôi dần: cổ tay gập tới
+     −1,3 rad, hoặc khi lùi tay sau lúc đặt, tay kẹt cách điểm BACK 19–32 cm.
+2. **Tìm chai bằng camera đầu** ([object_locator.py](../perception/object_locator.py), cấu hình
+   [object_locator.json](../configs/object_locator.json)):
+   - Phát hiện: YOLO11n huấn luyện sẵn trên COCO (lớp `bottle`), xuất ONNX ở 640 (`checkpoints/yolo/yolo11n_640.onnx`),
+     chạy CPU. Có thể đổi sang ảnh phân đoạn của MuJoCo (bộ phát hiện lý tưởng) bằng `"detector": "segmentation"`.
+   - Đo vị trí: lấy các điểm ảnh độ sâu ở dải cột giữa khung chai, chỉ giữ cụm gần nhất (bỏ mặt bàn và tường phía sau),
+     chiếu ra toạ độ thế giới. Đỉnh chai là điểm cao nhất. Trục chai là trung bình các điểm thân chai đẩy lùi theo tia nhìn
+     một đoạn bằng bán kính chai. Đáy chai bằng đỉnh trừ chiều cao chai. Kích thước chai lấy từ hồ sơ vật thể
+     (`configs/manipulation.json`); vị trí là đo được.
+   - Sai số so với vị trí thật trong mô phỏng: khoảng 1–3 mm, cả YOLO lẫn phân đoạn, với chai dời ±10 cm dọc bàn. Ở chỗ
+     đứng gắp, camera không thấy chai (chai nằm dưới mép ảnh), nên phải nhìn từ xa hơn.
+3. **Bước LOOK trong chuỗi lấy chai** ([fetch_task.py](../controllers/fetch_task.py)):
+   - GO_PICK đi tới điểm nhìn, cách chỗ đứng gắp 0,60 m về phía sau (chai cách khoảng 1,0 m). Chỗ đứng tính theo nơi robot
+     tin là chai đang ở: chỗ nó thấy hoặc đặt chai lần cuối, nếu không thì chỗ của chai trong cấu hình hoặc chỗ đặt từ bảng
+     điều khiển.
+   - LOOK: robot bước nốt vào điểm nhìn (điều hướng dừng trong dung sai riêng của nó), đứng yên 1 s, rồi chụp 3 khung cách
+     nhau 0,2 s và lấy trung vị. Từ đó chỗ đứng và điểm gắp đều theo vị trí camera thấy. Nếu chai lệch xa đến mức điểm nhìn
+     mới cách hơn 15 cm, robot đi lại tới đó và nhìn lần nữa (một lần). Không thấy chai trong 5 s thì báo "Camera không thấy
+     Chai nước ở …".
+   - Ở 0,40 m (điểm cũ), mép dưới ảnh cắt chân chai: độ tin cậy YOLO 0,4–0,7, có lần không thấy. Ở 0,60 m: 0,63–0,86 với
+     cả RL và SONIC, ở bàn anh Phong lẫn bàn anh Vũ.
+4. **Vào chỗ đứng:** chỉ chấp nhận khi chai (hoặc chỗ đặt) thật sự nằm trong tầm tay phải. Trước đây SONIC có lần đứng ở
+   góc vùng chấp nhận, rồi lệnh đặt bị từ chối vì chỗ đặt ở 0,24 m bên phải. Số lần thử lại tăng từ 2 lên 3.
+
+Kết quả chạy vòng kín (chai bị dời mà robot không được báo):
+
+| Lượt | Kết quả |
+|---|---|
+| SONIC lấy chai bằng camera, bàn anh Phong → bàn anh Vũ → về chỗ cũ, chai dời 7–15 cm (7 lượt) | 7/7 đạt cả hai chặng (sau khi sửa điểm nhìn 0,60 m và điều kiện tầm tay) |
+| RL, cùng kịch bản (5 lượt) | 4/5. Lượt hỏng: lúc đặt chai ở bàn anh Vũ, chỗ đặt chỉ cách 8,4 cm về bên phải (sát mép trong tầm tay), tay đưa ra đẩy RL xê dịch 7,7 cm. Đây là độ chính xác vào chỗ đứng của RL, có từ trước, chưa sửa |
+| SONIC đưa chai cho người nhận: 2 chặng + trao chai (4 lượt, có 2 lượt trước đây rơi chai) | 4/4, chai trượt trong tay tối đa 0,9–2,2 cm |
+| RL đưa chai cho người nhận (1 lượt) | 1/1 |
+| Vị trí camera đo được so với vị trí thật | lệch 1–3 mm ở mọi lượt |
+
+Vẫn dùng vị trí thật trong mô phỏng cho các bước kiểm tra, không dùng để nhắm: chai có trên bàn nào không khi nhận lệnh,
+chai còn trong tay không, chai nằm thế nào trong tay sau khi nhấc (trên robot thật là việc của camera đầu), và chai đặt
+xuống có đứng vững không.
 
 Còn tồn tại (có từ trước, không thuộc phần cầm nắm): khi robot cách đích khoảng 0,15 m mà đích nằm lệch sang bên, hướng
 đi đã bị khoá nên robot có thể đứng yên khoảng 15 s. Sau đó nó tự lập lại đường đi và vẫn tới nơi (gặp 1/10 lần).

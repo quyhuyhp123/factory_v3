@@ -18,13 +18,20 @@ camera can label them (configs/perception.json camera.object_labels); they are n
 obstacles.
 """
 import json
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+import numpy as np
 
 from controllers.inspire_hand import GRASP_BIT, GRASP_SOLIMP, GRASP_SOLREF
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIPULATION_CFG = ROOT / "configs/manipulation.json"
+# Destinations that are no semantic location (controllers/fetch_task.py, the agent's fetch_object / deliver_object):
+RETURN_HOME = "Cho_Cu"        # fetch_object: back to the object's own place
+DELIVER_HERE = "Tai_Day"      # deliver_object: back to where the robot stood when it took the order ("mang lại đây")
+VIRTUAL_DESTINATIONS = {"fetch_object": RETURN_HOME, "deliver_object": DELIVER_HERE}
 OBJECT_CONTYPE, OBJECT_CONAFFINITY = GRASP_BIT, GRASP_BIT | 1
 SURFACE_CONTYPE = GRASP_BIT
 PREFIX = {"bottle": "bottle_"}
@@ -34,10 +41,60 @@ BOTTLE_PARTS = (("body", 0.0, 0.73, 1.0), ("shoulder", 0.73, 0.85, 0.72),
 BOTTLE_FILL = 0.85          # water column, fraction of the height (mass distribution)
 BOTTLE_RGBA = {"body": "0.66 0.84 0.95 0.8", "shoulder": "0.66 0.84 0.95 0.8",
                "neck": "0.66 0.84 0.95 0.8", "cap": "0.10 0.35 0.75 1"}
+# Putting an object on a desk from the control panel: its centre this far in from the desk edge on the aisle
+# side (where the robot stands; deeper and the robot's body would have to reach into the desk to pick it) ...
+PLACE_EDGE_M = (0.05, 0.20)
+PLACE_END_M = 0.10           # ... and at least this far from the desk's two ends
 
 
 def load_config(path=MANIPULATION_CFG):
     return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def save_enabled(flag, path=MANIPULATION_CFG):
+    """Turn manipulation on / off in configs/manipulation.json (control panel switch), keeping the file's layout
+    and line endings (only that one word changes)."""
+    path = Path(path)
+    text = path.read_bytes().decode("utf-8")
+    new, n = re.subn(r'("enabled"\s*:\s*)(true|false)', lambda m: m.group(1) + ("true" if flag else "false"), text, count=1)
+    if n != 1:
+        cfg = json.loads(text)
+        cfg["enabled"] = bool(flag)
+        new = json.dumps(cfg, ensure_ascii=False, indent=2) + "\n"
+    path.write_bytes(new.encode("utf-8"))
+
+
+def desk_areas(model, data, cfg=None):
+    """Desks an object can be put on, one per place spot (configs/manipulation.json place_spots):
+    {location_id: {"desk": (x0, x1, y0, y1), "x": (lo, hi), "y": (lo, hi), "z": top, "spot": (x, y)}}.
+    desk = the desk top (a box geom of SURFACE_CONTYPE, the one under the spot); x / y = where an object may
+    stand on it: PLACE_EDGE_M in from the edge nearest the spot (the aisle side), PLACE_END_M clear of the
+    ends; spot = the place spot itself."""
+    cfg = load_config() if cfg is None else cfg
+    tops = []
+    for g in range(model.ngeom):
+        if model.geom_bodyid[g] != 0 or int(model.geom_contype[g]) != SURFACE_CONTYPE:
+            continue
+        ext = np.abs(data.geom_xmat[g].reshape(3, 3)) @ model.geom_size[g]
+        c = data.geom_xpos[g]
+        tops.append((c[0] - ext[0], c[0] + ext[0], c[1] - ext[1], c[1] + ext[1], c[2] + ext[2]))
+    areas = {}
+    for loc, spot in cfg.get("place_spots", {}).items():
+        x, y = spot["position_m"]
+        top = next((t for t in tops if t[0] <= x <= t[1] and t[2] <= y <= t[3]), None)
+        if top is None:
+            continue
+        x0, x1, y0, y1, z = top
+        lo, hi = PLACE_EDGE_M
+        edge = min((x1 - x, "+x"), (x - x0, "-x"), (y1 - y, "+y"), (y - y0, "-y"))[1]
+        if edge in ("+x", "-x"):
+            ax = (x1 - hi, x1 - lo) if edge == "+x" else (x0 + lo, x0 + hi)
+            ay = (y0 + PLACE_END_M, y1 - PLACE_END_M)
+        else:
+            ay = (y1 - hi, y1 - lo) if edge == "+y" else (y0 + lo, y0 + hi)
+            ax = (x0 + PLACE_END_M, x1 - PLACE_END_M)
+        areas[loc] = {"desk": (x0, x1, y0, y1), "x": ax, "y": ay, "z": float(z), "spot": (float(x), float(y))}
+    return areas
 
 
 def enabled_objects(cfg=None):
@@ -50,6 +107,11 @@ def enabled_objects(cfg=None):
 def body_name(obj):
     """MuJoCo body name of a configured object (also the prefix of its geoms)."""
     return f"{PREFIX[obj['kind']]}{obj['id']}"
+
+
+def display_name(obj):
+    """Name of a configured object for the operator, e.g. "Chai nước"."""
+    return obj.get("display_name", obj["id"])
 
 
 def add_objects(worldbody, objects):

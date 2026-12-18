@@ -106,10 +106,17 @@ class LocomotionSwitch:
         """Back out of a tight spot sideways instead of turning in place first (SONIC)."""
         return bool(getattr(self.active, "escape_sidestep", False))
 
+    def _grasp(self):
+        """The active controller's own grasp (runtime.grasps), or None."""
+        return (getattr(self.runtime, "grasps", None) or {}).get(self.active_name)
+
     @property
     def escape_clearance_m(self):
-        """Body clearance from which navigation backs out of a tight spot by itself (RL: 10 cm)."""
-        return float(getattr(self.active, "escape_clearance_m", 0.10))
+        """Body clearance from which navigation backs out of a tight spot by itself (RL: 10 cm); the grasp may
+        ask for less while it holds something (RlBottleGrasp.escape_clearance_m)."""
+        own = float(getattr(self.active, "escape_clearance_m", 0.10))
+        held = getattr(self._grasp(), "escape_clearance_m", None)
+        return min(own, float(held)) if isinstance(held, (int, float)) else own
 
     @property
     def averaged_speed_envelope(self):
@@ -118,8 +125,11 @@ class LocomotionSwitch:
 
     @property
     def lane_extra_m(self):
-        """Extra keep-right wall gap the active controller needs for its step sway."""
-        return float(getattr(self.active, "lane_extra_m", 0.0))
+        """Extra keep-right wall gap the active controller needs for its step sway; the grasp may ask for more
+        while it holds something (RlBottleGrasp.lane_extra_m)."""
+        own = float(getattr(self.active, "lane_extra_m", 0.0))
+        held = getattr(self._grasp(), "lane_extra_m", None)
+        return max(own, float(held)) if isinstance(held, (int, float)) else own
 
     @property
     def uses_gesture_mask(self):
@@ -169,6 +179,16 @@ class LocomotionSwitch:
             sonic.stop_teleop()
 
     @property
+    def coarse_stance(self):
+        """The active controller cannot stop within a few cm (RL): any stance with the target in reach will do."""
+        return bool(getattr(self.active, "coarse_stance", False))
+
+    @property
+    def min_back_speed_m_s(self):
+        """Slowest backward walking command the active controller still steps on (0: no limit of its own)."""
+        return float(getattr(self.active, "min_back_speed_m_s", 0.0))
+
+    @property
     def stop_lead_s(self):
         """How long the active controller keeps moving after a zero command (RL stops within ~0)."""
         return float(getattr(self.active, "stop_lead_s", 0.0))
@@ -186,10 +206,12 @@ class LocomotionSwitch:
             return "Robot đang tự di chuyển: bấm STOP rồi đổi bộ điều khiển."
         if getattr(getattr(rt, "greeting", None), "active", False):
             return "Robot đang cúi chào: chờ xong rồi đổi bộ điều khiển."
-        if self.teleop_active:
-            return "Robot đang ở chế độ gắp đồ (SONIC teleop): kết thúc gắp rồi đổi bộ điều khiển."
+        if self.teleop_active or getattr(getattr(rt, "grasp", None), "active", False) is True:
+            return "Robot đang gắp/đặt đồ: kết thúc gắp rồi đổi bộ điều khiển."
         if isinstance(getattr(getattr(rt, "grasp", None), "holding", None), dict):
-            return "Robot đang cầm đồ: đặt xuống rồi mới đổi bộ điều khiển (RL không cầm được đồ)."
+            return "Robot đang cầm đồ: đặt xuống rồi mới đổi bộ điều khiển."
+        if getattr(getattr(rt, "grasp", None), "giving", False) is True:
+            return "Robot đang đưa đồ cho người nhận: chờ xong rồi đổi bộ điều khiển."
         v = rt.last_state["base_linear_velocity_world_m_s"]
         if math.hypot(v[0], v[1]) > 0.10 or any(abs(c) > 1e-6 for c in rt.keys.current()):
             return "Robot còn đang đi: thả phím / chờ robot đứng yên rồi đổi bộ điều khiển."

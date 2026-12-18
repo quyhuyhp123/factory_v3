@@ -47,17 +47,18 @@ def main():
             hands=hands,
         )
         print(f"  Robot hands       : {HAND_OPTIONS[runtime.hands]}")
+        print(f"  Water bottle      : {'on' if runtime.scene_objects else 'off (control panel: Chai nước)'}")
         if carried is not None:
             runtime.restore_operator_settings(carried)
             print(f"  Kept settings     : {runtime.status_message}")
         runtime.run(headless=args.headless, duration_s=args.duration, with_panel=not args.no_panel)
         if not runtime.restart_requested:
             break
-        # Hands changed from the control panel: start again with the saved choice,
-        # keeping the operator's speed and controller.
+        # Hands or water bottle changed from the control panel: start again with the saved
+        # choices, keeping the operator's speed and controller.
         carried = runtime.operator_settings()
         hands = None
-        print("  Restarting with the new robot hands ...")
+        print("  Restarting with the new robot hands / water bottle setting ...")
 
 
 if __name__ == "__main__":

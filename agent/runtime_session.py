@@ -6,7 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from agent.event_watcher import EventWatcher
-from agent.robot_bridge import MOTION, RobotBridge
+from agent.robot_bridge import FETCH_COMMANDS, MOTION, VIRTUAL_DESTINATIONS, RobotBridge
+from controllers.manipulation_objects import display_name
 from navigation.route_graph import DirectedRouteGraph
 from navigation.directions import plan_directions
 from navigation.free_trip import plan_free_trip
@@ -90,7 +91,11 @@ class AgentSession:
             raise ValueError('Navigation busy or simulation paused')
         if getattr(getattr(n.runtime,'fetch',None),'active',False) is True:
             raise ValueError('Robot đang mang đồ: STOP trước khi ra lệnh di chuyển khác')
-        if item[1]=='navigate_to':
+        if item[1] in ('navigate_to','navigate_to_point') and getattr(getattr(n.runtime,'grasp',None),'busy',False) is True:
+            # Walking off with the arm held out / at the desk pose: carry it with deliver_object instead.
+            raise ValueError('Robot đang cầm chai: muốn mang chai tới đó thì dùng deliver_object (hoặc '
+                             'deliver_object_to_point), muốn đưa chai cho người nhận thì dùng handover_object')
+        if item[1] in ('navigate_to','deliver_object') and item[2]['location_id']!=VIRTUAL_DESTINATIONS.get(item[1]):
             row=self.registry.resolve(item[2]['location_id'])
             if not getattr(n,'availability_provider',self.registry.availability)(row): raise ValueError('Location unavailable')
 
@@ -99,7 +104,9 @@ class AgentSession:
         n=self.nav
         if kind in MOTION and epoch!=self.bridge.epoch:
             self.result(item,'CANCELLED','Superseded by stop'); return
-        self.result(item,'EXECUTING')
+        # A fetch / delivery reports EXECUTING once FetchTask accepted it: the chat tool waiting for the first status
+        # then hears a refusal (e.g. RL instead of SONIC) at once instead of "queued".
+        if kind not in FETCH_COMMANDS: self.result(item,'EXECUTING')
         if kind=='stop':
             if getattr(self,'deferred',None) is not None:
                 self.result(self.deferred,'CANCELLED','Stop'); self.deferred=None
@@ -117,20 +124,42 @@ class AgentSession:
                 fetch.cancel('Agent stop')   # a bottle already in the hand stays held
             if getattr(self,'fetching',None) is not None:
                 self.result(self.fetching,'CANCELLED','Stop'); self.fetching=None
-        elif kind=='fetch_object':
-            # Fetch an object and bring it to a desk (controllers/fetch_task.py). The task drives
-            # navigation itself; its result is reported when it ends (publish).
+        elif kind in FETCH_COMMANDS:
+            # Fetch an object and bring it to a desk, or to a person holding it out there
+            # (controllers/fetch_task.py). The task drives navigation itself; its result is
+            # reported when it ends (publish).
             self.allowed(item)
             fetch=getattr(n.runtime,'fetch',None)
             if fetch is None: raise ValueError('Mang đồ chỉ có trong mô phỏng MuJoCo')
             if self.active or self.pending or getattr(self,'fetching',None) is not None: raise ValueError('Motion busy')
             if not self.still(): raise ValueError('Hãy dừng robot đứng yên trước khi mang đồ')
-            reason=fetch.start(p['object_id'],p['location_id'])
+            if kind=='deliver_object':
+                reason=fetch.start(p['object_id'],deliver={'location_id':p['location_id'],'placement':p.get('placement')})
+            elif kind=='deliver_object_to_point':
+                reason=fetch.start(p['object_id'],deliver={'point':(float(p['x']),float(p['y']))})
+            else:
+                reason=fetch.start(p['object_id'],p['location_id'],source=p.get('from_location_id'))
             if reason: raise ValueError(reason)
+            reply=getattr(fetch,'reply',None)   # what the robot will do (it has the bottle or not), said as is
+            self.result(item,'EXECUTING',data={'reply':reply} if reply else None)
             self.fetching=item
             return
+        elif kind=='handover_object':
+            # Give the held object to the person in front (controllers/bottle_grasp.py hand_over):
+            # the hand opens, the arm glides back down. Reported at once, like a bow.
+            grasp=getattr(n.runtime,'grasp',None)
+            if grasp is None: raise ValueError('Đưa đồ chỉ có trong mô phỏng MuJoCo')
+            if getattr(getattr(n.runtime,'fetch',None),'active',False) is True:
+                raise ValueError('Robot đang mang đồ: chờ tới nơi rồi mới đưa (hoặc STOP)')
+            held=getattr(grasp,'holding',None)
+            if not isinstance(held,dict): raise ValueError('Tay robot không cầm gì để đưa')
+            if not self.still(): raise ValueError('Hãy dừng robot đứng yên trước khi đưa đồ')
+            reason=grasp.hand_over()
+            if reason: raise ValueError(reason)
+            self.result(item,'COMPLETED',f"Robot đang mở tay đưa {display_name(held)} cho người nhận.")
+            return
         elif kind in MOTION:
-            self.allowed(item)
+            self.allowed(item)   # also refuses while a fetch started elsewhere (control panel) runs
             draining=getattr(self,'draining',None)
             if self.active or self.pending or (draining and not draining.done()): raise ValueError('Motion busy')
             greeting=getattr(n.runtime,'greeting',None)
@@ -257,7 +286,7 @@ class AgentSession:
         greeting=getattr(self.nav.runtime,'greeting',None)
         gestured=False
         grasp=getattr(self.nav.runtime,'grasp',None)
-        hands_free=not (getattr(grasp,'active',False) is True or isinstance(getattr(grasp,'holding',None),dict))
+        hands_free=not (getattr(grasp,'busy',False) is True)
         if (pointing and hands_free and info.get('point_heading_rad') is not None and item[3]==self.bridge.epoch and self.still()
                 and greeting is not None and not (getattr(greeting,'active',False) is True)):
             greeting.point_toward(info['point_heading_rad'],info.get('display_name',''))

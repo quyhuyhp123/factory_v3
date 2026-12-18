@@ -29,6 +29,17 @@ BOW_HOLD_MAX_V = 0.3          # m/s
 BOW_HOLD_MAX_WZ = 0.4         # rad/s
 BOW_HOLD_YAW_GAIN = 1.5
 
+
+def hold_pose_command(x, y, yaw, anchor):
+    """Body velocity command back onto anchor (x, y, yaw) from the pose x, y, yaw (BOW_HOLD_* gains and limits)."""
+    ax, ay, ayaw = anchor
+    dx, dy = ax - x, ay - y
+    ex = math.cos(yaw) * dx + math.sin(yaw) * dy          # error in the body frame
+    ey = -math.sin(yaw) * dx + math.cos(yaw) * dy
+    lim = BOW_HOLD_MAX_V
+    return [max(-lim, min(lim, BOW_HOLD_GAIN * ex)), max(-lim, min(lim, BOW_HOLD_GAIN * ey)),
+            max(-BOW_HOLD_MAX_WZ, min(BOW_HOLD_MAX_WZ, BOW_HOLD_YAW_GAIN * wrap(ayaw - yaw)))]
+
 # Smooth upper-body targets (radians) applied during BOW_AND_INVITE, for the robot standing at the
 # RIGHT door edge (room interior on its right): the right arm invites, the left arm counterbalances.
 GREETING_UPPER_TARGETS = {
@@ -245,8 +256,7 @@ class ArrivalGreeting:
     # ------------------------------------------------------------- control
     def _hands_busy(self):
         """The hand holds or is handling an object (controllers/bottle_grasp.py): no bow / wave / pointing."""
-        grasp = getattr(self.runtime, "grasp", None)
-        if getattr(grasp, "active", False) is True or isinstance(getattr(grasp, "holding", None), dict):
+        if getattr(getattr(self.runtime, "grasp", None), "busy", False) is True:
             self.runtime.status_message = "Tay đang cầm đồ: bỏ qua cúi chào / chỉ đường."
             return True
         return False
@@ -468,13 +478,7 @@ class ArrivalGreeting:
         if self.bow_anchor is None:
             self.bow_anchor = (x, y, yaw)
             return [0.0, 0.0, 0.0]
-        ax, ay, ayaw = self.bow_anchor
-        dx, dy = ax - x, ay - y
-        ex = math.cos(yaw) * dx + math.sin(yaw) * dy          # error in the body frame
-        ey = -math.sin(yaw) * dx + math.cos(yaw) * dy
-        lim = BOW_HOLD_MAX_V
-        return [max(-lim, min(lim, BOW_HOLD_GAIN * ex)), max(-lim, min(lim, BOW_HOLD_GAIN * ey)),
-                max(-BOW_HOLD_MAX_WZ, min(BOW_HOLD_MAX_WZ, BOW_HOLD_YAW_GAIN * wrap(ayaw - yaw)))]
+        return hold_pose_command(x, y, yaw, self.bow_anchor)
 
     def gesture_targets(self):
         """Joint targets of the current gesture for reference-tracking controllers (SONIC)."""

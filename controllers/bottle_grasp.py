@@ -1,8 +1,13 @@
-"""Picking up and putting down the water bottle with the right Inspire hand: SONIC only.
+"""Picking up and putting down the water bottle with the right Inspire hand: the part both controllers share.
 
-The RL policy only walks and guides; anything that holds an object runs on SONIC, here in encoder
-mode "teleop" (controllers/sonic_locomotion.py): the right wrist follows a 3-point target, the legs
-stand on SONIC's own balance. The robot stands still in front of the desk the whole time.
+BottleGraspBase is the state machine (hand geometry, finger poses, the pick / place legs, carrying, handing
+over). The right arm follows the hand targets by inverse kinematics on either controller
+(controllers/ik_arm_grasp.py: its joint targets written after the controller's step, with gravity compensation);
+the controller keeps the legs, the gait and the balance, and is told about the arm its own way:
+  controllers/sonic_bottle_grasp.py  SONIC: the arm's targets also a gesture in SONIC's walking reference
+  controllers/rl_bottle_grasp.py     RL: the arm joints hidden from the RL policy
+Where the bottle stands comes from the head camera (perception/object_locator.py, via controllers/fetch_task.py).
+The robot stands still in front of the desk the whole time.
 
 Hand geometry (Inspire RH56DFTP model, right wrist-yaw frame, measured from the contact boxes of
 controllers/inspire_hand.py): the open fingers point along +x from x = 18 cm and curl toward +y (the
@@ -23,13 +28,20 @@ Place: MOVE above the spot, LOWER level to just above the desk, DESCEND slowly u
 the desk (the hand is aimed with the bottle's measured place in the hand), PRESS a few mm more so it
 stands on its own, OPEN the fingers (the thumb stays round behind the bottle: rotating it back there drags
 the bottle over), CLEAR straight up until the thumb is above the bottle, THUMB back, OUT sideways, BACK
-near the body, HOME to where the hand hung; teleop is switched off only there (never above the desk).
-After LIFT the hand STOWs close to the body (CARRY_*). Then teleop is switched off and the robot carries
-the bottle in SONIC's walking mode "g1" with the right arm held where it is: its measured joint angles
-become a gesture blended at full weight into the walking reference (carry_gesture(), applied by the
-runtime instead of the greeting gesture), so the legs walk and balance as usual. Walking in mode "teleop"
-fails: the legs follow the planner sluggishly and the hand swings 10-30 cm / 30-90 deg off its target
-until the bottle drops (MuJoCo trials). place() switches teleop back on with the hand where it is.
+near the body, HOME to where the hand hung.
+After LIFT the hand STOWs close to the body (CARRY_*) and the robot carries the bottle with the right arm
+held where it is: its joint angles (carry_gesture(), plus an integral against the bottle's weight) stay
+the arm's targets while the legs walk and balance as usual. place() drives the hand again from where it is.
+That carrying pose is the "desk" pose: high, the bottle clear of a desk top while the robot steps up to or
+away from a desk. For the trip itself set_carry_pose("walk") lowers the arm, standing still, to a relaxed
+pose (WALK_REL: lower and close, elbow bent, forearm forward, hand level so the bottle stands upright,
+like a person carrying a glass): the held joint angles glide there in joint space (ARM_MOVE_S), the
+joint targets from a small inverse kinematics of the arm. set_carry_pose("desk") brings them back to the
+desk pose before the robot steps up to the destination desk; place() refuses the walk pose.
+Bringing it to a person instead: set_carry_pose("offer") holds it out in front (OFFER_REL),
+and hand_over() lets go: the fingers open (the thumb last, the receiver holding the bottle), the object
+leaves the hand (simulation: runtime.on_object_given takes it away) and the arm glides back to where it
+hung before the pick, the carry gesture fading out.
 Anything wrong (body stepped or drifted, a leg timed out far off, grip lost) aborts the same way back.
 """
 import math
@@ -37,8 +49,8 @@ import math
 import numpy as np
 
 from controllers.inspire_hand import ACTUATED, HAND_DEFAULT_POSE
-from controllers.manipulation_objects import body_name
-from controllers.sonic_locomotion import VR3_OFFSETS, qconj, qmul, qnormalize, quat_from_rotvec, rotmat, slerp, yaw_of
+from controllers.manipulation_objects import body_name, display_name
+from controllers.sonic_locomotion import qconj, qmul, qnormalize, quat_from_rotvec, rotmat, slerp
 
 # Where the bottle axis sits in the closed right hand, wrist-yaw frame (m): under the finger bases,
 # against the proximal phalanges (their palm side is at y = 2.3 cm, the bottle radius 3.25 cm).
@@ -60,20 +72,41 @@ CLEAR_M = 0.18               # after letting go, straight up this far: the oppos
                              # bottle, and OUT dragged the bottle off the desk ...
 OUT_RISE_M = 0.03            # ... OUT also rises this much, lifting off anything still touching
 # Carrying: hand reference relative to the pelvis (ahead, left, up; m), fingertips up and the forearm
-# turned in about the vertical (which keeps the bottle upright): near the body SONIC teleop holds this
-# within a few cm / deg (MuJoCo grid), a level forearm there 6-9 cm / 20-29 deg off. High enough that the
-# carried bottle's base clears a desk top by ~15 cm while the robot steps up to the desk (walking, the
-# hand sways +-5 cm): 5.5 cm lower, it was 7 cm above the desk at the place stance.
-CARRY_REL = np.array([0.30, -0.15, 0.29])
+# turned in about the vertical (which keeps the bottle upright), close to the body: 0.30 m ahead (as SONIC's
+# teleop held it) RL walking forward with the bottle never came to rest after a stop (drifted 0.4-1.4 m, MuJoCo),
+# here it stops within 10-17 cm; SONIC's gait shook the bottle out of the fingers that far out (~1-2 cm / 100 s,
+# dropped on 4 of 7 long deliveries, with 3x or 5x arm gains or walking at 0.25 m/s alike), here < 2.2 cm. The
+# bottle's base still 16 cm above the pelvis, clear of a desk top while the robot steps up to it.
+CARRY_REL = np.array([0.18, -0.18, 0.25])
 CARRY_PITCH_DEG = -15.0
 CARRY_YAW_DEG = 30.0
-# Joints held at their measured angles while carrying in mode "g1" (the arm that holds the bottle).
+# Joints held at their measured angles while carrying (the arm that holds the bottle).
 CARRY_JOINTS = tuple(f"right_{j}_joint" for j in ("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow",
                                                   "wrist_roll", "wrist_pitch", "wrist_yaw"))
 # The arm sags under the bottle when its reference is just the measured angles (~7 cm at the hand, MuJoCo):
-# an integral term per joint brings it back, like TELEOP_KI does for the wrist points in mode "teleop".
+# an integral term per joint brings it back.
 CARRY_KI = 3.0               # 1/s
 CARRY_BIAS_MAX = 0.6         # rad: ~0.45-0.55 needed while walking (MuJoCo)
+# Walking with the bottle (set_carry_pose("walk")): hand reference relative to the pelvis (ahead, left, up; m),
+# wrist level (the bottle upright), the bottle's base below a desk top's clearance, so the desk pose comes back
+# before the robot steps up to a desk. RL stops within 3-14 cm after walking with it here (0.38 m ahead: see
+# CARRY_REL).
+WALK_REL = np.array([0.25, -0.17, 0.08])
+# Holding it out to a person (set_carry_pose("offer")), wrist level: 0.45 m ahead RL standing with it walked off
+# (5.5 m in 30 s, the bottle dropped); here 2.3 cm, upright.
+OFFER_REL = np.array([0.35, -0.12, 0.22])
+ARM_MOVE_S = 2.0             # desk <-> walk <-> offer pose, standing still
+PLACE_MOVE_S = 3.5           # placing: from the carrying pose to above the spot, the hand 0.25 m further out (in 2 s
+                             # RL was pushed > 8 cm: abort)
+ARM_SETTLE_S = (0.5, 2.0)    # then wait at least / at most this long for the arm to arrive ...
+ARM_ARRIVED_RAD = 0.08       # ... every held joint within this of its goal
+IK_TOL = (0.02, math.radians(6.0))   # inverse kinematics accepted within (m, rad), else the arm stays put
+CARRY_REL_POSES = {"walk": WALK_REL, "offer": OFFER_REL}
+# hand_over(): fingers to RELEASE (thumb still round the bottle) in GIVE_RELEASE_S, the receiver has it then;
+# the rest of the fingers open in GIVE_OPEN_S while the arm glides back; the carry gesture fades in GIVE_FADE_S.
+GIVE_RELEASE_S = 0.6
+GIVE_OPEN_S = 0.5
+GIVE_FADE_S = 0.6
 # Carried bottle no longer in the hand (no hand link touches it, or it moved this far from where it sat in
 # the hand) for DROP_S: it fell. Not the grip test of the pick (thumb tip + index/middle): while the robot
 # turns, the thumb contact shifts between its segments for a while with the bottle still held.
@@ -128,10 +161,14 @@ def _yaw_rot(yaw):
     return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
 
 
-class BottleGrasp:
-    """State machine stepped by the runtime each control step (like ArrivalGreeting)."""
+class BottleGraspBase:
+    """State machine stepped by the runtime each control step (like ArrivalGreeting). A subclass drives the arm:
+    _arm_on / _arm_active / _arm_off / _arm_to_carry, _drive_hand and _arm_ik (controllers/ik_arm_grasp.py)."""
 
     SIDE = "right"
+    carry_stop_lead_s = 0.0           # carrying: extra time the robot keeps moving after a stop (fetch approach)
+    CONTROLLER = None                 # policy.active_name this grasp runs on
+    WRONG_CONTROLLER = ""             # refusal on any other controller
 
     def __init__(self, runtime):
         self.runtime = runtime
@@ -145,8 +182,12 @@ class BottleGrasp:
         self._geoms = None
         self.last_target = None
         self._groups = {}
-        self.carry_targets = None     # right arm joint angles held while carrying (mode "g1")
-        self._teleop_bias = None      # SONIC teleop correction when the carry began (robot frame)
+        self.carry_targets = None     # right arm joint angles held while carrying
+        self.carry_pose_name = None   # "desk" | "walk" | "offer" while carrying
+        self._desk_targets = None     # the joint angles of the desk pose (measured when the carry began)
+        self._arm_move = None         # (from, to, t): the held joints gliding to the other pose
+        self._home_joints = None      # the arm's joint angles before the pick (hanging)
+        self._giving = None           # hand_over() in progress: {"t", "obj", "given", ...}
         self._carry_bias = {}
         self._loose_t = 0.0
 
@@ -155,18 +196,45 @@ class BottleGrasp:
     def active(self):
         return self.leg is not None
 
+    @property
+    def arm_moving(self):
+        """The carrying arm is gliding to the other pose (set_carry_pose): stand still."""
+        return self._arm_move is not None
+
+    @property
+    def giving(self):
+        """hand_over() in progress: stand still."""
+        return self._giving is not None
+
+    @property
+    def busy(self):
+        """The hand is taken: picking / placing, holding an object or handing it over (no gestures, no trip off)."""
+        return self.active or self.giving or self.holding is not None
+
+    @property
+    def carry_weight(self):
+        """Blend weight of carry_gesture(): 1, fading to 0 at the end of a hand-over."""
+        fade = self._giving.get("fade") if self._giving else None
+        return 1.0 if fade is None else 1.0 - _smoothstep(fade / GIVE_FADE_S)
+
+    def stand_command(self, cmd, dt):
+        """The body command after a controller's own standing correction (RlBottleGrasp holds its rest pose)."""
+        return cmd
+
     def can_start(self):
         """None if a pick/place may start now, else the reason (Vietnamese, for the operator)."""
         rt = self.runtime
         policy = getattr(rt, "policy", None)
-        if getattr(policy, "active_name", None) != "sonic":
-            return "Cầm nắm đồ vật chỉ chạy trên SONIC: RL chỉ dùng để đi lại, dẫn đường."
+        if getattr(policy, "active_name", None) != self.CONTROLLER:
+            return self.WRONG_CONTROLLER
         if getattr(rt, "fault", None):
             return f"Robot đang lỗi: {rt.fault}"
         if getattr(rt, "hands", "inspire") != "inspire":
             return "Cần tay Inspire để cầm nắm (đang dùng tay cao su)."
         if self.active:
             return "Robot đang cầm/đặt đồ."
+        if self.giving:
+            return "Robot đang đưa đồ cho người nhận."
         greeting = getattr(rt, "greeting", None)
         if greeting is not None and greeting.active:
             return "Robot đang chào khách."
@@ -254,7 +322,7 @@ class BottleGrasp:
         if reason:
             return reason
         if self.holding is not None:
-            return f"Tay đang cầm {self.holding.get('display_name', self.holding['id'])}."
+            return f"Tay đang cầm {display_name(self.holding)}."
         base = np.asarray(position if position is not None else self.object_pose(obj)[0], dtype=float)
         pelvis, yaw = self._pelvis()
         R = _yaw_rot(yaw)
@@ -264,6 +332,7 @@ class BottleGrasp:
                 and REACH_SURFACE_M[0] <= surface <= REACH_SURFACE_M[1]):
             return (f"Chai ngoài tầm tay phải ({rel[0]:.2f} m phía trước, {-rel[1]:.2f} m bên phải, "
                     f"mặt bàn {surface:.2f} m): đứng trước bàn, chai ở trước vai phải.")
+        self._home_joints = self._joint_angles(CARRY_JOINTS)   # where the arm hangs: hand_over() returns it there
         self._begin("pick", obj, yaw, surface)
         axis = np.array([base[0], base[1], surface + GRASP_HEIGHT_M])
         side = axis + SIDE_M * self.right
@@ -277,9 +346,9 @@ class BottleGrasp:
         self.legs = [
             # RAISE is a via point: from the hanging arm SONIC never gets the hand that high that close to
             # the body (5-20 cm short), but it lifts the hand enough for OVER to carry it over the desk edge.
-            # No waiting there for the hand to arrive (tol = max_err): the teleop correction would integrate
-            # the unreachable 12 cm into its bias (to the 10 cm cap) and the hand then overshot OVER by
-            # 5 cm and stopped 3-4 cm low at DOWN.
+            # No waiting there for the hand to arrive (tol = max_err): a correction toward the unreachable
+            # 12 cm (SONIC's teleop, before the IK arm) integrated it into its bias and the hand then overshot
+            # OVER by 5 cm and stopped 3-4 cm low at DOWN.
             self._move("RAISE", home, raise_pt, self.q_home, self.q_goal, 2.5, 0.15, approach=True, max_err=0.15),
             self._move("OVER", raise_pt, over, self.q_goal, self.q_goal, 2.0, 0.025, approach=True, max_err=0.10),
             # DOWN is the pre-grasp beside the bottle: with the arm stretched that far SONIC lifts the hand
@@ -295,7 +364,7 @@ class BottleGrasp:
             {"name": "STOW", "build": lambda: [self._to_carry("STOW", up, self.q_lift, 2.0, max_err=0.08, check_grip=True)]},
         ]
         self._start_leg()
-        self.runtime.status_message = f"Đang gắp {obj.get('display_name', obj['id'])}..."
+        self.runtime.status_message = f"Đang gắp {display_name(obj)}..."
         return None
 
     def _measure_in_hand(self):
@@ -332,9 +401,13 @@ class BottleGrasp:
             return "Tay không cầm gì."
         if self.active:
             return "Robot đang cầm/đặt đồ."
+        if self.giving:
+            return "Robot đang đưa đồ cho người nhận."
+        if self.arm_moving or self.carry_pose_name in ("walk", "offer"):
+            return "Tay chưa ở tư thế đặt: đưa tay lên tư thế đặt (set_carry_pose('desk')) trước."
         policy = getattr(self.runtime, "policy", None)
-        if getattr(policy, "active_name", None) != "sonic":
-            return "Đặt đồ chỉ chạy trên SONIC."
+        if getattr(policy, "active_name", None) != self.CONTROLLER:
+            return self.WRONG_CONTROLLER
         if getattr(self.runtime, "fault", None):
             return f"Robot đang lỗi: {self.runtime.fault}"
         obj = self.holding
@@ -344,14 +417,8 @@ class BottleGrasp:
         if not (REACH_FWD_M[0] <= rel[0] <= REACH_FWD_M[1] and REACH_RIGHT_M[0] <= -rel[1] <= REACH_RIGHT_M[1]
                 and REACH_SURFACE_M[0] <= float(base[2]) <= REACH_SURFACE_M[1]):
             return f"Chỗ đặt ngoài tầm tay phải ({rel[0]:.2f} m phía trước, {-rel[1]:.2f} m bên phải)."
-        if not getattr(policy, "teleop_active", False):
-            # The hand holds where the carrying arm put it, the correction loop starting where it was when
-            # the carry began (in the robot's frame): no sag onto the desk.
-            if self._teleop_bias is not None:
-                R = _yaw_rot(self._robot_frame()[1])
-                policy.start_teleop(correction=True, bias=(self._teleop_bias[0] @ R.T, self._teleop_bias[1] @ R.T))
-            else:
-                policy.start_teleop(correction=True)
+        if not self._arm_active():
+            self._arm_on(placing=True)                     # the hand holds where the carrying arm put it
         start = self.hand_point()
         _, _, q_start = self._wrist()
         self._measure_in_hand()                            # the bottle may have shifted in the hand while walking
@@ -360,13 +427,13 @@ class BottleGrasp:
         above = self._hand_for_base(base, self.q_goal) + np.array([0.0, 0.0, LIFT_M])
         self.mode = "place"
         self.legs = [
-            self._move("MOVE", start, above, q_start, self.q_lift, 2.0, 0.03),
+            self._move("MOVE", start, above, q_start, self.q_lift, PLACE_MOVE_S, 0.03),
             {"name": "DOWN", "build": self._descent_legs},
             self._fingers("OPEN", SQUEEZE, RELEASE, 0.5, settle=0.3, release=True),
             {"name": "RETREAT", "build": lambda: self._retreat_legs(self.last_target, clear=True)},
         ]
         self._start_leg()
-        self.runtime.status_message = f"Đang đặt {obj.get('display_name', obj['id'])} xuống..."
+        self.runtime.status_message = f"Đang đặt {display_name(obj)} xuống..."
         return None
 
     def _descent_legs(self):
@@ -388,7 +455,7 @@ class BottleGrasp:
                                                                self.q_place, self.q_place, 0.7, 1.0)]}]
 
     def abort(self, reason):
-        """Stop: back to the body by the safe path, teleop off. Keeps holding a lifted object."""
+        """Stop: back to the body by the safe path. Keeps holding a lifted object."""
         if not self.active or self.mode == "abort":
             return
         self.result = (False, reason)
@@ -404,13 +471,12 @@ class BottleGrasp:
         self._start_leg()
 
     def cancel(self):
-        """Immediate stop without a retreat (robot reset / fault): teleop off, fingers relaxed."""
+        """Immediate stop without a retreat (robot reset / fault): the arm handed back, fingers relaxed."""
         self._carried(False)
         self.legs, self.leg, self.mode, self.holding = [], None, None, None
-        self.carry_targets, self._teleop_bias = None, None
-        policy = getattr(self.runtime, "policy", None)
-        if policy is not None and getattr(policy, "teleop_active", False):
-            policy.stop_teleop()
+        self._giving = None
+        self._clear_carry()
+        self._arm_off(cancel=True)
 
     def _carried(self, on):
         """Object geoms into CARRIED_GROUP while in the hand (on), back to their own groups (off); the
@@ -442,7 +508,7 @@ class BottleGrasp:
     def _begin(self, mode, obj, yaw, surface):
         self.mode, self.obj = mode, obj
         self._anchor(yaw, surface)
-        self.runtime.policy.start_teleop(correction=True)
+        self._arm_on()
         _, _, self.q_home = self._wrist()
         self._finger_now = dict(OPEN)
         self._set_fingers(OPEN)
@@ -455,13 +521,8 @@ class BottleGrasp:
         return out
 
     def _robot_frame(self):
-        """(position, yaw) the carried hand and the hanging pose are kept in: the measured pelvis and the
-        heading of SONIC's reference root (steadier than the swaying pelvis while walking)."""
-        pelvis, yaw = self._pelvis()
-        so = getattr(self.runtime.policy, "active", None)
-        if hasattr(so, "reference_root"):
-            yaw = yaw_of(so.reference_root()[1])
-        return pelvis, yaw
+        """(position, yaw) the carried hand is kept in: the measured pelvis (SONIC: its reference root)."""
+        return self._pelvis()
 
     def _carry_pose(self):
         p, yaw = self._robot_frame()
@@ -496,10 +557,11 @@ class BottleGrasp:
             legs += [self._move("OUT", start, out, q, q, 1.2, 0.03),
                      self._move("UP", out, up, q, q, 1.2, 0.03)]
         back = self._near_body(up)
+        home = {"name": "HOME", "build": lambda: [self._move("HOME", back, self._home_pose()[0], self.q_goal,
+                                                          self._home_pose()[1], 2.0, 0.05, last=True)]}
         return legs + [
             self._move("BACK", up, back, q, self.q_goal, 1.5, 0.04, max_err=0.15),   # via point, as RAISE
-            {"name": "HOME", "build": lambda: [self._move("HOME", back, self._home_pose()[0], self.q_goal,
-                                                          self._home_pose()[1], 2.0, 0.05, last=True)]},
+            home,
         ]
 
     @staticmethod
@@ -533,13 +595,34 @@ class BottleGrasp:
         self._finger_now = dict(pose)
 
     def _target(self, point, quat):
-        """Hand reference at point with wrist orientation quat -> SONIC right wrist point goal."""
+        """Hand reference at point with wrist orientation quat."""
         self.last_target = np.asarray(point, dtype=float).copy()
-        self.runtime.policy.set_hand_target(self.SIDE, point + rotmat(quat) @ (VR3_OFFSETS[1] - AXIS_IN_WRIST), quat)
+        self._drive_hand(self.last_target, quat)
+
+    # ------------------------------------------------------------------ the arm (per controller)
+    def _arm_on(self, placing=False):
+        """The arm starts following _drive_hand targets, the hand holding where it is."""
+        raise NotImplementedError
+
+    def _arm_active(self):
+        raise NotImplementedError
+
+    def _arm_off(self, cancel=False):
+        """The arm back to the controller (no-op when it is not driven)."""
+        raise NotImplementedError
+
+    def _arm_to_carry(self):
+        """Pick done: the arm stops following hand targets and is held by carry_gesture()."""
+        self._arm_off()
+
+    def _drive_hand(self, point, wrist_quat):
+        """The hand reference to point (world) with wrist orientation wrist_quat."""
+        raise NotImplementedError
 
     def carry_gesture(self):
-        """Joint targets SONIC holds while the robot carries the bottle in mode "g1", else None."""
-        if self.holding is None or self.active or self.carry_targets is None:
+        """Joint targets the arm holds while the robot carries the bottle (and while it hands it over), else
+        None. Blend them at carry_weight."""
+        if (self.holding is None and not self.giving) or self.active or self.carry_targets is None:
             return None
         return {n: v + self._carry_bias[n] for n, v in self.carry_targets.items()}
 
@@ -547,35 +630,124 @@ class BottleGrasp:
         m, d = self.runtime.model, self.runtime.data
         return {n: float(d.qpos[m.jnt_qposadr[m.joint(n).id]]) for n in names}
 
+    def set_carry_pose(self, kind):
+        """While carrying (standing still): glide the holding arm to the "walk" pose (relaxed, for
+        the trip), the "offer" pose (held out to a person) or back to the "desk" pose (the bottle high, clear
+        of a desk top). Returns None (arm_moving until it is there; at once if it already is) or the refusal."""
+        if kind not in ("walk", "desk", "offer"):
+            raise ValueError(f"unknown carry pose {kind!r}")
+        if self.holding is None or self.carry_targets is None:
+            return "Tay không cầm gì."
+        if self.active or self.giving:
+            return "Robot đang cầm/đặt đồ."
+        if self._arm_move is None and kind == self.carry_pose_name:
+            return None
+        if kind == "desk":
+            goal = dict(self._desk_targets)
+        else:
+            self._measure_in_hand()                # the bottle may have turned in the hand
+            p, yaw = self._robot_frame()
+            goal = self._arm_ik(p + _yaw_rot(yaw) @ CARRY_REL_POSES[kind], self._upright(_yaw_quat(yaw)))
+            if goal is None:
+                return "Không tính được tư thế tay: giữ tay ở tư thế hiện tại."
+        self._arm_move = (dict(self.carry_targets), goal, 0.0)
+        self.carry_pose_name = kind
+        return None
+
+    def hand_over(self):
+        """Give the held object to the person in front (standing still, any carry pose; "offer" is the one for
+        it): the fingers open, the receiver takes it, the arm glides back to where it hung before the pick.
+        Returns None (giving until done, then result) or the refusal."""
+        if self.holding is None:
+            return "Tay không cầm gì."
+        if self.active or self.giving:
+            return "Robot đang cầm/đặt đồ."
+        if self.arm_moving:
+            return "Tay đang di chuyển: đợi tay dừng rồi mới đưa."
+        self._giving = {"t": 0.0, "obj": self.holding, "given": False}
+        self.result = None
+        self.runtime.status_message = f"Đang đưa {display_name(self.holding)} cho người nhận..."
+        return None
+
+    def _step_giving(self, dt):
+        """One control step of hand_over(): RELEASE, the object given, the rest of the fingers open while the
+        arm glides home, the carry gesture fades out."""
+        g = self._giving
+        g["t"] += dt
+        self._hold_arm(dt)
+        name = display_name(g["obj"])
+        if not g["given"]:
+            s = _smoothstep(g["t"] / GIVE_RELEASE_S)
+            self._set_fingers({n: (1 - s) * SQUEEZE[n] + s * RELEASE[n] for n in SQUEEZE})
+            if g["t"] >= GIVE_RELEASE_S:
+                self._carried(False)
+                self.holding = None
+                self.runtime.on_object_given(g["obj"])
+                g["given"], g["t_given"] = True, g["t"]
+                home = self._home_joints if self._home_joints else self.carry_targets
+                self._arm_move = (dict(self.carry_targets), dict(home), 0.0)
+                self.carry_pose_name = None                          # no carry pose: gliding back down
+            return [0.0, 0.0, 0.0]
+        s = _smoothstep((g["t"] - g["t_given"]) / GIVE_OPEN_S)
+        self._set_fingers({n: (1 - s) * RELEASE[n] + s * OPEN[n] for n in OPEN})
+        if self._arm_move is None:                                   # the arm is back: fade the gesture out
+            g["fade"] = g.get("fade", 0.0) + dt
+            if g["fade"] >= GIVE_FADE_S:
+                self._giving = None
+                self._clear_carry()
+                self._set_fingers(HAND_DEFAULT_POSE)
+                self.result = (True, f"Đã đưa {name} cho người nhận.")
+                self.runtime.status_message = self.result[1]
+        return [0.0, 0.0, 0.0]
+
+    def _hold_arm(self, dt):
+        """Carry gesture upkeep: advance a glide to another pose, and the integral term against the sag."""
+        if self.carry_targets is None:
+            return
+        q = self._joint_angles(CARRY_JOINTS)
+        if self._arm_move is not None:                    # gliding to the other carry pose
+            start, end, t = self._arm_move
+            t += dt
+            s = _smoothstep(t / ARM_MOVE_S)
+            self.carry_targets = {n: (1 - s) * start[n] + s * end[n] for n in end}
+            arrived = all(abs(q[n] - end[n]) < ARM_ARRIVED_RAD for n in end)
+            done = t >= ARM_MOVE_S + ARM_SETTLE_S[1] or (t >= ARM_MOVE_S + ARM_SETTLE_S[0] and arrived)
+            self._arm_move = None if done else (start, end, t)
+        for n, goal in self.carry_targets.items():
+            b = self._carry_bias[n] + CARRY_KI * dt * (goal - q[n])
+            self._carry_bias[n] = min(CARRY_BIAS_MAX, max(-CARRY_BIAS_MAX, b))
+
+    def _clear_carry(self):
+        """No carry gesture any more: the arm back to its controller."""
+        self.carry_targets, self.carry_pose_name, self._desk_targets, self._arm_move = None, None, None, None
+
     def _enter_carry(self):
-        """Pick done (hand at the carrying pose): hold the arm there in mode "g1", teleop off."""
+        """Pick done (hand at the carrying pose): hold the arm there (carry_gesture), the hand targets off."""
         self.carry_targets = self._joint_angles(CARRY_JOINTS)
+        self._desk_targets = dict(self.carry_targets)
+        self.carry_pose_name, self._arm_move = "desk", None
         self._carry_bias = {n: 0.0 for n in CARRY_JOINTS}
         self._loose_t = 0.0
-        policy = self.runtime.policy
-        if getattr(policy, "teleop_active", False):
-            bias = policy.teleop_bias() if hasattr(policy, "teleop_bias") else None
-            if bias is not None:
-                R = _yaw_rot(self._robot_frame()[1])
-                self._teleop_bias = (bias[0] @ R, bias[1] @ R)          # rows: world -> robot frame
-            policy.stop_teleop()
+        self._arm_to_carry()
 
     def step(self, dt):
         """Advance one control step; returns the body velocity command ([0,0,0]: stand) or None."""
         if not self.active:
+            if self.giving:                           # handing it over: stand still
+                if self.runtime.fault:
+                    self.cancel()
+                    return None
+                return self._step_giving(dt)
             if self.holding is not None:              # carrying: the robot may walk
                 if self.runtime.fault:
                     return None
-                if self.carry_targets is not None:
-                    q = self._joint_angles(CARRY_JOINTS)
-                    for n, goal in self.carry_targets.items():
-                        b = self._carry_bias[n] + CARRY_KI * dt * (goal - q[n])
-                        self._carry_bias[n] = min(CARRY_BIAS_MAX, max(-CARRY_BIAS_MAX, b))
+                self._hold_arm(dt)
                 self._loose_t = 0.0 if self._in_hand() else self._loose_t + dt
                 if self._loose_t >= DROP_S:
-                    name = self.holding.get("display_name", self.holding["id"])
+                    name = display_name(self.holding)
                     self._carried(False)
-                    self.holding, self.carry_targets = None, None
+                    self.holding = None
+                    self._clear_carry()
                     self._set_fingers(HAND_DEFAULT_POSE)
                     self.result = (False, f"{name} bị rơi khỏi tay.")
                     self.runtime.status_message = self.result[1]
@@ -632,7 +804,7 @@ class BottleGrasp:
                 self._measure_in_hand()
                 self._carried(True)
             if leg.get("last"):
-                rt.policy.stop_teleop()
+                self._arm_off()
                 self._set_fingers(HAND_DEFAULT_POSE)
             self._next()
         return [0.0, 0.0, 0.0]
@@ -642,7 +814,7 @@ class BottleGrasp:
         if self.leg is None:
             if self.holding is not None:
                 self._enter_carry()
-            name = self.obj.get("display_name", self.obj["id"])
+            name = display_name(self.obj)
             if self.mode == "pick":
                 self.result = (True, f"Đã cầm {name}.")
             elif self.mode == "place":

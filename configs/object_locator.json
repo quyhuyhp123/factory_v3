@@ -1,0 +1,22 @@
+{
+  "note": "Where the object to pick up stands, from the head camera (perception/object_locator.py). detector 'yolo': YOLO11n COCO-pretrained (class 'bottle'), exported to ONNX at imgsz 640 from checkpoints/yolo/yolo11n.pt; 'segmentation': MuJoCo's segmentation image (ideal detector, same view). Its position comes from the depth image; its size from configs/manipulation.json.",
+  "detector": "yolo",
+  "yolo": {
+    "model": "checkpoints/yolo/yolo11n_640.onnx",
+    "model_sha256": "6be850248302768d6054f3cc999418808fc4342fe76ab6b4a26cfc9c058bfd92",
+    "class_names": "checkpoints/yolo/coco_names.json",
+    "imgsz": 640,
+    "provider": "cpu",
+    "confidence_threshold": 0.25,
+    "classes": null
+  },
+  "classes": {"bottle": "bottle"},
+  "min_confidence": 0.4,
+  "axis_columns_fraction": 0.3,
+  "depth_range_m": [0.2, 3.0],
+  "depth_margin_m": 0.03,
+  "neck_m": 0.06,
+  "min_points": 15,
+  "max_range_m": 2.0,
+  "max_offset_m": 0.6
+}
